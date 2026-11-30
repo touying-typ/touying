@@ -172,13 +172,13 @@ body 必须作为 `touying-fn-wrapper-raw` 的*位置*参数传入，这一点�
 
 ### 谁会生效
 
-每个 `#animate` 都会隐式地在 priority `0` 处附带一个 `"show"` placement 作为起点，因此只要你自己写了任何一个 placement，就会替换掉它。在某张子幻灯片上生效的所有 placement 里，priority 最高的胜出，平局时以最后写的那个为准。对 style 而言，priority 只决定嵌套顺序：priority 越低越靠内层，同一 priority 内以最后写的那个为最内层，因此它会覆盖两者都设置过的属性。
+每个 `#animate` 都会从 priority `0` 的隐式 `"show"` placement 开始。在某张子幻灯片上生效的所有 placement 里，priority 最高的胜出，平局时以最后写的那个为准。自定义 placement 的 priority 必须至少为 `0` 才能替换默认 placement。对 style 而言，priority 只决定嵌套顺序：priority 越低越靠内层，同一 priority 内以最后写的那个为最内层，因此它会覆盖两者都设置过的属性。
 
-两类效果遵循同一条规则：**你最后写的那个效果胜出**——对 placement 而言是被采用，对 style 而言是位于最内层。
+优先级相同时，两类效果都**以你最后写的效果为准**。Touying 会使用最后写的 placement，并将最后写的 style 放在最内层。
 
 ### animate-hidden 和 animate-removed
 
-`#animate-hidden(..)` 和 `#animate-removed(..)` 就是 `#animate`，只不过在你的效果之下、以 priority `0` 预先垫了一个 `"cover"` 或 `"remove"` placement。如果你只是需要内容一开始被隐藏或移除，这两个是对应的简写形式。
+`#animate-hidden(..)` 和 `#animate-removed(..)` 就是 `#animate`，只不过在你的效果之下、以 priority `0` 预先垫了一个 `"cover"` 或 `"remove"` placement。如果你需要内容一开始就隐藏或移除，可以使用这两个简写。它们的默认 placement 也遵循相同的优先级规则。
 
 ### 空间
 
