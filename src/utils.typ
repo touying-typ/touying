@@ -2419,12 +2419,9 @@
   effects
 }
 
-// Put `placement` in front of the caller's own effects as an ordinary
-// priority-0 placement. It therefore beats `animate`'s implicit priority-0
-// "show" (a tie, and this one is written later), while anything the caller
-// writes still beats it — their own effects default to priority 1, and even an
-// explicit priority-0 placement of theirs comes later in the list and so wins
-// the tie in turn.
+// Put `placement` in front of the caller's effects at priority 0. It beats
+// the implicit priority-0 "show" on a tie because it comes later. An active
+// caller placement at priority 0 or higher can replace it.
 #let _with-base-placement(placement, effects) = {
   let effects = _effect-array(effects)
   ((effect: placement, subslides: "1-", priority: 0),) + effects
@@ -2479,9 +2476,8 @@
     // Placements are resolved, never composed: the cover method is `hide`,
     // which is not a style node, and "remove" drops the content outright, so
     // nothing nested inside either could undo it. The implicit default sits at
-    // priority 0 and effects default to priority 1, so writing any placement
-    // at all replaces it; among the rest the highest priority wins, ties going
-    // to the last one written.
+    // priority 0 and effects default to priority 1. The active placement with
+    // the highest priority wins, with ties going to the last one written.
     let winner = active
       .filter(((_, eff)) => _is-placement(eff.effect))
       .fold((-1, (effect: "show", priority: 0)), (best, it) => {

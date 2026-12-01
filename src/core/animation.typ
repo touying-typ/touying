@@ -1198,20 +1198,20 @@
 /// == Priority
 ///
 /// An effect of type `"show"` with subslides `"1-"` and priority `0` is
-/// applied by default, and your own effects default to priority `1`, so
-/// writing any placement at all replaces it. Among the placements active on a
-/// subslide the highest priority wins, ties going to the last one written. For
-/// styles priority only sets the nesting order: lowest is innermost, and
-/// within one priority the last one written is innermost, so it wins any
-/// property both of them set.
+/// applied by default. Custom effects default to priority `1`. A custom
+/// placement needs priority `0` or higher to replace the default. The active
+/// placement with the highest priority wins on each subslide, with ties going
+/// to the last one written. For styles, lower priorities go inside higher ones.
+/// At equal priority, the last style written is innermost and wins any property
+/// both styles set.
 ///
 /// Ties therefore break the same way in both classes — the last effect you
 /// wrote wins — a placement by being the one used, a style by ending up
 /// innermost.
 ///
 /// `animate-hidden` and `animate-removed` are this function with a `"cover"`
-/// or `"remove"` placement already in front of your effects at priority 0, so
-/// anything you write still takes precedence over it.
+/// or `"remove"` placement at priority `0`. A custom placement needs priority
+/// `0` or higher to replace either default.
 ///
 /// == Space
 ///

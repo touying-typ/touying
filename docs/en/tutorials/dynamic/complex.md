@@ -171,13 +171,13 @@ A style function takes `(body, ..)` and returns content. A plain `text.with(fill
 
 ### Which one wins
 
-Every `#animate` starts with an implicit `"show"` placement at priority `0`, so writing any placement of your own replaces it. Among the placements active on a subslide the highest priority wins, and ties go to the last one written. For styles, priority only sets the nesting order: the lowest is innermost, and within one priority the last written is innermost, so it wins any property both of them set.
+Every `#animate` starts with an implicit `"show"` placement at priority `0`. Among the placements active on a subslide the highest priority wins, and ties go to the last one written. A custom placement needs priority `0` or higher to replace the default. For styles, priority only sets the nesting order: the lowest is innermost, and within one priority the last written is innermost, so it wins any property both of them set.
 
-The rule is the same in both classes: **the last effect you wrote wins**, a placement by being the one used, a style by ending up innermost.
+At equal priority, **the last effect you wrote wins** in both classes. Touying uses the last placement and nests the last style innermost.
 
 ### animate-hidden and animate-removed
 
-`#animate-hidden(..)` and `#animate-removed(..)` are `#animate` with a `"cover"` or `"remove"` placement underlying your effects, at priority `0`. These are a shorthands if you need the content hidden or removed initially.
+`#animate-hidden(..)` and `#animate-removed(..)` are `#animate` with a `"cover"` or `"remove"` placement underlying your effects, at priority `0`. These are shorthands for content that should start hidden or removed. The same priority rule applies to these defaults.
 
 ### Space
 
