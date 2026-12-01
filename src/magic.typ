@@ -210,22 +210,18 @@
 
   show cite.where(form: "normal"): it => (
     context {
-      // A label is part of the footnote's identity, so it must not depend on
-      // the page: with a page-derived label, a citation that moves to another
-      // page between layout iterations gets a new location each time, which
-      // Typst reports as "citation could not be located".
       let key = str(it.key)
       let label-str = "touying-footnote-bib:" + key + "-"
       let made = query(selector(<touying-footnote-bib>).before(here())).filter(
         m => m.value == key,
       )
-      let reuse = if (
+      // dedup in slides mode per page. in article mode that is not stable
+      let per-page = (
         type(self) == dictionary and not self.at("article-mode", default: false)
-      ) {
-        made.position(m => m.location().page() == here().page()) //dedup in slides mode per page. in article mode that is not stable
-      } else if made.len() > 0 {
-        0
-      }
+      )
+      let reuse = made.position(m => (
+        not per-page or m.location().page() == here().page()
+      ))
       let bibitem = {
         show: body => {
           show regex("^\[\d+\]\s"): it => ""
