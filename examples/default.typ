@@ -1,4 +1,4 @@
-#import "../lib.typ": *
+#import "/lib.typ": *
 #import themes.default: *
 
 #import "@preview/numbly:0.1.0": numbly
@@ -9,12 +9,8 @@
     slide-level: 3,
     zero-margin-header: false,
   ),
-  config-colors(
-    primary: blue,
-  ),
-  config-methods(
-    alert: utils.alert-with-primary-color,
-  ),
+  config-colors(primary: blue),
+  config-methods(alert: utils.alert-with-primary-color),
   config-page(
     header: text(gray, utils.display-current-short-heading(level: 2)),
   ),
@@ -34,7 +30,9 @@
 
 #speaker-note[Recall]
 
-#show: touying-set-config.with(config-methods(cover: utils.semi-transparent-cover))
+#show: touying-set-config.with(config-methods(
+  cover: utils.alpha-changing-cover,
+))
 
 == Animation
 

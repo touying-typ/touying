@@ -1,4 +1,4 @@
-#import "../lib.typ": *
+#import "/lib.typ": *
 #import themes.stargazer: *
 
 #import "@preview/numbly:0.1.0": numbly
@@ -11,6 +11,7 @@
     author: [Authors],
     date: datetime.today(),
     institution: [Institution],
+    contact: [contact\@mail.com],
     logo: emoji.school,
   ),
 )

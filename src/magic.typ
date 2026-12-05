@@ -1,11 +1,16 @@
+#import "utils.typ"
+#import "core/tree.typ"
+
 // ---------------------------------------------------------------------
 // List, Enum, and Terms
 // ---------------------------------------------------------------------
 
 
-/// Align the list marker with the baseline of the first line of the list item.
+/// Apply as a show rule to vertically align list markers with the baseline of the first line of each list item. This prevents markers from appearing too high when list items have tall content.
 ///
 /// Usage: `#show: align-list-marker-with-baseline`
+///
+/// -> content
 #let align-list-marker-with-baseline(body) = {
   show list.item: it => {
     let current-marker = {
@@ -16,7 +21,7 @@
         list.marker
       }
     }
-    let hanging-indent = measure(current-marker).width + .6em + .3pt
+    let hanging-indent = std.measure(current-marker).width + .6em + .3pt
     set terms(hanging-indent: hanging-indent)
     if type(list.marker) == array {
       terms.item(
@@ -34,11 +39,59 @@
   body
 }
 
-/// Scale the font size of the list items.
+/// Apply as a show rule to vertically align enum markers with the baseline of the first line of each enum item. Only works for numeric markers (e.g. `1.`).
+///
+/// Usage: `#show: align-enum-marker-with-baseline`
+///
+/// -> content
+#let align-enum-marker-with-baseline(body) = {
+  let counting-symbols = "1aAiI一壹あいアイא가ㄱ*"
+  let consume-regex = regex(
+    "[^"
+      + counting-symbols
+      + "]*["
+      + counting-symbols
+      + "][^"
+      + counting-symbols
+      + "]*",
+  )
+
+  show enum.item: it => {
+    if it.number == none {
+      return it
+    }
+    let new-numbering = if type(enum.numbering) == function or enum.full {
+      numbering.with(enum.numbering, it.number)
+    } else {
+      enum.numbering.trim(consume-regex, at: start, repeat: false)
+    }
+    let current-number = numbering(enum.numbering, it.number)
+    set terms(hanging-indent: 1.2em)
+    terms.item(
+      strong(delta: -strong.delta, numbering(enum.numbering, it.number)),
+      {
+        if new-numbering != "" {
+          set enum(numbering: new-numbering)
+          it.body
+        } else {
+          it.body
+        }
+      },
+    )
+  }
+
+  body
+}
+
+/// Scale the font size of nested list, enum, and terms items.
 ///
 /// Usage: `#show: scale-list-items.with(scale: .75)`
 ///
-/// - `scale` (number): The ratio of the font size of the current level to the font size of the upper level.
+/// - scale (int, float): The font size ratio of the current nesting level relative to the parent. Default is `.75`.
+///
+/// - body (content): The content to apply the scaling to.
+///
+/// -> content
 #let scale-list-items(
   scale: .75,
   body,
@@ -50,23 +103,47 @@
   body
 }
 
-/// Make the list, enum, or terms nontight by default.
+/// Convert a single tight list, enum, or terms element to non-tight (with spacing between items). For use in show rules.
 ///
 /// Usage: `#show list: nontight(list)`
+///
+/// - lst (content): A list, enum, or terms element to make non-tight.
+///
+/// -> content
 #let nontight(lst) = {
   let fields = lst.fields()
-  fields.remove("children")
+  let _ = fields.remove("children")
+  // The label stays on the shown element, so it must not be passed to the
+  // constructor and must not be re-attached either.
+  let _ = fields.remove("label", default: none)
   fields.tight = false
-  return (lst.func())(..fields, ..lst.children)
+  (lst.func())(..fields, ..lst.children)
 }
 
-/// Make the list, enum, and terms nontight by default.
+/// Apply as a show rule to make all lists, enumerations, and term lists use non-tight spacing by default (adds spacing between items).
 ///
 /// Usage: `#show: nontight-list-enum-and-terms`
+///
+/// -> content
 #let nontight-list-enum-and-terms(body) = {
   show list.where(tight: true): nontight
   show enum.where(tight: true): nontight
   show terms.where(tight: true): nontight
+  body
+}
+
+/// Apply as a show rule to suppress list markers and enum numbering inside `#hide(...)` calls. This prevents phantom markers from taking up space in covered content.
+///
+/// Usage: `#show: show-hide-set-list-marker-none`
+///
+/// -> content
+#let show-hide-set-list-marker-none(body) = {
+  show hide: it => {
+    set list(marker: none)
+    set enum(numbering: (..nums) => none)
+
+    it
+  }
   body
 }
 
@@ -76,77 +153,98 @@
 // Bibliography
 // ---------------------------------------------------------------------
 
-#let bibliography-counter = counter("footer-bibliography-counter")
-#let bibliography-state = state("footer-bibliography-state", ())
-#let bibliography-map = state("footer-bibliography-map", (:))
+#let bibliography-visited = state("footer-bibliography-visited", ())
 
-/// Display the bibliography as footnote.
+/// Display bibliography citations as footnotes.
+/// / Note: #[You still need to register the bibliography globally once. \ If you don't want to show the bibliography, \ use `hide(bibliography(...))` at the end of your document. ]
 ///
-/// Usage: `#show: magic.bibliography-as-footnote.with(bibliography("ref.bib"))`
+/// Usage: `#show: magic.bibliography-as-footnote`
 ///
-/// Notice: You cannot use the same key twice in the same document, unless you use the escape option like `@key[-]`.
+/// - self (dictionary): The presentation context, used to read `footnote-style` if configured. Default is `none`.
 ///
-/// - numbering (string): The numbering format of the bibliography in the footnote.
+/// - numbering (str): The numbering format for footnote citations. Default is `"[1]"`.
 ///
-/// - escape (content): The escape string which will be used to escape the cite key, in order to avoid the conflict of the same key.
+/// - footnote-style (dict): A dictionary of style properties to apply to the footnotes showing citation markers. These are the markers in the text not the entries, see #link("https://typst.app/docs/reference/model/footnote/") and #link("https://typst.app/docs/reference/text/super/") for how to style them.
+///  Default is `(typographic: false, baseline: 0em, size:1em)`, which makes the bibliography markers appear like normal text.
 ///
-/// - bibliography (bibliography): The bibliography argument. You should use the `bibliography` function to define the bibliography like `bibliography("ref.bib")`.
-#let bibliography-as-footnote(numbering: "[1]", escape: [-], bibliography, body) = {
-  show cite: it => if it.supplement != escape {
-    box({
-      place(hide(it))
-      context {
-        let bibitem = bibliography-state.final().at(bibliography-counter.get().at(0))
-        footnote(numbering: numbering, bibitem)
-        bibliography-map.update(map => {
-          map.insert(str(it.key), bibitem)
-          map
-        })
-      }
-      bibliography-counter.step()
-    })
+/// -> content
+#let bibliography-as-footnote(
+  self: none,
+  numbering: "[1]",
+  footnote-style: (typographic: false, baseline: 0em, size: 1em),
+  body,
+) = {
+  // Covering a citation with `hide()` hides its marker, but Typst still lays out
+  // the footnote entry it would create regardless of `hide`. So inside a hidden
+  // region, don't create a real footnote for it - instead reserve the same marker
+  // width by advancing the real footnote counter and drawing just the superscript
+  // number, matching how plain footnotes are handled in core.typ.
+  // Only a genuinely-hiding cover needs the placeholder: a visual-only method
+  // (color-changing-cover, alpha-changing-cover) keeps covered content visible,
+  // so its citations should stay real. This mirrors the footnote branch in
+  // core/parser.typ, which asks the same config rather than looking for `hide`.
+  show hide: it => if self != none and not utils.cover-hides-footnote(self) {
+    it
   } else {
-    footnote(numbering: numbering, context bibliography-map.final().at(str(it.key)))
+    show cite.where(form: "normal"): it2 => context {
+      let n = counter(footnote).get().first() + 1
+      counter(footnote).update(n)
+      let footnote-style = if self != none {
+        self.at("footnote-style", default: auto)
+      } else {
+        auto
+      }
+      if footnote-style == auto {
+        super[#std.numbering(numbering, n)]
+      } else {
+        // See the matching comment in core.typ: calling `footnote-style` directly
+        // on a constructed `footnote(..)` would lay it out for real, double
+        // counting and leaking its own entry. `measure` discards those side
+        // effects and keeps only the width, which is all a placeholder needs.
+        let fake = footnote(numbering: numbering, [])
+        box(width: std.measure(footnote-style(fake)).width)
+      }
+    }
+    it
   }
 
-  // Record the bibliography items.
-  {
-    show grid: it => {
-      bibliography-state.update(
-        range(it.children.len()).filter(i => calc.rem(i, 2) == 1).map(i => it.children.at(i).body),
+  show cite.where(form: "normal"): it => (
+    context {
+      let key = str(it.key)
+      let label-str = "touying-footnote-bib:" + key + "-"
+      let made = query(selector(<touying-footnote-bib>).before(here())).filter(
+        m => m.value == key,
       )
+      // dedup in slides mode per page. in article mode that is not stable
+      let per-page = (
+        type(self) == dictionary and not self.at("article-mode", default: false)
+      )
+      let reuse = made.position(m => (
+        not per-page or m.location().page() == here().page()
+      ))
+      let bibitem = {
+        show: body => {
+          show regex("^\[\d+\]\s"): it => ""
+          body
+        }
+        cite(it.key, form: "full")
+      }
+      if it.key not in bibliography-visited.get() {
+        bibliography-visited.update(visited => visited + (it.key,))
+      }
+      box({
+        if reuse != none {
+          set super(..footnote-style)
+          footnote(label(label-str + str(reuse)), numbering: numbering)
+        } else {
+          set super(..footnote-style)
+          let new-label = label(label-str + str(made.len()))
+          [#footnote(numbering: numbering, bibitem)#new-label]
+          [#metadata(key)<touying-footnote-bib>]
+        }
+      })
     }
-    place(hide(bibliography))
-  }
+  )
 
   body
-}
-
-/// Display the bibliography.
-///
-/// You can avoid `multiple bibliographies are not yet supported` error by using this function.
-///
-/// Usage: `#magic.bibliography()`
-#let bibliography(title: auto) = {
-  context {
-    let title = title
-    let bibitems = bibliography-state.final()
-    if title == auto {
-      if text.lang == "zh" {
-        title = "参考文献"
-      } else {
-        title = "Bibliography"
-      }
-    }
-    if title != none {
-      heading(title)
-      v(.45em)
-    }
-    grid(
-      columns: (auto, 1fr),
-      column-gutter: .7em,
-      row-gutter: 1.2em,
-      ..range(bibitems.len()).map(i => (numbering("[1]", i + 1), bibitems.at(i))).flatten(),
-    )
-  }
 }

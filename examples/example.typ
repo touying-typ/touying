@@ -1,36 +1,29 @@
-#import "../lib.typ": *
+#import "/lib.typ": *
 #import themes.university: *
-#import "@preview/cetz:0.2.2"
-#import "@preview/fletcher:0.5.1" as fletcher: node, edge
-#import "@preview/ctheorems:1.1.2": *
+#import "@preview/cetz:0.5.2"
+#import "@preview/fletcher:0.5.8" as fletcher: edge, node
 #import "@preview/numbly:0.1.0": numbly
+#import "@preview/theorion:0.6.0": *
+#import cosmos.clouds: *
+#show: show-theorion
 
 // cetz and fletcher bindings for touying
-#let cetz-canvas = touying-reducer.with(reduce: cetz.canvas, cover: cetz.draw.hide.with(bounds: true))
-#let fletcher-diagram = touying-reducer.with(reduce: fletcher.diagram, cover: fletcher.hide)
+#let cetz-canvas = touying-reduce.with(cetz)
 
-// Theorems configuration by ctheorems
-#show: thmrules.with(qed-symbol: $square$)
-#let theorem = thmbox("theorem", "Theorem", fill: rgb("#eeffee"))
-#let corollary = thmplain(
-  "corollary",
-  "Corollary",
-  base: "theorem",
-  titlefmt: strong
-)
-#let definition = thmbox("definition", "Definition", inset: (x: 1.2em, top: 1em))
-#let example = thmplain("example", "Example").with(numbering: none)
-#let proof = thmproof("proof", "Proof")
+#let fletcher-diagram = touying-reduce.with(fletcher)
 
 #show: university-theme.with(
   aspect-ratio: "16-9",
+  // align: horizon,
   // config-common(handout: true),
+  config-common(frozen-counters: (theorem-counter,)), // freeze theorem counter for animation
   config-info(
     title: [Title],
     subtitle: [Subtitle],
     author: [Authors],
     date: datetime.today(),
     institution: [Institution],
+    contact: [contact\@mail.com],
     logo: emoji.school,
   ),
 )
@@ -76,17 +69,20 @@ use #only("2-")[`#only` function] for not reserving space,
 
 == Callback Style Animation
 
-#slide(repeat: 3, self => [
-  #let (uncover, only, alternatives) = utils.methods(self)
+#slide(
+  repeat: 3,
+  self => [
+    #let (uncover, only, alternatives) = utils.methods(self)
 
-  At subslide #self.subslide, we can
+    At subslide #self.subslide, we can
 
-  use #uncover("2-")[`#uncover` function] for reserving space,
+    use #uncover("2-")[`#uncover` function] for reserving space,
 
-  use #only("2-")[`#only` function] for not reserving space,
+    use #only("2-")[`#only` function] for not reserving space,
 
-  #alternatives[call `#only` multiple times \u{2717}][use `#alternatives` function #sym.checkmark] for choosing one of the alternatives.
-])
+    #alternatives[call `#only` multiple times \u{2717}][use `#alternatives` function #sym.checkmark] for choosing one of the alternatives.
+  ],
+)
 
 
 == Math Equation Animation
@@ -94,8 +90,8 @@ use #only("2-")[`#only` function] for not reserving space,
 Equation with `pause`:
 
 $
-  f(x) &= pause x^2 + 2x + 1  \
-       &= pause (x + 1)^2  \
+  f(x) & = pause x^2 + 2x + 1 \
+       & = pause (x + 1)^2 \
 $
 
 #meanwhile
@@ -113,18 +109,18 @@ CeTZ Animation in Touying:
 
 #cetz-canvas({
   import cetz.draw: *
-  
-  rect((0,0), (5,5))
+
+  rect((0, 0), (5, 5))
 
   (pause,)
 
-  rect((0,0), (1,1))
-  rect((1,1), (2,2))
-  rect((2,2), (3,3))
+  rect((0, 0), (1, 1))
+  rect((1, 1), (2, 2))
+  rect((2, 2), (3, 3))
 
   (pause,)
 
-  line((0,0), (2.5, 2.5), name: "line")
+  line((0, 0), (2.5, 2.5), name: "line")
 })
 
 
@@ -134,18 +130,23 @@ Fletcher Animation in Touying:
 
 #fletcher-diagram(
   node-stroke: .1em,
-  node-fill: gradient.radial(blue.lighten(80%), blue, center: (30%, 20%), radius: 80%),
+  node-fill: gradient.radial(
+    blue.lighten(80%),
+    blue,
+    center: (30%, 20%),
+    radius: 80%,
+  ),
   spacing: 4em,
-  edge((-1,0), "r", "-|>", `open(path)`, label-pos: 0, label-side: center),
-  node((0,0), `reading`, radius: 2em),
-  edge((0,0), (0,0), `read()`, "--|>", bend: 130deg),
+  edge((-1, 0), "r", "-|>", `open(path)`, label-pos: 0, label-side: center),
+  node((0, 0), `reading`, radius: 2em),
+  edge((0, 0), (0, 0), `read()`, "--|>", bend: 130deg),
   pause,
   edge(`read()`, "-|>"),
-  node((1,0), `eof`, radius: 2em),
+  node((1, 0), `eof`, radius: 2em),
   pause,
   edge(`close()`, "-|>"),
-  node((2,0), `closed`, radius: 2em, extrude: (-2.5, 0)),
-  edge((0,0), (2,0), `close()`, "-|>", bend: -40deg),
+  node((2, 0), `closed`, radius: 2em, extrude: (-2.5, 0)),
+  edge((0, 0), (2, 0), `close()`, "-|>", bend: -40deg),
 )
 
 
@@ -162,13 +163,14 @@ Fletcher Animation in Touying:
   @cor_largest_prime shows that this list is not exhaustive!
 ]
 
-#theorem("Euclid")[
+#theorem(title: "Euclid")[
   There are infinitely many primes.
 ]
+#pagebreak(weak: true)
 #proof[
   Suppose to the contrary that $p_1, p_2, dots, p_n$ is a finite enumeration
   of all primes. Set $P = p_1 p_2 dots p_n$. Since $P + 1$ is not in our list,
-  it cannot be prime. Thus, some prime factor $p_j$ divides $P + 1$.  Since
+  it cannot be prime. Thus, some prime factor $p_j$ divides $P + 1$. Since
   $p_j$ also divides $P$, it must divide the difference $(P + 1) - P = 1$, a
   contradiction.
 ]
@@ -185,20 +187,32 @@ Fletcher Animation in Touying:
 ]
 
 #proof[
-  For any $n > 2$, consider $
-    n! + 2, quad n! + 3, quad ..., quad n! + n #qedhere
-  $
+  For any $n > 2$, consider $ n! + 2, quad n! + 3, quad ..., quad n! + n $
 ]
 
 
 = Others
 
-== Side-by-side
+== Multiple columns
 
-#slide(composer: (1fr, 1fr))[
+#cols[
   First column.
 ][
   Second column.
+]
+
+== Multiple columns with equal height blocks
+
+#cols(columns: (1fr, 1fr), gutter: 1em, lazy-layout: true)[
+  #emph-block[
+    First column with equal height: #lorem(10)
+    #lazy-v(1fr)
+  ]
+][
+  #emph-block[
+    Second column with equal height: : #lorem(15)
+    #lazy-v(1fr)
+  ]
 ]
 
 

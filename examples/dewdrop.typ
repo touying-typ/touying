@@ -1,4 +1,4 @@
-#import "../lib.typ": *
+#import "/lib.typ": *
 #import themes.dewdrop: *
 
 #import "@preview/numbly:0.1.0": numbly
@@ -13,6 +13,7 @@
     author: [Authors],
     date: datetime.today(),
     institution: [Institution],
+    contact: [contact\@mail.com],
   ),
 )
 
@@ -26,7 +27,7 @@
 
 == Subsection A.1
 
-$ x_(n+1) = (x_n + a/x_n) / 2 $
+$ x_(n+1) = (x_n + a / x_n) / 2 $
 
 == Subsection A.2
 
