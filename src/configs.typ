@@ -43,13 +43,37 @@
 }
 
 
+/// The config fields that may only be set in the setup show rule: what the whole
+/// document is, a presentation, a handout or an article, and what is done once at
+/// its start. A field of another category is given as `"category.field"`.
+/// `touying-set-config` and the config of a slide fail on them. The list is in the
+/// config as `setup-only-config-keys`, as the code that reads the configs of
+/// slides cannot import this file.
+#let _setup-only-config-keys = (
+  "handout",
+  "export-mode",
+  "article-mode",
+  "article-theme",
+  "article",
+  "enable-pdfpc",
+  "enable-mark-warning",
+  "show-only-notes",
+  "show-notes-on-second-screen",
+  "show-bibliography-as-footnote",
+  "preamble",
+  "default-preamble",
+  "methods.init",
+)
+
 #let _default-frozen-states = (
   // ctheorems 1.x: deprecated, supported until v0.9.0
   state("thm", (
     "counters": ("heading": ()),
     "latest": (),
   )),
-  // ctheorems 2.x
+  // ctheorems 2.x. `thm-stored` is not set to a value on a later subslide but
+  // loses what the previous subslide added, see `_append-only-keys` in
+  // `src/core/frozen.typ`.
   state("thm-counters", (:)),
   state("thm-stored", ()),
   state("thm-qed-done", ()),
@@ -92,12 +116,6 @@
   }
   if self.at("enable-pdfpc", default: true) {
     context pdfpc.pdfpc-file(here())
-  }
-}
-
-#let _default-slide-preamble = self => {
-  if self.at("reset-footnote-number-per-slide", default: true) {
-    counter(footnote).update(0)
   }
 }
 
@@ -187,7 +205,7 @@
 ///
 ///   You can use markdown-like syntax `---` to divide slides.
 ///
-/// - reset-footnote-number-per-slide (bool): Whether to restart the footnote numbering at 1 on every slide (done in `default-slide-preamble`). When `false` the numbering continues across slides. The numbering stays the same across the subslides of one slide either way, because `counter(footnote)` is one of the default frozen counters. Default is `true`.
+/// - reset-footnote-number-per-slide (bool): Whether to restart the footnote numbering at 1 on every slide (done at the start of the first page of the slide, before its header). When `false` the numbering continues across slides. The numbering stays the same across the subslides of one slide either way, because `counter(footnote)` is one of the default frozen counters. Default is `true`.
 ///
 /// - footnote-style (auto, function): Customizes how footnote markers are displayed, i.e. the function you would otherwise pass to `show footnote: ..`. Default is `auto`, which uses Typst's own default marker rendering.
 ///
@@ -201,13 +219,13 @@
 ///
 /// - scale-list-items (none, float): Whether to scale the list items recursively. For example, `scale-list-items: 0.8` will scale the list items by 0.8. Default is `none`.
 ///
-/// - enable-frozen-states-and-counters (bool): Whether to enable the frozen states and counters. It is useful for equations, figures, and theorems. Default is `true`.
+/// - enable-frozen-states-and-counters (bool): Whether to enable the frozen states and counters. A frozen counter or state starts every later subslide of a slide from the value the slide began with, whatever the slide changes it to, so it is useful for equations, figures, and theorems. What the code of a slide shows is replayed as written. A change written inside a `context` block is not seen unless it is announced with `touying-notify-contextual-update`, but the equations, figures, footnotes and headings that it makes are counted. Default is `true`.
 ///
 /// - show-hide-set-list-marker-none (bool): Whether to set the list marker to none for hide function. Default is `true`.
 ///
 /// - show-bibliography-as-footnote (bool): Whether to show the bibliography as footnote. Default is `false`.
 ///
-/// - frozen-states (array): The frozen states for the frozen states and counters. Default is `()`.
+/// - frozen-states (array): The frozen states for the frozen states and counters, whatever they hold, like `(state("log", ""),)`. Default is `()`.
 ///
 /// - default-frozen-states (array): The default frozen states for the frozen states and counters. Default is the states of the `ctheorems` package (1.x and 2.x).
 ///
@@ -217,13 +235,15 @@
 ///
 /// - label-only-on-last-subslide (array): Element functions whose label is attached only on a slide's last subslide. A slide body is parsed once per subslide, so without this a labelled element emits its label on every rendered page and `#ref` to it becomes ambiguous. Useful for referencing equations, figures, footnotes, code blocks and theorems that span several subslides. Default is `(figure, math.equation, heading, footnote)`. Wrap a figure around other content to also get the effect. (see https://typst.app/docs/reference/model/ref/ on why)
 ///
+/// - outline-only-on-last-subslide (bool): Whether an `outline` placed in a slide lists only the elements of an animated slide's last subslide. A slide is laid out once per subslide, so `outline(target: figure)` otherwise lists every figure, table, equation or theorem once per subslide. Works for any `target`, also in `components.adaptive-columns` and in Theorion's lists. The pages of `touying-recall` and all but the last page of a handout are copies too. Not limited: `query`, and outlines outside the slides such as one in a header. A `show outline` rule inside a slide that builds its own list from `query(it.target)` must come before the slides, and a rule that matches on `target` no longer matches. Default is `false`.
+///
 /// - preamble (function): The function (or content) to run once, before the first slide of the presentation. Default is `none`.
 ///
 /// - default-preamble (function): The default preamble, run once before the first slide together with `preamble`. Default is a function to check the mark warning and add pdfpc file.
 ///
 /// - slide-preamble (function): The function (or content) to run at the start of every slide, on its first subslide, after `preamble`, `default-preamble` and the content a deferred config change collected in front of the slide. Default is `none`.
 ///
-/// - default-slide-preamble (function): The default preamble for each slide, run right after `slide-preamble`. Default is a function that restarts the footnote numbering if `reset-footnote-number-per-slide` is `true`.
+/// - default-slide-preamble (function): The default preamble for each slide, run right after `slide-preamble`. Default is `none`.
 ///
 /// - subslide-preamble (function): The function to run before each subslide. After the slide-preambles. Default is `none`.
 ///
@@ -278,6 +298,7 @@
   frozen-counters: _default,
   default-frozen-counters: _default,
   label-only-on-last-subslide: _default,
+  outline-only-on-last-subslide: _default,
   preamble: _default,
   default-preamble: _default,
   slide-preamble: _default,
@@ -338,6 +359,7 @@
       default-frozen-states: default-frozen-states,
       default-frozen-counters: default-frozen-counters,
       label-only-on-last-subslide: label-only-on-last-subslide,
+      outline-only-on-last-subslide: outline-only-on-last-subslide,
       preamble: preamble,
       default-preamble: default-preamble,
       slide-preamble: slide-preamble,
@@ -404,6 +426,14 @@
 ///
 /// - item-by-item (function): The function to show items one by one. The default value is `utils.item-by-item` function.
 ///
+/// - item-by-item-fn (function): The function to show items one by one with a function. The default value is `utils.item-by-item-fn` function.
+///
+/// - animate (function): The function to animate between contents. The default value is `utils.animate` function.
+///
+/// - animate-hidden (function): The function to animate between contents that stay in the layout, hidden. The default value is `utils.animate-hidden` function.
+///
+/// - animate-removed (function): The function to animate between contents that leave the layout. The default value is `utils.animate-removed` function.
+///
 /// - alert (function): The function to alert the content. The default value is `utils.method-wrapper(text.with(weight: "bold"))` function.
 ///
 /// - convert-label-to-short-heading (function): The function to convert label to short heading. It is useful for the short heading for heading with label. It will be used in function with `short-heading`.
@@ -426,6 +456,10 @@
   alternatives-fn: _default,
   alternatives-cases: _default,
   item-by-item: _default,
+  item-by-item-fn: _default,
+  animate: _default,
+  animate-hidden: _default,
+  animate-removed: _default,
   // alert interface
   alert: _default,
   // show notes
@@ -446,6 +480,10 @@
       alternatives-fn: alternatives-fn,
       alternatives-cases: alternatives-cases,
       item-by-item: item-by-item,
+      item-by-item-fn: item-by-item-fn,
+      animate: animate,
+      animate-hidden: animate-hidden,
+      animate-removed: animate-removed,
       alert: alert,
       convert-label-to-short-heading: convert-label-to-short-heading,
     ))
@@ -817,10 +855,11 @@
       heading,
       footnote,
     ),
+    outline-only-on-last-subslide: false,
     preamble: none,
     default-preamble: _default-preamble,
     slide-preamble: none,
-    default-slide-preamble: _default-slide-preamble,
+    default-slide-preamble: none,
     subslide-preamble: none,
     default-subslide-preamble: none,
     page-preamble: none,
@@ -909,6 +948,7 @@
     linearize: auto,
   ),
   config-store(),
+  (setup-only-config-keys: _setup-only-config-keys),
 )
 /// all the real config prefixes: `("methods", "info", "colors", "page", "article", "store")`
 #let _prefixes = ("methods", "info", "colors", "page", "article", "store")

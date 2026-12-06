@@ -2,6 +2,9 @@
 #import "pdfpc.typ"
 #import "extern.typ": warning
 #import "core/tree.typ"
+#import "core/frozen.typ": (
+  assert-note-keeps-frozen-items, build-outside-slide, touying-real,
+)
 #import "core/waypoints.typ": _resolve-waypoints
 #import "core/subslides.typ": (
   _parse-subslide-indices, assert-no-negative-subslides, check-visible,
@@ -137,14 +140,12 @@
 
 // slide note state
 #let slide-note-state = state("touying-slide-note-state", none)
-#let current-slide-note = context slide-note-state.get()
-
-// Where the previous frozen subslide began, for the frozen states and counters.
-// `none` until the first frozen subslide.
-#let previous-frozen-subslide-loc = state(
-  "touying-previous-frozen-subslide-loc",
-  none,
-)
+// A note is not part of the slide, and its equations and figures must not
+// number the ones of the slide.
+#let current-slide-note = context {
+  let note = slide-note-state.get()
+  if note != none { build-outside-slide(note) }
+}
 
 
 /// Call a `self => {..}` function and return the result, or wrap plain content in `[]`.
@@ -389,7 +390,10 @@
   // of other documents messing up the selection (see #406), so we ask for the
   // headings of our own document only. `within-current-document` explains why
   // that needs a case distinction on the export target.
-  let heading-selector = bundle.within-current-document(heading, here())
+  let heading-selector = touying-real(bundle.within-current-document(
+    heading,
+    here(),
+  ))
   let current-page = here().page()
   if not hierachical and level != auto {
     let headings = query(heading-selector).filter(h => (
@@ -622,14 +626,14 @@
     current-top-heading = current
   }
   let next-top-heading = query(
-    selector(heading.where(depth: 1)).after(
+    touying-real(heading.where(depth: 1)).after(
       inclusive: false,
       current-top-heading.location(),
     ),
   ).at(0, default: none)
   let next-heading = query(
     //the next non-child section heading
-    selector(heading.where(depth: current.level)).after(
+    touying-real(heading.where(depth: current.level)).after(
       inclusive: false,
       current.location(),
     ),
@@ -3226,10 +3230,12 @@
       pdfpc.speaker-note(raw-text, body: note)
     }
     if show-only-notes or show-notes-on-second-screen != none {
+      let shown = setting(note)
+      assert-note-keeps-frozen-items(self, shown)
       slide-note-state.update(old => if old == none {
-        setting(note)
+        shown
       } else {
-        old + parbreak() + setting(note)
+        old + parbreak() + shown
       })
     }
   }

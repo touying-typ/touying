@@ -176,6 +176,10 @@ Only this slide has a light purple background, but the next slide goes back bein
 ]
 ```
 
+### Fields for the setup only
+
+Some fields decide what the whole document is, a presentation, a handout or an article, or are used once at its start. They can only be set in the setup show rule, and `touying-set-config` and the config of a slide fail on them with an error: `handout`, `export-mode`, `article-mode`, `article-theme`, `enable-pdfpc`, `enable-mark-warning`, `show-only-notes`, `show-notes-on-second-screen`, `show-bibliography-as-footnote`, `preamble`, `default-preamble`, the whole collection of `article` config and the `init` method. The list is in the config as `setup-only-config-keys`.
+
 ## Deferred Config Show Rules
 You may even defer a config change to the beginning of the next slide.
 This is also how `show: appendix` works, but also useful for setting a custom preamble or similar that affects not just the slide's content. (Note that config-common has no effect, you can also write your config dict without it.)
@@ -212,6 +216,25 @@ For custom figure kinds, pass `counter(figure.where(kind: "Name"))` rather than 
 ```typst
 config-common(frozen-counters: (theorem-counter,))
 ```
+
+States are frozen the same way, with `frozen-states`, whatever they hold:
+
+```typst
+config-common(frozen-states: (state("log", ""),))
+```
+
+Every later subslide starts from the value the slide began with, however the slide changes the item. A frozen item takes from each slide what the last subslide of it does, and what the subslides before it do is dropped, so a change that depends on the subslide is not rewound.
+
+To know the value, Touying lays the slides out once more, hidden, behind the last slide. What the code of the slide shows is replayed as written, also a reset or a set to a number. A change written inside a `context` block is not seen. Announce it with `touying-notify-contextual-update`, which takes a closure that returns the change:
+
+```typst
+#touying-notify-contextual-update(() => {
+  let entries = query(selector(<entry>).before(touying-here()))
+  counter("c").update(entries.len())
+})
+```
+
+Touying warns when a frozen counter or state ends a slide with another value than in the dry run, the default ones included. When to announce, how to write the closure and what the warning means is explained in [Counters and States in Animations](./dynamic/freezing.md).
 
 Do not confuse `frozen-counters` with `config-common(freeze-slide-counter: true)`: the latter freezes the slide counter itself, keeping a slide from taking up a slide number. See [Slide Counters and Progress](./progress/counters.md).
 

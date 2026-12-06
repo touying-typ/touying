@@ -236,7 +236,7 @@ Use `config-common(breakable: false)` to prevent content from overflowing:
 Related parameters:
 
 - **`clip`** (default `false`): When `true`, content that exceeds the slide height is visually truncated.
-- **`detect-overflow`** (default `true`): When `true`, a layout measurement is performed and a **warning** is emitted if the content height exceeds the available slide height, naming the page, slide and subslide. Compilation is not aborted — the document still builds — which makes it easy to catch overflow early without breaking the build. Set to `false` to avoid the extra layout overhead.
+- **`detect-overflow`** (default `auto`: on when `breakable` is `false`): When on, a layout measurement is performed and a **warning** is emitted if the content height exceeds the available slide height, naming the page, slide and subslide. Compilation is not aborted — the document still builds — which makes it easy to catch overflow early without breaking the build. Set to `false` to avoid the extra layout overhead. On a slide that contains a ctheorems 2.x environment the width is measured without the environment, and an overflow in height may be reported smaller than it is.
 
 :::note[Note]
 

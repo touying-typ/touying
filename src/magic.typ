@@ -186,23 +186,28 @@
   show hide: it => if self != none and not utils.cover-hides-footnote(self) {
     it
   } else {
-    show cite.where(form: "normal"): it2 => context {
-      let n = counter(footnote).get().first() + 1
-      counter(footnote).update(n)
-      let footnote-style = if self != none {
-        self.at("footnote-style", default: auto)
-      } else {
-        auto
-      }
-      if footnote-style == auto {
-        super[#std.numbering(numbering, n)]
-      } else {
-        // See the matching comment in core.typ: calling `footnote-style` directly
-        // on a constructed `footnote(..)` would lay it out for real, double
-        // counting and leaking its own entry. `measure` discards those side
-        // effects and keeps only the width, which is all a placeholder needs.
-        let fake = footnote(numbering: numbering, [])
-        box(width: std.measure(footnote-style(fake)).width)
+    // The label lets touying count the step like a footnote, see
+    // `_count-footnotes` in `src/core/frozen.typ`.
+    show cite.where(form: "normal"): it2 => {
+      [#counter(footnote).step()<touying-covered-citation>]
+      context {
+        // Behind the step, so this is already the number of the footnote.
+        let n = counter(footnote).get().first()
+        let footnote-style = if self != none {
+          self.at("footnote-style", default: auto)
+        } else {
+          auto
+        }
+        if footnote-style == auto {
+          super[#std.numbering(numbering, n)]
+        } else {
+          // See the matching comment in core.typ: calling `footnote-style` directly
+          // on a constructed `footnote(..)` would lay it out for real, double
+          // counting and leaking its own entry. `measure` discards those side
+          // effects and keeps only the width, which is all a placeholder needs.
+          let fake = footnote(numbering: numbering, [])
+          box(width: std.measure(footnote-style(fake)).width)
+        }
       }
     }
     it

@@ -109,6 +109,14 @@
   )
 }
 
+/// The kinds of the marks that touying leaves in the content for a later step of
+/// its own to read out of the tree again. The parser passes them on like any
+/// content, so they are not marks in the sense of `is-touying-mark`.
+#let passed-on-mark-kinds = (
+  contextual-update: "touying-frozen-contextual-update",
+  here: "touying-frozen-here",
+)
+
 /// The label that names a slide call, or `none`. `touying:` labels filter by
 /// mode and name nothing.
 ///
@@ -142,7 +150,8 @@
   f == typst-builtin-sequence and it.children.all(is-tag-like)
 }
 
-/// Determine if a content is one of touying's own marks, of any kind.
+/// Determine if a content is one of touying's own marks, of any kind that the
+/// parser handles.
 ///
 /// - it (content): The content to check.
 ///
@@ -152,9 +161,52 @@
     return false
   }
   let kind = it.value.at("kind", default: none)
-  type(kind) == str and kind.starts-with("touying-")
+  (
+    type(kind) == str
+      and kind.starts-with("touying-")
+      and kind not in passed-on-mark-kinds.values()
+  )
 }
 
+
+/// Determine if a content is a counter or state update.
+///
+/// Example: `is-update(counter(heading).step())` returns `true`
+///
+/// - it (content): The content to check.
+///
+/// -> bool
+#let is-update(it) = {
+  (
+    type(it) == content
+      and it.func()
+        in (typst-builtin-counter-update, typst-builtin-state-update)
+  )
+}
+
+/// Determine if a content takes up no space and draws nothing, and only
+/// leaves a mark in the document: a counter or state update, or a `metadata`
+/// of the user's own. Touying's own marks are not transparent, as they steer
+/// the slide splitting, and neither are the marks it passes on (see
+/// `passed-on-mark-kinds`): they stay with the content they were announced
+/// with.
+///
+/// Whitespace and style nodes are not covered: spaces are trimmed on their
+/// own, and a style node is a `#set` or `#show` that holds the rest of the body.
+///
+/// Example: `is-transparent(counter("a").update(1))` returns `true`
+///
+/// - it (content): The content to check.
+///
+/// -> bool
+#let is-transparent(it) = {
+  if is-update(it) { return true }
+  if not is-metadata(it) or is-touying-mark(it) { return false }
+  let kind = if type(it.value) == dictionary {
+    it.value.at("kind", default: none)
+  }
+  kind not in passed-on-mark-kinds.values()
+}
 
 /// The depth of a heading, whether or not it has been materialized.
 ///

@@ -752,7 +752,7 @@ Use `config-common(breakable: false)` to prevent slide content from automaticall
 Related parameters:
 
 - **`clip`** (default `false`): When `true`, content that exceeds the slide height is visually truncated.
-- **`detect-overflow`** (default `true`): When `true`, a layout measurement is performed and a warning is emitted if the content height exceeds the available slide height, making it easy to catch overflow early. Compilation continues. Set to `false` to avoid the extra layout overhead.
+- **`detect-overflow`** (default `auto`: on when `breakable` is `false`): When on, a layout measurement is performed and a warning is emitted if the content height exceeds the available slide height, making it easy to catch overflow early. Compilation continues. Set to `false` to avoid the extra layout overhead.
 
 ```typst
 // Prevent overflow, warn on overflow (default behavior when breakable: false)

@@ -1,4 +1,5 @@
 #import "utils.typ"
+#import "core/frozen.typ": touying-real
 #import "extern.typ": warning
 #import "core/tree.typ"
 
@@ -495,7 +496,7 @@
         start-page = current-heading.location().page()
         if level != auto {
           let next-headings = query(
-            selector(heading.where(level: level)).after(
+            touying-real(heading.where(level: level)).after(
               inclusive: false,
               current-heading.location(),
             ),
@@ -662,7 +663,7 @@
           }
         }
         let next-headings = query(
-          selector(headings-up-to(level)).after(
+          touying-real(headings-up-to(level)).after(
             inclusive: false,
             current-heading.location(),
           ),
@@ -817,9 +818,9 @@
   context {
     // Keep every heading, even hidden or unoutlined ones: they are needed as
     // boundaries so that their slides are not merged into the previous heading.
-    let headings = query(
+    let headings = query(touying-real(
       heading.where(level: 1).or(heading.where(level: 2)),
-    )
+    ))
     let sections = headings.filter(it => it.level == 1 and it.outlined)
     if sections == () {
       return
@@ -1071,6 +1072,7 @@
 ///   a `layout` + `measure` check is performed and a warning is emitted if the
 ///   content height exceeds the available container height. When `false`, no
 ///   overflow detection is performed (avoids the `layout` overhead). Default is `false`.
+///   The width of a ctheorems 2.x environment is not measured.
 ///
 /// - body (content): The slide content to constrain within a single page.
 ///
@@ -1109,32 +1111,65 @@
     )
   }
 
+  // The title of a ctheorems 2.x environment reads states that change for several
+  // layout passes, so `measure` cannot find it again in the real document and the
+  // document would need a sixth pass. Such a slide is measured without the
+  // environments and its height is read between two marks in the real document.
+  let is-ctheorems-environment(it) = (
+    type(it) == content
+      and it.func() == figure
+      and it.at("kind", default: none) == "thm-env"
+  )
+  let has-ctheorems-environment = (
+    detect-overflow
+      and tree.find-in-tree(body, is-ctheorems-environment) != none
+  )
+  let start-label = <touying-overflow-start>
+  let end-label = <touying-overflow-end>
   if detect-overflow {
     // Detect and warn on overflow
     layout(container-size => {
+      let measured = if has-ctheorems-environment {
+        tree.map-tree(body, it => if is-ctheorems-environment(it) { [] })
+      } else {
+        body
+      }
       let content-size = std.measure(block(
         ..tight-block-args,
         width: container-size.width,
-        body,
+        measured,
       ))
-      _warn-overflow(
+      let check-height(height) = _warn-overflow(
         self: self,
         container-size.height,
-        content-size.height,
+        height,
         "height",
       )
+      if has-ctheorems-environment {
+        // The marks are in the real document from the second layout pass on.
+        context {
+          let starts = query(selector(start-label).after(here()))
+          if starts.len() == 0 { return }
+          let start = starts.first().location()
+          let ends = query(selector(end-label).after(start))
+          if ends.len() == 0 { return }
+          // The block that holds the marks stops the position at its bottom, so
+          // what the content without the environments needs is the larger one.
+          check-height(calc.max(
+            ends.first().location().position().y - start.position().y,
+            content-size.height,
+          ))
+        }
+      } else {
+        check-height(content-size.height)
+      }
       // Now for width: 3 cases
       // 1) content does not overflow the width in which case the outest check does not work
       // 2) content overflows but only because it is not broken into new lines in this case height changes when the width is fixed
       // 3) content does overflow in width and height is fixed which is only possible for blocks that truly overflow.
-      let natural-size = std.measure(body)
+      let natural-size = std.measure(measured)
       if natural-size.width > container-size.width {
-        let at-full = std.measure(block(
-          ..tight-block-args,
-          width: container-size.width,
-          body,
-        ))
-        if at-full.height == natural-size.height {
+        if content-size.height == natural-size.height {
           _warn-overflow(
             self: self,
             container-size.width,
@@ -1143,7 +1178,7 @@
           )
         }
       }
-      if content-size.height == 0pt {
+      if not has-ctheorems-environment and content-size.height == 0pt {
         warning(
           "detecting slide content is empty at page "
             + repr(here().page())
@@ -1165,7 +1200,14 @@
     clip: clip,
     height: 1fr,
     width: 100%,
-    body,
+    if has-ctheorems-environment {
+      [#metadata(none)#start-label]
+      body
+      // The end mark follows a paragraph break because a mark in a paragraph's
+      // last line sits at the line's top, and a block would add spacing below.
+      parbreak()
+      [#metadata(none)#end-label]
+    } else { body },
   )
 }
 

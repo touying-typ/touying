@@ -202,6 +202,56 @@
 }
 
 
+/// Joins the target of an outline that `limit-outlines` has made again.
+#let _outline-limited = <touying-outline-limited>
+
+/// Make the outlines in a page list only the elements that are not copies, if
+/// `outline-only-on-last-subslide` is on. Pages that are copies carry a pair of
+/// marks around their body.
+///
+/// - self (dictionary): The presentation context.
+/// - body (content): The content of one page.
+/// - is-copy (bool): Whether the page is a copy.
+///
+/// -> content
+#let limit-outlines(self, body, is-copy: false) = {
+  if not self.at("outline-only-on-last-subslide", default: false) {
+    return body
+  }
+  show outline: it => {
+    // The re-made outline is an outline too: its target holds a label that
+    // nothing carries, which is how the rule recognises it.
+    if repr(it.target).contains(repr(_outline-limited)) { return it }
+    let target = selector(it.target)
+    let parts = ()
+    let previous-end = none
+    // A recalled slide carries its own marks, so they nest and the outermost
+    // pair counts.
+    let depth = 0
+    for mark in query(<touying-outline-copy>) {
+      depth += if mark.value { 1 } else { -1 }
+      if mark.value and depth == 1 {
+        let part = if previous-end == none { target } else {
+          target.after(previous-end)
+        }
+        parts.push(part.before(mark.location()))
+      } else if depth == 0 {
+        previous-end = mark.location()
+      }
+    }
+    if parts.len() == 0 { return it }
+    parts.push(target.after(previous-end))
+    let fields = it.fields()
+    // The label stays on the original, or a reference finds two.
+    let _ = fields.remove("label", default: none)
+    outline(..fields, target: selector.or(_outline-limited, ..parts))
+  }
+  if is-copy [#metadata(true)<touying-outline-copy>]
+  body
+  if is-copy [#metadata(false)<touying-outline-copy>]
+}
+
+
 /// Parse an external package's animated diagram and extract its repetitions.
 ///
 /// Walks the elements handed to a reducer such as `cetz-canvas` or
@@ -2048,7 +2098,8 @@
       )
       return none
     }
-    context {
+    // The recalled elements are copies of the ones in the slide they come from.
+    limit-outlines(self, is-copy: true, context {
       // Only the last subslide carries the label, as it does for any labelled
       // content on a slide with subslides.
       let labelled(result) = if (
@@ -2190,7 +2241,7 @@
         }
         labelled(found.first())
       }
-    }
+    })
   }
   // Parse a container's sub-content and rebuild the container around it.
   //
@@ -3475,7 +3526,7 @@
           // our own - keeps this correct even if the user manipulates
           // `counter(footnote)` themselves elsewhere in the document.
           hidden-parts.push({
-            counter(footnote).step()
+            [#counter(footnote).step()<touying-covered-footnote>]
             context {
               // Behind the step, so this is already the number of the footnote.
               let n = counter(footnote).get().first()

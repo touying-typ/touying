@@ -35,6 +35,38 @@ jobs:
         # warning), so promoting warnings suite-wide would fail them.
         run: tt run --warnings promote issues/i395-bibliography-convergence
 
+      - name: Run frozen counter tests with warnings promoted
+        # The tests of the frozen counters check themselves with asserts, and some
+        # of them with warnings only: touying's own check that a slide ends with
+        # the counter its dry run has, and Typst's "did not converge". Those only
+        # fail under promoted warnings. These tests are free of any other warning.
+        run: >-
+          tt run --warnings promote
+          features/frozen/items features/frozen/elements features/frozen/dry-run
+          features/frozen/citations features/frozen/page-parts
+          features/frozen/page-notes features/frozen/modes
+          features/frozen/note-equation features/frozen/multipage
+          features/frozen/header-only features/frozen/function-state
+          features/frozen/covered-citations features/frozen/recall
+          features/frozen/preamble-and-references features/frozen/note-heading
+          features/frozen/heading-levels features/frozen/handout
+          features/frozen/header-reset features/frozen/overflow-detection
+          features/frozen-visual/note-panel-order
+          integration/frozen-theorion integration/frozen-theorion-headings
+          integration/frozen-ctheorems integration/frozen-ctheorems-v1
+          integration/frozen-listed-twice
+
+      - name: Run frozen error regression tests
+        # Tytanic cannot run a test that has to fail to compile, so the decks that
+        # must be rejected, with the message they must be rejected with, are
+        # checked by a script.
+        run: sh tests/features/frozen/errors/check.sh
+
+      - name: Run overflow detection regression test
+        # Tytanic cannot assert warnings, so a script checks which pages of a deck
+        # with ctheorems environments the overflow detection reports.
+        run: sh tests/features/breakable-environment/check.sh
+
       - name: Run export-mode input regression test
         run: >-
           typst compile --root . --input export-mode=presentation

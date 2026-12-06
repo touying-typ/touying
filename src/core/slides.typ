@@ -2,6 +2,7 @@
 #import "../pdfpc.typ"
 #import "../components.typ"
 #import "tree.typ"
+#import "frozen.typ"
 #import "subslides.typ": check-visible, resolve-negative-subslides
 #import "waypoints.typ": (
   _compute-waypoint-ranges, _last-subslides-of-waypoints,
@@ -11,7 +12,7 @@
 #import "parser.typ": (
   _collect-waypoints, _parse-content-into-results-and-repetitions,
   _resolve-waypoint-to-last, check-current-mode-skip, expand-mode-marks,
-  mark-visible-in-mode,
+  limit-outlines, mark-visible-in-mode,
 )
 #import "animation.typ": touying-slide-wrapper
 #import "article.typ": (
@@ -23,6 +24,34 @@
   kind: "touying-delayed-wrapper",
   body: body,
 ))<touying-temporary-mark>]
+
+/// Merges the config of a slide or of `touying-set-config` into `self`. It fails on
+/// the fields that may only be set in the setup show rule, which the config lists
+/// as `setup-only-config-keys`.
+///
+/// - self (dictionary): The presentation context.
+/// - config (dictionary): A config that comes after the setup.
+/// - where (str): What the config belongs to, for the message.
+///
+/// -> dictionary
+#let _merge-config-after-setup(self, config, where) = {
+  for key in self.at("setup-only-config-keys", default: ()) {
+    let path = key.split(".")
+    let value = config
+    for step in path {
+      value = if type(value) == dictionary { value.at(step, default: none) }
+    }
+    assert(
+      value == none,
+      message: "config field `"
+        + key
+        + "` may only be set in the setup show rule, not in "
+        + where
+        + ".",
+    )
+  }
+  utils.merge-dicts(self, config)
+}
 
 // Whether content is drawn as nothing, seen through the `styled` node of a set
 // rule and through sequences.
@@ -394,7 +423,15 @@
       // section would then see no label and be emitted after all -- which is
       // why the filter used to do nothing on any heading level that has a
       // section-slide fn (level 1 in every bundled theme).
-      return (none, recaller-map, self.headings, (), true, false)
+      return (
+        none,
+        recaller-map,
+        self.headings,
+        (),
+        true,
+        false,
+        self.at("leading-preamble", default: ()),
+      )
     }
     let (slide-content, callable) = if already-slide-wrapper {
       (slide-fn(self), slide-fn)
@@ -409,7 +446,7 @@
         slide-self: self,
       ))
     }
-    (slide-content, recaller-map, (), (), true, false)
+    (slide-content, recaller-map, (), (), true, false, ())
   }
 
   // The empty content list
@@ -459,7 +496,6 @@
               leading-preamble: leading-preamble,
             )
         )
-        leading-preamble = ()
         (
           slide-content,
           recaller-map,
@@ -467,6 +503,7 @@
           slide-parts,
           new-start,
           is-first-slide,
+          leading-preamble,
         ) = call-slide-fn-and-reset(
           flush-self,
           slide-fn,
@@ -504,7 +541,6 @@
               leading-preamble: leading-preamble,
             )
         )
-        leading-preamble = ()
         (
           slide-content,
           recaller-map,
@@ -512,6 +548,7 @@
           slide-parts,
           new-start,
           is-first-slide,
+          leading-preamble,
         ) = call-slide-fn-and-reset(
           flush-self,
           slide-fn,
@@ -539,7 +576,6 @@
           continue
         }
       }
-      leading-preamble = ()
 
       (
         slide-content,
@@ -548,6 +584,7 @@
         slide-parts,
         new-start,
         is-first-slide,
+        leading-preamble,
       ) = call-slide-fn-and-reset(
         slide-self,
         child.value.fn,
@@ -591,6 +628,7 @@
         slide-parts,
         new-start,
         is-first-slide,
+        _,
       ) = call-slide-fn-and-reset(
         new-self,
         already-slide-wrapper: true,
@@ -622,7 +660,6 @@
               leading-preamble: leading-preamble,
             )
         )
-        leading-preamble = ()
         (
           slide-content,
           recaller-map,
@@ -630,6 +667,7 @@
           slide-parts,
           new-start,
           is-first-slide,
+          leading-preamble,
         ) = call-slide-fn-and-reset(
           flush-self,
           slide-fn,
@@ -651,11 +689,29 @@
         child.value.label + "-" + str(copy)
       }
       let recall-subslide = child.value.at("subslides", default: auto)
-      if recall-subslide == auto {
+      // The updates and metadata that were hoisted into the recalled slide
+      // must not run a second time: they would reset the counters and states
+      // in the middle of the deck.
+      let recalled-hoisted = (
+        recall-entry.slide-self.at("leading-preamble", default: ()) != ()
+      )
+      if recall-subslide == auto and recalled-hoisted {
         output-slides.push(_rename-slide-labels(
-          recall-entry.content,
+          (recall-entry.callable)(
+            recall-entry.slide-self + (leading-preamble: ()),
+          ),
           child.value.label,
           copy-name,
+        ))
+      } else if recall-subslide == auto {
+        output-slides.push(limit-outlines(
+          recall-entry.slide-self,
+          _rename-slide-labels(
+            recall-entry.content,
+            child.value.label,
+            copy-name,
+          ),
+          is-copy: true,
         ))
       } else {
         // Pass the raw subslide spec through to touying-slide, which will
@@ -666,6 +722,7 @@
               freeze-slide-counter: true,
               _recall-subslide: recall-subslide,
               enable-frozen-states-and-counters: false,
+              leading-preamble: (),
             )
         )
         output-slides.push(_rename-slide-labels(
@@ -720,7 +777,6 @@
               leading-preamble: leading-preamble,
             )
         )
-        leading-preamble = ()
         (
           slide-content,
           recaller-map,
@@ -728,6 +784,7 @@
           slide-parts,
           new-start,
           is-first-slide,
+          leading-preamble,
         ) = call-slide-fn-and-reset(
           flush-self,
           slide-fn,
@@ -797,7 +854,6 @@
                 leading-preamble: leading-preamble,
               )
           )
-          leading-preamble = ()
           (
             slide-content,
             recaller-map,
@@ -805,6 +861,7 @@
             slide-parts,
             new-start,
             is-first-slide,
+            leading-preamble,
           ) = call-slide-fn-and-reset(
             flush-self,
             slide-fn,
@@ -827,7 +884,12 @@
         // We extract the wrapper fn by calling the slide function with none
         // body, which returns a touying-slide-wrapper metadata.
         let heading-slide-self = (
-          self + (headings: current-headings, is-first-slide: is-first-slide)
+          self
+            + (
+              headings: current-headings,
+              is-first-slide: is-first-slide,
+              leading-preamble: leading-preamble,
+            )
         )
         if (
           tree.heading-depth(child) == 1
@@ -841,6 +903,7 @@
             slide-parts,
             new-start,
             is-first-slide,
+            leading-preamble,
           ) = call-slide-fn-and-reset(
             heading-slide-self,
             new-section-slide-fn,
@@ -871,6 +934,7 @@
             slide-parts,
             new-start,
             is-first-slide,
+            leading-preamble,
           ) = call-slide-fn-and-reset(
             heading-slide-self,
             new-subsection-slide-fn,
@@ -900,6 +964,7 @@
             slide-parts,
             new-start,
             is-first-slide,
+            leading-preamble,
           ) = call-slide-fn-and-reset(
             heading-slide-self,
             new-subsubsection-slide-fn,
@@ -929,6 +994,7 @@
             slide-parts,
             new-start,
             is-first-slide,
+            leading-preamble,
           ) = call-slide-fn-and-reset(
             heading-slide-self,
             new-subsubsubsection-slide-fn,
@@ -971,7 +1037,11 @@
         }
         leading-preamble = ()
         let config-slides = split-content-into-slides(
-          self: utils.merge-dicts(self, child.value.config),
+          self: _merge-config-after-setup(
+            self,
+            child.value.config,
+            "touying-set-config",
+          ),
           recaller-map: recaller-map,
           new-start: true,
           is-first-slide: is-first-slide,
@@ -1013,7 +1083,6 @@
                   leading-preamble: leading-preamble,
                 )
             )
-            leading-preamble = ()
             (
               slide-content,
               recaller-map,
@@ -1021,6 +1090,7 @@
               slide-parts,
               new-start,
               is-first-slide,
+              leading-preamble,
             ) = call-slide-fn-and-reset(
               flush-self,
               slide-fn,
@@ -1050,7 +1120,11 @@
           }
           leading-preamble = ()
           let config-slides = split-content-into-slides(
-            self: utils.merge-dicts(self, child.value.config),
+            self: _merge-config-after-setup(
+              self,
+              child.value.config,
+              "touying-set-config",
+            ),
             recaller-map: recaller-map,
             new-start: true,
             is-first-slide: is-first-slide,
@@ -1066,7 +1140,11 @@
           // pre-break content with the current slide, and emit the rest.
           // This keeps mid-slide config changes (e.g. cover method) on the
           // current slide so that #pause / #meanwhile still work.
-          let merged-self = utils.merge-dicts(self, child.value.config)
+          let merged-self = _merge-config-after-setup(
+            self,
+            child.value.config,
+            "touying-set-config",
+          )
           // Do NOT forward pending headings — they belong to the current
           // slide and will be used when flushing.  Only use the raw config
           // body for the probe so that start-part captures pre-break content.
@@ -1111,6 +1189,7 @@
                 slide-parts,
                 new-start,
                 is-first-slide,
+                leading-preamble,
               ) = call-slide-fn-and-reset(
                 flush-self,
                 slide-fn,
@@ -1146,7 +1225,6 @@
                     leading-preamble: leading-preamble,
                   )
               )
-              leading-preamble = ()
               (
                 slide-content,
                 recaller-map,
@@ -1154,6 +1232,7 @@
                 slide-parts,
                 new-start,
                 is-first-slide,
+                leading-preamble,
               ) = call-slide-fn-and-reset(
                 flush-self,
                 slide-fn,
@@ -1209,13 +1288,24 @@
         if slide-content-part != none {
           // The styled node contains slide-breaking content (e.g., headings that
           // trigger new slides).
-          if is-first-slide {
+          if (
+            is-first-slide
+              or (
+                leading-preamble != ()
+                  and new-start
+                  and current-headings == ()
+                  and tree.trim(slide-parts) == ()
+              )
+          ) {
             // On the first slide, calling with new-start: false causes
             // content after headings to land in start-part instead of slide-parts,
             // resulting in slides with missing bodies. Re-call with new-start: true
             // to build slides correctly, and flush any accumulated content beforehand.
             // There is no previous slide to reconcile inner-start-part onto, so we
-            // do NOT attempt to reconcile it here.
+            // do NOT attempt to reconcile it here. The same holds for a styled
+            // node between slides that only a transparent preamble (counter and
+            // state updates, ...) precedes: nothing is pending to reconcile, and
+            // the preamble has to run in front of the slides of the styled node.
             slide-parts = tree.trim(slide-parts)
             if slide-parts != () or current-headings != () {
               let flush-self = (
@@ -1226,7 +1316,6 @@
                     leading-preamble: leading-preamble,
                   )
               )
-              leading-preamble = ()
               (
                 slide-content,
                 recaller-map,
@@ -1234,6 +1323,7 @@
                 slide-parts,
                 new-start,
                 is-first-slide,
+                leading-preamble,
               ) = call-slide-fn-and-reset(
                 flush-self,
                 slide-fn,
@@ -1242,12 +1332,16 @@
               )
               if slide-content != none { output-slides.push(slide-content) }
             }
+            // A transparent preamble that is still waiting for its slide moves
+            // in with the slides, so that it runs in front of the first one.
+            let inner-body = leading-preamble.sum(default: none) + child.child
+            leading-preamble = ()
             let styled-slides = split-content-into-slides(
               self: self,
               recaller-map: recaller-map,
               new-start: true,
               is-first-slide: is-first-slide,
-              child.child,
+              inner-body,
             )
             if styled-slides != none { is-first-slide = false }
             output-slides.push(tree.reconstruct-styled(child, styled-slides))
@@ -1287,7 +1381,6 @@
                     leading-preamble: leading-preamble,
                   )
               )
-              leading-preamble = ()
               (
                 slide-content,
                 recaller-map,
@@ -1295,6 +1388,7 @@
                 slide-parts,
                 new-start,
                 is-first-slide,
+                leading-preamble,
               ) = call-slide-fn-and-reset(
                 flush-self,
                 slide-fn,
@@ -1339,6 +1433,17 @@
         } else {
           leading-preamble.push(child)
         }
+      } else if (
+        new-start
+          and current-headings == ()
+          and tree.is-transparent(child)
+          and tree.trim(slide-parts) == ()
+      ) {
+        // Nothing visible stands in front of this counter or state update,
+        // metadata or the like, so it must not make a slide of its own. It
+        // runs at the start of the next slide instead, like a `#set` would
+        // take effect there.
+        leading-preamble.push(child)
       } else if new-start {
         slide-parts.push(child)
       } else {
@@ -1363,7 +1468,6 @@
           leading-preamble: leading-preamble,
         )
     )
-    leading-preamble = ()
     (
       slide-content,
       recaller-map,
@@ -1371,6 +1475,7 @@
       slide-parts,
       new-start,
       is-first-slide,
+      leading-preamble,
     ) = call-slide-fn-and-reset(
       flush-self,
       slide-fn,
@@ -1378,6 +1483,19 @@
       recaller-map,
     )
     if slide-content != none { output-slides.push(slide-content) }
+  }
+
+  // Only transparent content is left over: counter and state updates,
+  // metadata, ... They must not make a slide of their own, so they go behind
+  // the content of the last slide. A body that has no slide at all hands them
+  // back as its whole result, so that they stay in the document. In absorb
+  // mode the content belongs to the body of a deferred config, whose content
+  // that no heading picks up is dropped on purpose (see `touying-set-config`).
+  let leftover = if leading-preamble != () and not absorb-leading-preamble {
+    leading-preamble.sum(default: none)
+  }
+  if leftover != none and output-slides.len() > 0 {
+    output-slides.at(-1) += leftover
   }
 
   // Add last-page metadata to the last physical page when one exists.
@@ -1388,9 +1506,12 @@
   }
 
   if is-new-start {
-    return output-slides.sum(default: none)
+    return output-slides.sum(default: leftover)
   } else {
-    return (start-part.sum(default: none), output-slides.sum(default: none))
+    return (
+      start-part.sum(default: none),
+      output-slides.sum(default: leftover),
+    )
   }
 }
 
@@ -1584,7 +1705,8 @@
   if self.at("show-only-notes", default: false) {
     let (page-width, page-height) = utils.get-page-dimensions(self)
     let slide-header = header
-    let slide-footer = footer
+    // The end of the page, as in the other cases: the footer belongs to its slide.
+    let slide-footer = footer + frozen.mark-page("end")
     let margin-left = _margin-of(self, ("left", "x"))
     let margin-right = _margin-of(self, ("right", "x"))
     let margin-top = _margin-of(self, ("top", "y"))
@@ -1643,6 +1765,10 @@
         slide-preview: none,
       )
       utils.slide-note-state.update(none)
+      // The end of the page, behind the title that the panel shows, which steps
+      // the counters like the footer does. Behind the panel in the footer, it
+      // would move the panel.
+      frozen.mark-page("end")
     })
     let margin-left = _margin-of(self, ("left", "x"))
     // The notes are appended to the footer, so the anchor is the bottom-left of
@@ -1661,208 +1787,21 @@
       (-(page-width + margin-left), 0pt)
     }
     footer += place(left + bottom, dx: dx, dy: dy, panel)
+  } else {
+    footer += frozen.mark-page("end")
   }
   (header, footer, body-transform)
 }
 
-// Frozen states and counters.
-
-#let _is-int-array(it) = type(it) == array and it.all(v => type(v) == int)
-
-/// Counter values have one integer per level. The outer levels keep their
-/// value, the first changed level moves by the same amount, and the inner
-/// levels are taken from `after`, because a step resets them: `(7, 1)` follows
-/// `(2, 3)` to `(2, 5)` and becomes `(7, 3)`.
-#let _apply-counter-step(current, before, after) = {
-  let shared-levels = calc.min(before.len(), after.len())
-  let first-changed-level = range(shared-levels + 1).find(level => (
-    level == shared-levels or before.at(level) != after.at(level)
-  ))
-
-  let outer-levels = range(first-changed-level).map(level => current.at(
-    level,
-    default: after.at(level),
-  ))
-  // The step only removed inner levels, or did nothing.
-  if first-changed-level >= after.len() { return outer-levels }
-
-  let moved-by = (
-    after.at(first-changed-level) - before.at(first-changed-level, default: 0)
-  )
-  let moved-level = current.at(first-changed-level, default: 0) + moved-by
-  outer-levels + (moved-level,) + after.slice(first-changed-level + 1)
-}
-
-/// Items were removed from or appended to the end of the array, like in a list
-/// that is added to.
-#let _apply-array-step(current, before, after) = {
-  let removed-count = before.len() - after.len()
-  if removed-count >= 0 {
-    current.slice(0, calc.max(0, current.len() - removed-count))
-  } else {
-    current + after.slice(before.len())
-  }
-}
-
-/// Apply to `current` the step that took `before` to `after`. Swap the two to
-/// undo it. Only the difference between them is used, `current` does not have
-/// to equal `before`. Values of other types become `after`, which for the
-/// frozen states is a read that lags (#447).
-#let _apply-state-step(current, before, after) = {
-  let all-are(check) = (current, before, after).all(check)
-
-  if all-are(v => type(v) == int) {
-    current + after - before
-  } else if all-are(_is-int-array) {
-    _apply-counter-step(current, before, after)
-  } else if all-are(v => type(v) == array) {
-    _apply-array-step(current, before, after)
-  } else if all-are(v => type(v) == dictionary) {
-    let result = (:)
-    for (key, after-value) in after {
-      result.insert(key, if key in current and key in before {
-        _apply-state-step(current.at(key), before.at(key), after-value)
-      } else {
-        after-value
-      })
-    }
-    // Keys that only `current` has stay. Keys that `before` had and `after`
-    // does not were removed by the step.
-    for (key, current-value) in current {
-      if key not in before and key not in after {
-        result.insert(key, current-value)
-      }
-    }
-    result
-  } else {
-    after
-  }
-}
-
-#let _slide-start-copy-key = "touying-frozen-copy"
-
-/// Undo the previous subslide on `value`, for use inside an update function.
-#let _undo-previous-subslide(value, before, after, is-last-subslide) = {
-  let undone = if type(value) == dictionary and _slide-start-copy-key in value {
-    value.at(_slide-start-copy-key) //restore from copy
-  } else {
-    _apply-state-step(value, after, before) //get diff and reverse
-  }
-
-  if type(undone) == dictionary and not is-last-subslide {
-    undone.insert(_slide-start-copy-key, undone)
-  }
-  undone
-}
-
-/// recognize a theorion counter by one of its keys
-#let _is-theorion-counter(item) = (
-  type(item) == dictionary and "get-inherited-levels" in item
-)
-
-/// The value of `item` at `loc`, as of the previous layout pass.
-#let _read-at(item, loc) = if type(item) == dictionary {
-  (item.at)(selector(loc))
-} else {
-  item.at(selector(loc))
-}
-
-/// The state that holds the start-of-slide value of the Theorion counter at
-/// position `index`. It is built from update functions, so unlike a read it is
-/// not behind.
-#let _slide-start-state(index) = state(
-  "touying-frozen-record:" + str(index),
-  none,
-)
-
-/// Remember what the slide starts with. A
-/// dictionary state stores a copy of itself. For a Theorion counter, the
-/// start value of the previous slide is moved along by what happened since
-/// `previous-frozen-subslide-loc`, or taken as it is on the first slide, where
-/// that is `none`. Call in `context`.
-#let _remember-slide-start(frozen-items, previous-frozen-subslide-loc) = {
-  for (index, item) in frozen-items.enumerate() {
-    if _is-theorion-counter(item) {
-      // The previous slide's start value, moved along by what has happened
-      // since the previous frozen subslide began.
-      let value-here = _read-at(item, here())
-      let value-at-previous-frozen-subslide = if (
-        previous-frozen-subslide-loc != none
-      ) {
-        _read-at(item, previous-frozen-subslide-loc)
-      }
-
-      _slide-start-state(index).update(previous-slide-start-value => {
-        if (
-          previous-slide-start-value == none
-            or previous-frozen-subslide-loc == none
-        ) {
-          value-here
-        } else {
-          _apply-state-step(
-            previous-slide-start-value,
-            value-at-previous-frozen-subslide,
-            value-here,
-          )
-        }
-      })
-    } else if type(item) == state {
-      item.update(value => {
-        if type(value) == dictionary {
-          let _ = value.remove(_slide-start-copy-key, default: none)
-          value.insert(_slide-start-copy-key, value)
-        }
-        value
-      })
-    } // Counters, and states that do not hold a dictionary: nothing to remember,
-    // they are rewound by undoing the previous subslide's step.
-  }
-}
-
-/// Rewinds all items to the values at the given previous location, but not if its the last subslide, there we want to keep the change.
-/// Call in `context`.
+/// The reset of `reset-footnote-number-per-slide`, which a slide starts with
+/// before its header, as the header can make footnotes too.
 ///
-/// An item is rewound in one of three ways, depending on what it is:
-/// - Counters, and states holding a number or an array (ctheorems 2.x
-///   `thm-stored`, `thm-qed-done`): undo the previous subslide's step.
-/// - States holding a dictionary (ctheorems 2.x `thm-counters`): restore the
-///   copy stored in the first subslide. ctheorems 1.x rebuilds its dictionary
-///   on every update, which loses the copy, so it is only undone step by step.
-/// - Theorion's counters: set the start value of the slide, because their
-///   update takes no function.
-#let _rewind-to-slide-start(
-  frozen-items,
-  previous-subslide-loc,
-  is-last-subslide,
-) = {
-  for (index, item) in frozen-items.enumerate() {
-    if _is-theorion-counter(item) {
-      (item.update)(_slide-start-state(index).get())
-      continue
-    }
-
-    // The previous subslide turned the first value into the second.
-    let value-at-previous-subslide = _read-at(item, previous-subslide-loc)
-    let value-here = _read-at(item, here())
-
-    if type(item) == state {
-      item.update(value => _undo-previous-subslide(
-        value,
-        value-at-previous-subslide,
-        value-here,
-        is-last-subslide,
-      ))
-    } else {
-      // Counters reject negative numbers, which only early passes produce.
-      let undo-previous-subslide-nn = (..value) => _undo-previous-subslide(
-        value.pos(),
-        value-at-previous-subslide,
-        value-here,
-        is-last-subslide,
-      ).map(level => calc.max(0, level))
-
-      item.update(undo-previous-subslide-nn)
-    }
+/// - self (dictionary): The presentation context.
+///
+/// -> content
+#let build-footnote-reset(self) = {
+  if self.at("reset-footnote-number-per-slide", default: true) {
+    counter(footnote).update(0)
   }
 }
 
@@ -1905,6 +1844,55 @@
     headings.sum(default: none)
   }
 }
+
+/// The subslides that `touying-recall` asks of a slide. The spec is resolved
+/// here because `repeat` and `self.waypoints` are only available after the
+/// pre-pass of the slide.
+///
+/// - self (dictionary): The presentation context of the recalled slide.
+///
+/// -> array
+#let resolve-recall-subslides(self) = {
+  let recall-spec = self._recall-subslide
+  let repeat = self.repeat
+  if recall-spec == none {
+    // none → last subslide only
+    (repeat,)
+  } else if type(recall-spec) == int {
+    // Explicit single subslide
+    (resolve-negative-subslides(self.repeat, recall-spec),)
+  } else if type(recall-spec) == str and recall-spec == "waypoints" {
+    // "waypoints" → last subslide of every waypoint
+    _last-subslides-of-waypoints(self, repeat)
+  } else if type(recall-spec) == label or type(recall-spec) == dictionary {
+    // Waypoint label or marker: resolve using the slide's waypoint map
+    let resolved = _resolve-waypoints(self, recall-spec)
+    if type(resolved) == int {
+      (resolved,)
+    } else if type(resolved) == dictionary {
+      //waypoints resolve to the whole animation sequence. If specific slides are needed use the waypoint marker functions.
+      let first = resolved.at("beginning", default: resolved.at(
+        "first",
+        default: 1,
+      ))
+      let last = resolved.at("until", default: resolved.at(
+        "last",
+        default: repeat,
+      ))
+      range(first, last + 1)
+    } else {
+      panic(
+        "touying-recall: unexpected resolved waypoint type: " + repr(resolved),
+      )
+    }
+  } else {
+    panic(
+      "touying-recall: subslide must be none, auto, int, \"waypoints\", label, or waypoint marker, got "
+        + str(type(recall-spec)),
+    )
+  }
+}
+
 /// Internal slide rendering function. Called by theme slide functions via `touying-slide-wrapper`.
 /// See the public `slide` function for parameter documentation.
 #let touying-slide(
@@ -1916,7 +1904,7 @@
   ..bodies,
 ) = {
   if config != (:) {
-    self = utils.merge-dicts(self, config)
+    self = _merge-config-after-setup(self, config, "the config of a slide")
   }
   assert(
     bodies.named().len() == 0,
@@ -1985,7 +1973,23 @@
     })
 
   // Slide and subslide preamble functions for setup and metadata
-  let slide-preamble(self) = {
+  // Whether a page is the first one of its slide in the document: the first
+  // subslide of a presentation, and the first page that a handout shows.
+  let is-slide-start-page(self) = (
+    if self.handout {
+      not self.at("_handout-secondary", default: false)
+    } else {
+      self.subslide == 1
+    }
+  )
+  // Whether a page has the preamble of its slide, which starts the slide for the
+  // slide counter and the footnotes. A recalled slide has it only on its first
+  // subslide, as in a presentation, whichever page a handout shows first.
+  let is-preamble-page(self) = (
+    is-slide-start-page(self)
+      and (not frozen.is-recalled(self) or self.subslide == 1)
+  )
+  let build-slide-preamble-content(self) = {
     // The document preamble runs once, at the start. The content that a deferred
     // config change collected in front of this slide is an optional preamble of
     // the slide, and runs before it, since it can affect it.
@@ -2002,6 +2006,9 @@
       "default-slide-preamble",
       default: none,
     ))
+  }
+  let slide-preamble(self) = {
+    build-slide-preamble-content(self)
     [#metadata((kind: "touying-new-slide")) <touying-metadata>]
     // add headings for the first subslide
     print-invisible-headings(self)
@@ -2009,86 +2016,22 @@
       [#metadata("touying-slide-label-anchor")#label(str(self.slide-label))]
     }
   }
-  // preamble for the subslides
-  let subslide-preamble(self) = {
-    if (
-      (self.handout and not self.at("_handout-secondary", default: false))
-        or self.subslide == 1
-    ) {
-      slide-preamble(self)
-    }
-    [#metadata((kind: "touying-new-subslide")) <touying-metadata>]
-    if (
-      self.at("enable-frozen-states-and-counters", default: true)
-        and not self.handout
-        and self.repeat > 1
-    ) {
-      // An item listed twice is rewound once.
-      let frozen-items = (
-        self.frozen-states
-          + self.default-frozen-states
-          + self.frozen-counters
-          + self.default-frozen-counters
-      ).dedup()
-      for item in frozen-items {
-        if type(item) == dictionary and not _is-theorion-counter(item) {
-          panic(
-            "frozen-states and frozen-counters take Typst counters and states, and Theorion's counters. Got a dictionary with the keys "
-              + repr(item.keys()),
-          )
-        }
-      }
-      // `previous-frozen-subslide-loc` is where the previous frozen subslide
-      // began. A slide with a single subslide freezes nothing and does not
-      // update it, so on a first subslide it can point several slides back.
-      if self.subslide == 1 {
-        context {
-          _remember-slide-start(
-            frozen-items,
-            utils.previous-frozen-subslide-loc.get(),
-          )
-          utils.previous-frozen-subslide-loc.update(here())
-        }
-      } else {
-        context {
-          let previous-subslide-loc = utils.previous-frozen-subslide-loc.get()
-          if previous-subslide-loc != none {
-            _rewind-to-slide-start(
-              frozen-items,
-              previous-subslide-loc,
-              self.subslide == self.repeat,
-            )
-          }
-        }
-        context utils.previous-frozen-subslide-loc.update(here())
-      }
-    }
-    utils.call-or-display(self, self.at("subslide-preamble", default: none))
-    utils.call-or-display(self, self.at(
-      "default-subslide-preamble",
-      default: none,
-    ))
-    // Process speaker-notes that were attached from outside the slide
-    // (e.g. #speaker-note[] immediately after #slide[]).
-    for note in self.at("attached-speaker-notes", default: ()) {
-      utils.speaker-note(
-        self: self,
-        mode: note.mode,
-        setting: note.setting,
-        subslide: if note.subslide == auto { none } else { note.subslide },
-        note.note,
-      )
-    }
-  }
   // update states for every page
-  let page-preamble(self) = {
+  // `changes` are what the previous subslide changes in plain view, see
+  // `frozen.get-changes`.
+  let page-preamble(self, changes: (updated: (auto,), counted: ())) = {
+    let is-slide-start = is-preamble-page(self)
+    frozen.build-subslide-start(
+      self.subslide,
+      if is-slide-start { build-footnote-reset(self) },
+      if is-slide-start { () } else { frozen.get-frozen-items(self) },
+      changes,
+    )
+    frozen.mark-page("start")
     [#metadata((kind: "touying-new-page")) <touying-metadata>]
     // 1. slide counter part
     //    if freeze-slide-counter is false, then update the slide-counter
-    if (
-      (self.handout and not self.at("_handout-secondary", default: false))
-        or self.subslide == 1
-    ) {
+    if is-slide-start {
       if not self.at("freeze-slide-counter", default: false) {
         utils.slide-counter.step()
         //  if appendix is false, then update the last-slide-counter
@@ -2101,6 +2044,281 @@
     utils.call-or-display(self, self.at("default-page-preamble", default: none))
   }
 
+  let build-subslide-preamble-content(self) = {
+    utils.call-or-display(self, self.at("subslide-preamble", default: none))
+    utils.call-or-display(self, self.at(
+      "default-subslide-preamble",
+      default: none,
+    ))
+  }
+  // The slide as the dry run lays it out, inside the setting of the slide, as
+  // what a set rule says about numbering decides what is counted. The items that
+  // the slide freezes change once, with the last subslide. The others change on
+  // every subslide, as they do in the document. `parsed` holds the content of
+  // every subslide as the slide parsed it, none to parse it here.
+  let build-dry-run-slide(
+    self,
+    ordinal,
+    items,
+    keep-headings,
+    is-last,
+    map,
+    indices,
+    parsed,
+    shown,
+  ) = {
+    let frozen-items = frozen.get-frozen-items(self)
+    let unfrozen-items = items.filter(item => item not in frozen-items)
+    // A handout does not show every subslide. The document only holds the last
+    // subslide if it is shown, and all of them if all are shown. What it does not
+    // hold is taken from the content, which does not see what a `context` makes.
+    let is-last-shown = indices.last() in shown
+    let are-all-shown = shown == indices
+    // The elements of the items that the slide does not freeze are counted in the
+    // document over all its subslides, the ones in its preamble included. So are
+    // the headings of the preamble, unless Theorion needs them in the dry run.
+    // A heading that Theorion needs stays in the dry run, for every slide.
+    let from-document = if are-all-shown {
+      unfrozen-items
+        .filter(frozen.is-element-counter)
+        .filter(item => not (keep-headings and frozen.is-heading-counter(item)))
+    } else { () }
+    let is-counting-headings = (
+      (
+        frozen-items.any(frozen.is-heading-counter) and not is-last-shown
+      )
+        or (
+          unfrozen-items.any(frozen.is-heading-counter) and not are-all-shown
+        )
+    )
+    let marks = frozen.get-update-marks(
+      items,
+      from-document: from-document,
+      keep-headings: keep-headings,
+      counts-headings: is-counting-headings,
+    )
+    // For a subslide that a handout does not show, the copies come from the content.
+    let headings = if keep-headings {
+      frozen.find-document-headings(ordinal, map)
+    }
+    let use-headings(marks, parts, is-in-document) = if (
+      headings != none and is-in-document
+    ) {
+      frozen.build-heading-marks(marks, headings, parts)
+    } else { marks }
+    // A page as the document has it: the header, the subslide preamble, the
+    // content and the footer. The footer of the last slide follows the dry run.
+    let build-header(index) = {
+      // Only the first page starts the slide, as in a presentation, whatever
+      // the pages that a handout shows. `_handout-secondary` is the flag that a
+      // handout sets for the pages after the first one it shows.
+      let page-self = self + (subslide: index, _handout-secondary: index > 1)
+      (
+        page-preamble(page-self)
+          + utils.call-or-display(page-self, page-self.page.at(
+            "header",
+            default: none,
+          ))
+      )
+    }
+    let parse-subslide(index) = {
+      let page-self = self + (subslide: index)
+      let conts = if parsed != none { parsed.at(index - 1) } else {
+        _parse-content-into-results-and-repetitions(
+          self: page-self,
+          index: index,
+          show-delayed-wrapper: index == self.repeat,
+          ..bodies,
+        ).first()
+      }
+      let build-footer() = utils.call-or-display(page-self, page-self.page.at(
+        "footer",
+        default: none,
+      ))
+      // Typst lays the header and the footer out on every page that the last
+      // subslide runs over, which the document says, so it has them here as
+      // well. The footer of the last page of the last slide follows the dry run.
+      let pages = if index == indices.last() and is-last-shown {
+        frozen.get-last-subslide-pages(ordinal, map)
+      } else { 1 }
+      let page-parts = ()
+      for page in range(pages) {
+        let is-last-page = page == pages - 1
+        if not (is-last and index == indices.last() and is-last-page) {
+          page-parts.push(build-footer())
+        }
+        if not is-last-page { page-parts.push(build-header(index)) }
+      }
+      (build-subslide-preamble-content(page-self), ..conts, ..page-parts)
+    }
+    let dry-self = self + (subslide: 1)
+    setting-fn({
+      let last-subslide = parse-subslide(indices.last())
+      let frozen-plan = if frozen-items.len() > 0 {
+        frozen.plan-last-subslide-replay(
+          frozen-items,
+          last-subslide,
+          ordinal,
+          keep-headings,
+          map,
+          is-in-document: is-last-shown,
+        )
+      }
+      // The preamble of the slide is laid out behind the header of its first
+      // page, but it is part of the value that the later subslides start from,
+      // and their headers come after that value.
+      if 1 in indices {
+        frozen.filter-to-item-updates(marks, build-footnote-reset(dry-self))
+        frozen.filter-to-item-updates(
+          marks,
+          build-slide-preamble-content(dry-self),
+        )
+        if headings != none {
+          frozen.build-preamble-heading-copies(marks, headings)
+        }
+        if frozen-plan != none { frozen-plan.preamble-steps }
+      }
+      // The value that the later subslides start from.
+      frozen.mark-dry-run-slide-start(ordinal)
+      if frozen-plan != none {
+        let header = build-header(indices.last())
+        frozen.build-header-replay(
+          frozen-items,
+          header,
+          ordinal,
+          keep-headings,
+          map,
+          is-in-document: is-last-shown,
+        )
+        frozen.filter-to-item-updates(
+          use-headings(
+            frozen-plan.marks,
+            (frozen.part-last-subslide,),
+            is-last-shown,
+          ),
+          last-subslide,
+        )
+        frozen-plan.element-steps
+        if is-last-shown {
+          frozen.build-theorem-environment-steps(
+            frozen-plan.marks,
+            ordinal,
+            map,
+          )
+        }
+      }
+      if unfrozen-items.len() > 0 {
+        let subslides = indices.map(index => (
+          (build-header(index),) + parse-subslide(index)
+        ))
+        let (
+          marks: unfrozen-marks,
+          element-steps: element-steps,
+        ) = frozen.plan-slide-replay(
+          unfrozen-items,
+          subslides,
+          ordinal,
+          keep-headings,
+          map,
+          is-in-document: are-all-shown,
+        )
+        frozen.filter-to-item-updates(
+          use-headings(
+            unfrozen-marks,
+            (frozen.part-earlier-subslides, frozen.part-last-subslide),
+            are-all-shown,
+          ),
+          subslides,
+        )
+        element-steps
+      }
+      frozen.mark-dry-run-slide-end(ordinal)
+    })
+  }
+  // The subslides that a slide is made of in a presentation, the ones that are
+  // recalled or all of them, and the ones that a handout shows of them.
+  let get-subslides(self) = {
+    let indices = if "_recall-subslide" in self {
+      resolve-recall-subslides(self)
+    } else {
+      range(1, self.repeat + 1)
+    }
+    (indices, self.at("rendered-subslides", default: indices))
+  }
+  // preamble for the subslides
+  let subslide-preamble(self, is-last, parsed) = {
+    let is-first-page = is-slide-start-page(self)
+    // Leave the start of the slide for the dry run to find. A recalled slide
+    // leaves it in a presentation where it recalls, see below.
+    if is-first-page and (self.handout or not frozen.is-recalled(self)) {
+      let frozen-items = frozen.get-frozen-items(self)
+      let (indices, shown) = get-subslides(self)
+      frozen.mark-slide-start(
+        frozen-items,
+        // A slide is rewound if it has subslides, and has to be caught up with
+        // where a handout does not show them all.
+        (frozen-items.len() > 0 and self.repeat > 1) or shown != indices,
+        self.handout and self.at("is-first-slide", default: false),
+        (ordinal, items, keep-headings, is-last, map) => build-dry-run-slide(
+          self,
+          ordinal,
+          items,
+          keep-headings,
+          is-last,
+          map,
+          indices,
+          parsed,
+          shown,
+        ),
+      )
+    }
+    if is-preamble-page(self) {
+      slide-preamble(self)
+    }
+    [#metadata((kind: "touying-new-subslide")) <touying-metadata>]
+    frozen.mark-subslide-start(self.subslide, is-first-page)
+    // What the subslide preamble changes belongs to the subslide.
+    if is-last { frozen.mark-last-subslide("start") }
+    build-subslide-preamble-content(self)
+    // Process speaker-notes that were attached from outside the slide
+    // (e.g. #speaker-note[] immediately after #slide[]).
+    for note in self.at("attached-speaker-notes", default: ()) {
+      utils.speaker-note(
+        self: self,
+        mode: note.mode,
+        setting: note.setting,
+        subslide: if note.subslide == auto { none } else { note.subslide },
+        note.note,
+      )
+    }
+  }
+  // The body of the last subslide of a slide is marked for the dry run to ask
+  // the document what it made, and for the header of the next page to tell
+  // that the slide has ended.
+  let build-subslide-body(
+    self,
+    conts,
+    is-last,
+    parsed: none,
+    is-copy: auto,
+  ) = (
+    subslide-preamble(self, is-last, parsed)
+      + limit-outlines(
+        self,
+        composer-with-cols(..conts),
+        is-copy: if is-copy == auto { not is-last } else { is-copy },
+      )
+      + if is-last and self.handout {
+        // Before the end mark, so the dry run's check sees the result.
+        let (indices, shown) = get-subslides(self)
+        if shown != indices {
+          frozen.build-catch-up(if indices.last() in shown {
+            frozen.get-frozen-items(self)
+          } else { () })
+        }
+      }
+      + if is-last { frozen.mark-last-subslide("end") }
+  )
   self.subslide = 1
   // Pre-collect waypoints so label resolution works during the initial parse pass.
   // If any body is a function (callback-style slide), call it with the current self
@@ -2238,7 +2456,7 @@
       )
       header = page-preamble(self) + header
       let slide-body = body-transform(setting-fn(
-        subslide-preamble(self) + composer-with-cols(..conts),
+        build-subslide-body(self, conts, true),
       ))
       return {
         set page(
@@ -2256,6 +2474,7 @@
             slide-body,
           )
         }
+        frozen.build-dry-run-region()
       }
     }
 
@@ -2335,6 +2554,7 @@
       handout-subslide-indices = (repeat,)
     }
     let result = ()
+    let changes = (updated: (), counted: ())
     for (pos, i) in handout-subslide-indices.enumerate() {
       let is-first = pos == 0
       let is-last = pos == handout-subslide-indices.len() - 1
@@ -2342,8 +2562,6 @@
       subslide-self.subslide = i
       // The subslides that actually reach the document, for `waypoint-anchor`.
       subslide-self.rendered-subslides = handout-subslide-indices
-      // Disable frozen states for handout multi-subslide rendering
-      subslide-self.enable-frozen-states-and-counters = false
       // For non-first subslides, mark as a secondary handout page so that
       // slide/page preambles and the slide counter are not repeated, while
       // keeping handout: true so that handout-only content remains visible.
@@ -2359,9 +2577,25 @@
         show-delayed-wrapper: is-last,
         ..bodies,
       )
-      let new-header = page-preamble(subslide-self) + header-i
+      let new-header = page-preamble(subslide-self, changes: changes) + header-i
+      if not is-last and frozen.is-freezing(subslide-self) {
+        changes = frozen.get-changes((
+          header-i,
+          utils.call-or-display(
+            subslide-self,
+            subslide-self.at("page-preamble", default: none),
+          ),
+          utils.call-or-display(
+            subslide-self,
+            subslide-self.at("default-page-preamble", default: none),
+          ),
+          build-subslide-preamble-content(subslide-self),
+          conts,
+          footer-i,
+        ))
+      }
       let slide-body = body-transform-i(setting-fn(
-        subslide-preamble(subslide-self) + composer-with-cols(..conts),
+        build-subslide-body(subslide-self, conts, is-last),
       ))
       result.push({
         set page(
@@ -2382,6 +2616,9 @@
             slide-body,
           )
         }
+        // After the container, which measures its body: the dry run's contexts
+        // would be measured too, and measuring does not settle with them.
+        if is-last { frozen.build-dry-run-region() }
       })
     }
 
@@ -2396,44 +2633,7 @@
     // Render specific subslide(s) requested by touying-recall.
     // The spec is resolved here because `repeat` and `self.waypoints`
     // are only available after the pre-pass above.
-    let recall-spec = self._recall-subslide
-    let recall-indices = if recall-spec == none {
-      // none → last subslide only
-      (repeat,)
-    } else if type(recall-spec) == int {
-      // Explicit single subslide
-      (resolve-negative-subslides(self.repeat, recall-spec),)
-    } else if type(recall-spec) == str and recall-spec == "waypoints" {
-      // "waypoints" → last subslide of every waypoint
-      _last-subslides-of-waypoints(self, repeat)
-    } else if type(recall-spec) == label or type(recall-spec) == dictionary {
-      // Waypoint label or marker — resolve using the slide's waypoint map
-      let resolved = _resolve-waypoints(self, recall-spec)
-      if type(resolved) == int {
-        (resolved,)
-      } else if type(resolved) == dictionary {
-        //waypoints resolve to the whole animation sequence. If specific slides are needed use the waypoint marker functions.
-        let first = resolved.at("beginning", default: resolved.at(
-          "first",
-          default: 1,
-        ))
-        let last = resolved.at("until", default: resolved.at(
-          "last",
-          default: repeat,
-        ))
-        range(first, last + 1)
-      } else {
-        panic(
-          "touying-recall: unexpected resolved waypoint type: "
-            + repr(resolved),
-        )
-      }
-    } else {
-      panic(
-        "touying-recall: subslide must be none, auto, int, \"waypoints\", label, or waypoint marker, got "
-          + str(type(recall-spec)),
-      )
-    }
+    let recall-indices = resolve-recall-subslides(self)
     // Validate and render each requested subslide
     let result = ()
     for i in recall-indices {
@@ -2454,8 +2654,34 @@
         ..bodies,
       )
       let new-header = page-preamble(self) + header
+      // The recalled pages change the items again, so they are in the dry run.
+      // Every slide has the two marks of its last page.
+      let is-first-page = i == recall-indices.first()
+      let is-last-page = i == recall-indices.last()
+      let mark-start = if is-first-page {
+        frozen.mark-slide-start(
+          (),
+          false,
+          false,
+          (ordinal, items, keep-headings, is-last, map) => build-dry-run-slide(
+            self,
+            ordinal,
+            items,
+            keep-headings,
+            is-last,
+            map,
+            recall-indices,
+            none,
+            recall-indices,
+          ),
+        )
+      }
+      let dry-run = if is-last-page {
+        frozen.build-dry-run-region()
+      }
       let slide-body = body-transform(setting-fn(
-        subslide-preamble(self) + composer-with-cols(..conts),
+        mark-start
+          + build-subslide-body(self, conts, is-last-page, is-copy: true),
       ))
       result.push({
         set page(
@@ -2473,28 +2699,50 @@
             slide-body,
           )
         }
+        // After the container, which measures its body: the dry run's contexts
+        // would be measured too, and measuring does not settle with them.
+        dry-run
       })
     }
     result.sum()
   } else {
     // render all the subslides
+    // Parsed up front for the dry run too, as a parse in its `context` would not
+    // reuse these.
+    let parsed = range(1, repeat + 1).map(i => {
+      _parse-content-into-results-and-repetitions(
+        self: self + (subslide: i),
+        index: i,
+        show-delayed-wrapper: i == repeat,
+        ..bodies,
+      ).first()
+    })
     let result = ()
+    let changes = (updated: (), counted: ())
     for i in range(1, repeat + 1) {
       self.subslide = i
       let (header, footer, body-transform) = _get-header-footer(self)
-      let delayed-args = if i == repeat {
-        (show-delayed-wrapper: true)
+      let conts = parsed.at(i - 1)
+      let new-header = page-preamble(self, changes: changes) + header
+      if i < repeat and frozen.is-freezing(self) {
+        changes = frozen.get-changes((
+          header,
+          utils.call-or-display(self, self.at("page-preamble", default: none)),
+          utils.call-or-display(
+            self,
+            self.at("default-page-preamble", default: none),
+          ),
+          build-subslide-preamble-content(self),
+          conts,
+          footer,
+        ))
       }
-      let (conts, ..) = _parse-content-into-results-and-repetitions(
-        self: self,
-        index: i,
-        ..delayed-args,
-        ..bodies,
-      )
-      let new-header = page-preamble(self) + header
-      // update the counter in the first subslide only
+      // Only the last slide of the document lays out the dry run, at the end of
+      // its last subslide.
+      let is-last-page = i == repeat
+      let dry-run = if is-last-page { frozen.build-dry-run-region() }
       let slide-body = body-transform(setting-fn(
-        subslide-preamble(self) + composer-with-cols(..conts),
+        build-subslide-body(self, conts, is-last-page, parsed: parsed),
       ))
       result.push({
         set page(
@@ -2512,6 +2760,7 @@
             slide-body,
           )
         }
+        dry-run
       })
     }
     // return the result
