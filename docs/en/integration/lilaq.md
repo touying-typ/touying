@@ -1,5 +1,5 @@
 ---
-sidebar_position: 12
+sidebar_position: 11
 ---
 
 # Lilaq
@@ -9,8 +9,8 @@ sidebar_position: 12
 To show the series of a diagram one by one, make a reducer for `lq.diagram`. You pass the series as arguments, and put `pause` between them. A series that has not come yet is not drawn, but the axes already have their final size, so nothing jumps when it appears:
 
 ```example
->>> #import "@preview/touying:0.8.0": *
->>> #import themes.simple: *
+#import "@preview/touying:0.8.0": *
+#import themes.simple: *
 #import "@preview/lilaq:0.6.0" as lq
 
 #let lilaq-diagram = touying-reducer.with(

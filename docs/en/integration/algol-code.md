@@ -9,8 +9,8 @@ sidebar_position: 1
 To show the lines one by one, give `algol` to a reducer. Then you write the list as usual and put `#pause` where you want to stop. A line that has not come yet is hidden and keeps its room:
 
 ```example
->>> #import "@preview/touying:0.8.0": *
->>> #import themes.simple: *
+#import "@preview/touying:0.8.0": *
+#import themes.simple: *
 #import "@preview/algol-code:0.1.0": algol
 
 #let algol-code-algol = touying-reducer.with(

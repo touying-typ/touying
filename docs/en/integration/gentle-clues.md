@@ -1,5 +1,5 @@
 ---
-sidebar_position: 9
+sidebar_position: 8
 ---
 
 # Gentle Clues
@@ -9,8 +9,8 @@ sidebar_position: 9
 To use `#pause`, `#uncover` and `#only` inside a clue, wrap the clue function once with `touying-reduce`. Do this for every clue you use that way. The task clue numbers its tasks, so its counter is frozen, and its step is announced to touying:
 
 ```example
->>> #import "@preview/touying:0.8.0": *
->>> #import themes.simple: *
+#import "@preview/touying:0.8.0": *
+#import themes.simple: *
 #import "@preview/gentle-clues:1.3.1" as gc
 
 #let info = touying-reduce.with(gc.info)

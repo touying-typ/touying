@@ -9,8 +9,8 @@ sidebar_position: 2
 To show the lines one by one, give `algorithm-figure` to a reducer. You write every line as one argument and put `pause` between them. A line that has not come yet is left out. The numbers of the algorithms have to be frozen:
 
 ```example
->>> #import "@preview/touying:0.8.0": *
->>> #import themes.simple: *
+#import "@preview/touying:0.8.0": *
+#import themes.simple: *
 #import "@preview/algorithmic:1.0.7": *
 
 #show: style-algorithm

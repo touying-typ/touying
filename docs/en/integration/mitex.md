@@ -1,5 +1,5 @@
 ---
-sidebar_position: 14
+sidebar_position: 13
 ---
 
 # MiTeX
@@ -26,9 +26,9 @@ Also block equations (this case is from #text(blue.lighten(20%), link("https://k
 Touying has `touying-mitex` for that. Pass it the `mitex` function and the LaTeX code, and write `\pause` where the equation should stop:
 
 ```example
->>> #import "@preview/touying:0.8.0": *
->>> #import themes.simple: *
->>> #show: simple-theme
+#import "@preview/touying:0.8.0": *
+#import themes.simple: *
+#show: simple-theme
 #import "@preview/mitex:0.2.6": *
 
 #touying-mitex(mitex, `

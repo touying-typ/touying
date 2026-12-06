@@ -1,5 +1,5 @@
 ---
-sidebar_position: 19
+sidebar_position: 18
 ---
 
 # Theorion
@@ -79,15 +79,15 @@ You can use `#set heading(numbering: "1.1")` to number sections and subsections,
 Theorion builds the body of a theorem in a `context`, where touying cannot see a `#pause`. So `#theorem[A. #pause B.]` fails with "Unsupported mark ...". Wrap each environment that you animate once, and its body works like any other slide content:
 
 ```example
->>> #import "@preview/touying:0.8.0": *
->>> #import themes.simple: *
->>> #import "@preview/theorion:0.6.0": *
->>> #import cosmos.clouds: *
->>> #show: show-theorion
->>> #show: simple-theme.with(
->>>   aspect-ratio: "16-9",
->>>   config-common(frozen-counters: (theorem-counter,)),
->>> )
+#import "@preview/touying:0.8.0": *
+#import themes.simple: *
+#import "@preview/theorion:0.6.0": *
+#import cosmos.clouds: *
+#show: show-theorion
+#show: simple-theme.with(
+  aspect-ratio: "16-9",
+  config-common(frozen-counters: (theorem-counter,)),
+)
 #let theorem = touying-reduce.with(theorem)
 #let lemma = touying-reduce.with(lemma)
 #let proof = touying-reduce.with(proof)

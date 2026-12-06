@@ -1,5 +1,5 @@
 ---
-sidebar_position: 6
+sidebar_position: 5
 ---
 
 # Codly
@@ -9,8 +9,8 @@ sidebar_position: 6
 To show the code line by line, use `touying-raw` with a comment `// pause` on its own line between the lines of code. Codly styles the block as usual:
 
 ````example
->>> #import "@preview/touying:0.8.0": *
->>> #import themes.simple: *
+#import "@preview/touying:0.8.0": *
+#import themes.simple: *
 #import "@preview/codly:2.0.0" as codly
 #import "@preview/codly-languages:0.1.10": codly-languages
 
@@ -34,7 +34,7 @@ print(greet("World"))
 
 ## Good to know
 
-- Codly cuts the empty lines at the end of a block. A line that is hidden at the end takes no room, so the block grows when the line appears. Lines in the middle keep their room.
+- A line that is hidden keeps its room, also at the end of the block, so the block does not grow when the line appears. Codly numbers the hidden lines too, so their numbers show before the lines do.
 - A show rule that only wraps one `touying-raw`, like `#[ #show: codly.number-set_(numbering: "<1>") #touying-raw(..) ]`, fails with `Unsupported mark touying-raw`. Put the settings at the top of the document. For a plain code block, such a scoped rule works. The minimal example is in `local/integration/codly/`.
 - The settings were checked on the first and on later slides, after a `#pause`, after a `#pagebreak()`, after a section slide, inside `touying-raw` and with `handout: true`.
 

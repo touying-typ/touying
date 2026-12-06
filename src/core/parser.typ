@@ -1604,6 +1604,12 @@
   return (parsed-results, max-repetitions)
 }
 
+/// What a hidden line of a raw block is replaced by. A zero-width space is not
+/// drawn and has the height of a line, and it is not empty, so a package that cuts
+/// the empty lines at the end of a block, like Codly, keeps the room of the lines
+/// that are still hidden.
+#let _hidden-line-filler = "\u{200b}"
+
 /// Parse touying raw content and extract animation repetitions
 ///
 /// Processes raw code block content with pause and meanwhile markers, returning
@@ -1663,8 +1669,8 @@
         if repetitions <= index or not need-cover {
           text-parts.push(part)
         } else if raw-data.fill-empty-lines {
-          // Preserve line structure: keep newlines, erase all other characters
-          text-parts.push(part.replace(regex("[^\n]+"), ""))
+          // Preserve line structure: keep newlines, fill the other characters
+          text-parts.push(part.replace(regex("[^\n]+"), _hidden-line-filler))
         }
       }
     }
@@ -1688,7 +1694,7 @@
       } else if repetitions <= index or not need-cover {
         result-lines.push(line)
       } else if raw-data.fill-empty-lines {
-        result-lines.push("")
+        result-lines.push(_hidden-line-filler)
       }
     }
     result-text = result-lines.join("\n")

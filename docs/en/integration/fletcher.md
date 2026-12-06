@@ -1,5 +1,5 @@
 ---
-sidebar_position: 8
+sidebar_position: 7
 ---
 
 # Fletcher
@@ -17,8 +17,8 @@ sidebar_position: 8
 Fletcher takes its nodes and edges as arguments, so you write `pause` between them as it is, and you can pass other named arguments like `spacing` as usual:
 
 ```example
->>> #import "@preview/touying:0.8.0": *
->>> #import themes.metropolis: *
+#import "@preview/touying:0.8.0": *
+#import themes.metropolis: *
 #import "@preview/fletcher:0.5.8" as fletcher: node, edge
 
 #let fletcher-diagram = touying-reduce.with(fletcher)
@@ -51,8 +51,8 @@ Fletcher takes its nodes and edges as arguments, so you write `pause` between th
 You can also take `uncover`, `only` and `alternatives` from the slide `self`, and use the `hide` of Fletcher for covering. You have to count the subslides yourself and pass the right `repeat`:
 
 ```example
->>> #import "@preview/touying:0.8.0": *
->>> #show: themes.simple.simple-theme.with(aspect-ratio: "16-9")
+#import "@preview/touying:0.8.0": *
+#show: themes.simple.simple-theme.with(aspect-ratio: "16-9")
 #import "@preview/fletcher:0.5.8" as fletcher: diagram, edge, node
 
 #let diagram = touying-diagram.with(fletcher)

@@ -1,5 +1,5 @@
 ---
-sidebar_position: 18
+sidebar_position: 17
 ---
 
 # Tblr
@@ -9,8 +9,8 @@ sidebar_position: 18
 To show the table row by row, make a reducer for `tblr`. You pass the cells as arguments, and put `pause` between the rows. A row that has not come yet is hidden and keeps its room:
 
 ```example
->>> #import "@preview/touying:0.8.0": *
->>> #import themes.simple: *
+#import "@preview/touying:0.8.0": *
+#import themes.simple: *
 #import "@preview/tblr:0.5.0": tblr, rows
 
 #let tblr-tblr = touying-reducer.with(reduce: tblr, cover: hide)

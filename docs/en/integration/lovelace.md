@@ -1,5 +1,5 @@
 ---
-sidebar_position: 13
+sidebar_position: 12
 ---
 
 # Lovelace
@@ -9,8 +9,8 @@ sidebar_position: 13
 To show the lines one by one, give `pseudocode-list` to a reducer. Then you write the list as usual and put `#pause` where you want to stop. A line that has not come yet is left out:
 
 ```example
->>> #import "@preview/touying:0.8.0": *
->>> #import themes.simple: *
+#import "@preview/touying:0.8.0": *
+#import themes.simple: *
 #import "@preview/lovelace:0.3.1": *
 
 #let lovelace-pseudocode-list = touying-reducer.with(

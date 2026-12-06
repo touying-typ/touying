@@ -20,8 +20,8 @@ The pages of the packages in this folder show each of these for one package.
 A slide with a `#pause` is laid out once for every subslide, so a package that counts things counts them again on every subslide. A theorem that should be Theorem 1 becomes Theorem 3, then Theorem 5. Touying prevents that for equations, figures and footnotes. For a counter or state of a package, list it in `frozen-counters` or `frozen-states`:
 
 ```example
->>> #import "@preview/touying:0.8.0": *
->>> #import themes.simple: *
+#import "@preview/touying:0.8.0": *
+#import themes.simple: *
 #import "@preview/great-theorems:0.1.2": *
 #show: great-theorems-init
 
@@ -69,8 +69,8 @@ Some packages step their counter inside their own `context`, where touying canno
 A function like a theorem environment builds its body in a `context`, where a `#pause` fails with `Unsupported mark`. `touying-reduce` of the function fixes that, and `#pause`, `#uncover` and `#only` work in its body:
 
 ```example
->>> #import "@preview/touying:0.8.0": *
->>> #import themes.simple: *
+#import "@preview/touying:0.8.0": *
+#import themes.simple: *
 #import "@preview/theorion:0.6.0": *
 #import cosmos.clouds: *
 #show: show-theorion

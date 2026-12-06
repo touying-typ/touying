@@ -1,5 +1,5 @@
 ---
-sidebar_position: 7
+sidebar_position: 6
 ---
 
 # ctheorems
@@ -11,13 +11,13 @@ sidebar_position: 7
 ctheorems 2.x builds the body of an environment in a `context`, where touying cannot see a `#pause`. So `#theorem[A. #pause B.]` fails with "Unsupported mark ...". Wrap each environment that you animate once with `touying-reduce`, and the body works like any other slide content, `#uncover`, `#only` and a label after the call included:
 
 ```example
->>> #import "@preview/touying:0.8.0": *
->>> #import themes.simple: *
->>> #import "@preview/ctheorems:2.0.0": *
->>> #import thm-themes.ams: *
->>> #show: thm-rules
->>> #show: simple-theme.with(aspect-ratio: "16-9")
->>> #set heading(numbering: "1.")
+#import "@preview/touying:0.8.0": *
+#import themes.simple: *
+#import "@preview/ctheorems:2.0.0": *
+#import thm-themes.ams: *
+#show: thm-rules
+#show: simple-theme.with(aspect-ratio: "16-9")
+#set heading(numbering: "1.")
 #let theorem = touying-reduce.with(theorem)
 #let proof = touying-reduce.with(proof)
 

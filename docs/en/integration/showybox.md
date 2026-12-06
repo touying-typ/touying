@@ -1,5 +1,5 @@
 ---
-sidebar_position: 17
+sidebar_position: 16
 ---
 
 # Showybox
@@ -9,8 +9,8 @@ sidebar_position: 17
 To use `#pause`, `#uncover` and `#only` inside the body of a box, wrap `showybox` once with `touying-reduce`:
 
 ```example
->>> #import "@preview/touying:0.8.0": *
->>> #import themes.simple: *
+#import "@preview/touying:0.8.0": *
+#import themes.simple: *
 #import "@preview/showybox:2.0.4": showybox
 
 #let showybox = touying-reduce.with(showybox)
