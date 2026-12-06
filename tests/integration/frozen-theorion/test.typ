@@ -164,7 +164,8 @@
 // The first part: no levels, so the dry run needs no copy of the headings, and
 // the document has no headings but its own.
 #for (slide, names) in deck.enumerate() {
-  [== Deck #slide]
+  // The first slide has a label to be recalled below.
+  if slide == 0 [== Deck #slide <first-deck>] else [== Deck #slide]
   context build-record(slide, read-counters(), group: "start")
   // A theorem and the lemma made inside its body share a counter, which is
   // only laid out in a `context` that the dry run drops, so its steps are found
@@ -173,7 +174,9 @@
   // and neither does one with a number given. The corollary counter is not
   // frozen: it inherits from the theorem counter, so it always takes levels,
   // which would make the dry run keep the headings of this part.
-  theorem[Theorem #slide #lemma[Nested lemma]]
+  // The theorem of the first slide has a label, to be recalled below.
+  let nested = theorem[Theorem #slide #lemma[Nested lemma]]
+  if slide == 0 [#nested<recalled-theorem>] else { nested }
   theorem-box[Not counted]
   theorem(number: 7)[Counted as a figure only]
   corollary[Corollary #slide]
@@ -190,18 +193,36 @@
   }
 }
 
-#check-records(get-deck-value, (2,) * deck.len(), group: "start")
+// A recalled theorem is a copy that Typst makes in a `context`, where the dry run
+// cannot look. It goes back in time: it shows the number that the theorem has,
+// and the counter has the value in front of the recall behind it, so the check
+// that a slide ends with the value of its dry run, which this test runs under
+// promoted warnings, holds.
+#touying-recall(<recalled-theorem>)<recalled-copy>
+
+// A recalled slide goes back in time too: it holds the numbers of the first slide
+// on both of its subslides, and the slides after it do not know about it.
+#touying-recall(<first-deck>)
+
+#context {
+  let at(name) = (theorem-counter.at)(query(name).first().location())
+  assert.eq(at(<recalled-copy>), at(<recalled-theorem>))
+  assert.eq(at(<recalled-copy>), (0,))
+}
+
+#check-records(get-deck-value, (2,) * (deck.len() + 1), group: "start")
 #check-records(
   slide => get-deck-value(slide + 1),
-  (2,) * deck.len(),
+  (2,) * (deck.len() + 1),
   group: "end",
 )
 
 // The headings of the deck are told apart by their text, as the dry run of the
-// part below keeps copies of the headings it has.
+// part below keeps copies of the headings it has. The recalled slide has the
+// hidden heading of its slide again.
 #context assert.eq(
   query(heading).filter(it => repr(it.body).contains("Deck")).len(),
-  deck.len(),
+  deck.len() + 1,
   message: "the dry run has put headings into the document",
 )
 
@@ -291,15 +312,18 @@
   // The headings of the whole document, not their copies: one for every slide
   // of the deck, and the six of the second part, plus its section and slide that
   // freeze nothing and the heading in the body of its first slide. A body
-  // heading is laid out once for every subslide, so those two count twice.
-  let headings = query(touying-real(heading))
+  // heading is laid out once for every subslide, so those two count twice. The
+  // recalled slide has its hidden heading again.
+  let headings = query(touying-select-real(heading))
   assert.eq(
     headings.len(),
-    deck.len() + 6 + 4,
-    message: "touying-real finds more than the headings of the document",
+    deck.len() + 6 + 4 + 1,
+    message: "touying-select-real finds more than the headings of the document",
   )
   assert.eq(
-    query(touying-real(heading.where(level: 2))).map(it => it.body).slice(-2),
+    query(touying-select-real(heading.where(level: 2)))
+      .map(it => it.body)
+      .slice(-2),
     ([Third], [Fourth]),
   )
   // The copies are there, so the plain query has to see more.
@@ -310,7 +334,7 @@
   // The dry run has no footnote of its own.
   assert.eq(
     query(footnote).len(),
-    query(touying-real(footnote)).len(),
+    query(touying-select-real(footnote)).len(),
     message: "the dry run made a footnote",
   )
 }

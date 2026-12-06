@@ -1,21 +1,19 @@
 // A slide that is recalled on single pages shows pages of a slide that is
-// already in the document, and every page of it changes the items again as any
-// page with the code of the slide on it does. The recalled pages continue from
-// each other, so the pages that the slide First has, recalled one by one, count
-// once each. Every page prints the counters behind its own equation and footnote,
-// and Last says the value that plain Typst gives ("want"): the slide First once,
-// then the code of First twice more, one equation and one footnote each time.
+// already in the document. A recalled page goes back in time: it shows the
+// numbers that the same page of the slide shows, and the slides behind it go on
+// from where the slide before the recall ended. Every page prints the counters
+// behind its own equation and footnote, and Last says the value that plain Typst
+// gives for the slide First once ("want").
 //
 // Page 1, slide First, subslide 1: equation (1), marker 1, "equations 1,
 //   footnotes 1".
 // Page 2, slide First, subslide 2: the same as page 1, the numbers are not
 //   counted again, and "More" behind the printed line.
-// Page 3, recalled subslide 1 of First: equation (2), marker 2, "equations 2,
-//   footnotes 2".
-// Page 4, recalled subslide 2 of First: equation (3), marker 3, "equations 3,
-//   footnotes 3", and "More".
-// Page 5, slide Last: "equations 3, footnotes 3 (want 3 and 3)", no numbered
-//   element of its own, the pages of the slide before did not move it.
+// Page 3, recalled subslide 1 of First: the same as page 1, equation (1),
+//   marker 1, "equations 1, footnotes 1".
+// Page 4, recalled subslide 2 of First: the same as page 2, with "More".
+// Page 5, slide Last: "equations 1, footnotes 1 (want 1 and 1)", no numbered
+//   element of its own, the recalled pages did not count.
 
 #import "/lib.typ": *
 #import themes.simple: *
@@ -29,7 +27,7 @@
 
 #show footnote.entry: set text(size: 14pt)
 
-// The slide First is shown three times, so it cannot say what it wants.
+// Every page that shows the slide First wants the same value, the recalled ones too.
 #let counts(
   want: none,
 ) = context [
@@ -46,7 +44,7 @@
   *First* \
   $ a $
   Word#footnote[a]
-  #counts()
+  #counts(want: 1)
   #pause
   More
 ] <first>
@@ -56,5 +54,5 @@
 
 #slide[
   *Last* \
-  #counts(want: 3)
+  #counts(want: 1)
 ]

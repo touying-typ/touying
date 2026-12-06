@@ -256,7 +256,7 @@
     (query(figure).len(),),
     message: "the dry run must not count figures",
   )
-  // The dry run is laid out once, and starts at the marker that `touying-real`
+  // The dry run is laid out once, and starts at the marker that `touying-select-real`
   // selects up to. It holds no copy of a heading when no frozen counter takes its
   // levels from the headings, so both queries find the same.
   assert.eq(
@@ -265,7 +265,7 @@
     message: "an animated deck has exactly one dry run",
   )
   assert.eq(
-    query(touying-real(heading)).len(),
+    query(touying-select-real(heading)).len(),
     query(heading).len(),
     message: "the dry run must not hold copies of the headings",
   )

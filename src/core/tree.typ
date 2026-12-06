@@ -477,10 +477,22 @@
 }
 
 
+/// The label that a rebuilt content gets, given what `labeled` asks for: `true`
+/// keeps its own label, `false` drops it, a label replaces it.
+#let _pick-label(own, labeled) = {
+  if own == none or labeled == false {
+    none
+  } else if type(labeled) == label {
+    labeled
+  } else {
+    own
+  }
+}
+
 /// Reconstruct a content with a new body.
 ///
 /// - body-name (str): The property name of the body field.
-/// - labeled (bool): Indicates whether the label of the content should be preserved.
+/// - labeled (bool, label): Indicates whether the label of the content should be preserved, or the label it gets in its place.
 /// - named (bool): Indicates whether to pass fields as named arguments.
 /// - it (content): The content to reconstruct.
 /// - new-body (content): The new body you want to replace the old body with.
@@ -507,14 +519,16 @@
     } else {
       call-with-fields(it.func(), fields, ..new-body)
     }
-    if label != none and labeled {
-      return [#result#label]
+    let kept = _pick-label(label, labeled)
+    if kept != none {
+      return [#result#kept]
     } else {
       return result
     }
   } else {
-    if label != none and labeled {
-      return [#(it.func())(..fields.values(), ..new-body)#label]
+    let kept = _pick-label(label, labeled)
+    if kept != none {
+      return [#(it.func())(..fields.values(), ..new-body)#kept]
     } else {
       return (it.func())(..fields.values(), ..new-body)
     }
@@ -525,7 +539,7 @@
 /// Reconstruct a table-like content with new children.
 ///
 /// - named (bool): Whether to pass fields as named arguments. Default is `true`.
-/// - labeled (bool): Whether to preserve the label of the content. Default is `true`.
+/// - labeled (bool, label): Whether to preserve the label of the content, or the label it gets in its place. Default is `true`.
 /// - it (content): The content to reconstruct.
 /// - new-children (array): The new children to replace the old children with.
 ///
@@ -710,7 +724,7 @@
 
 /// Put `it` back together around new sub-content, possibly keeping its label.
 ///
-/// - labeled (bool): Whether to re-attach the label.
+/// - labeled (bool, label): Whether to re-attach the label, or the label to attach in its place.
 /// - it (content): The content to rebuild.
 /// - new-children (array): Replacements, in the order that `children-of` returns them.
 ///
@@ -775,7 +789,8 @@
     } else {
       call-with-fields(it.func(), fields)
     }
-    if lbl != none and labeled { [#result#lbl] } else { result }
+    let kept = _pick-label(lbl, labeled)
+    if kept != none { [#result#kept] } else { result }
   } else if shape == "figure" or shape == "term" {
     // Two fields to replace at once, which `reconstruct` cannot express.
     let fields = it.fields()
@@ -790,7 +805,8 @@
       if new-children.len() > 1 { fields.caption = new-children.at(1) }
       call-with-fields(it.func(), fields, new-children.first())
     }
-    if lbl != none and labeled { [#result#lbl] } else { result }
+    let kept = _pick-label(lbl, labeled)
+    if kept != none { [#result#kept] } else { result }
   } else {
     it
   }

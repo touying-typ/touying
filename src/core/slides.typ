@@ -11,13 +11,15 @@
 #import "tree.typ"
 #import "frozen.typ": (
   build-catch-up, build-dry-run-region, build-header-replay,
-  build-heading-marks, build-preamble-heading-copies, build-subslide-start,
-  build-theorem-environment-steps, filter-to-item-updates, get-frozen-items,
-  get-subslide-changes, get-update-marks, is-element-counter, is-freezing,
-  is-heading-counter, is-recalled, mark-dry-run-slide-end,
-  mark-dry-run-slide-start, mark-last-subslide, mark-page, mark-slide-start,
-  mark-subslide-start, part-earlier-subslides, part-last-subslide,
-  plan-last-subslide-replay, plan-slide-replay,
+  build-heading-marks, build-preamble-heading-copies, build-recall-end,
+  build-recall-page-start, build-recall-source, build-recalled-dry-run,
+  build-subslide-start, build-theorem-environment-steps, filter-to-item-updates,
+  get-frozen-items, get-recall-items, get-subslide-changes, get-update-marks,
+  is-element-counter, is-freezing, is-heading-counter, is-recalled,
+  mark-dry-run-slide-end, mark-dry-run-slide-origin, mark-dry-run-slide-start,
+  mark-last-subslide, mark-page, mark-slide-start, mark-subslide-start,
+  part-earlier-subslides, part-last-subslide, plan-last-subslide-replay,
+  plan-slide-replay,
 )
 #import "subslides.typ": check-visible, resolve-negative-subslides
 #import "waypoints.typ": (
@@ -124,13 +126,29 @@
 /// heading) rather than erroring. An explicit `#slide(...)[...]<label>` call has the
 /// same forward-reference limitation.
 ///
-/// A recalled whole slide emits its labels again, so each copy names them
-/// `<label-1>`, `<label-2>`, ... (and `<label-1.waypoint>`) in the order of the
-/// recalls, which keeps every label unique. A label after the call names the
-/// copy instead: `#touying-recall(<intro>)<intro-again>` gives `<intro-again>`
-/// and `<intro-again.waypoint>`. Recalled content carries no label unless the
-/// call has one, which then sits on the recalled content itself, so a
-/// reference to a recalled figure works.
+/// A recall is a look into the past: it shows how the content looked when it was
+/// printed first, like a reference that shows the whole content again. To run
+/// code again at a new place, use `touying-render`.
+///
+/// So a recalled slide or labelled element goes back in time. The frozen counters
+/// and states, and the slide counter, are set to what they were where the original
+/// is, so the copy shows the numbers the original showed, and behind the copy they
+/// are set back to what they were in front of it. The copy does not count in the
+/// total of slides. Only what is frozen goes back in time, see `frozen-counters`
+/// and `frozen-states` of `config-common`: register a counter or state of your own
+/// that the recalled content changes or shows.
+///
+/// A recalled whole slide emits its labels again, so a copy names its own label
+/// `<label:touying-copy-1>`, `<label:touying-copy-2>`, ... (and
+/// `<label:touying-copy-1.waypoint>`) in the order of the recalls, and every other
+/// label of the slide gets `:touying-copy-N` at its end, which keeps every label
+/// unique. A `ref` or a `link` in the copy that points at a label of the slide
+/// follows it, and one that points elsewhere stays. The labels of metadata are not
+/// changed, as packages find their metadata by them. A label after the call names
+/// the copy instead: `#touying-recall(<intro>)<intro-again>` gives `<intro-again>`,
+/// `<intro-again.waypoint>` and, for a `<fig>` in the slide, `<fig:intro-again>`.
+/// Recalled content carries no label unless the call has one, which then sits on
+/// the recalled content itself, so a reference to a recalled figure works.
 ///
 /// Example:
 ///
@@ -183,9 +201,10 @@
 ///     `next-wp(<wp>)` — resolves to a single subslide or waypoint range
 ///     using the recalled slide's waypoint map.
 ///
-///   For a reducer/labeled-content fallback target, `none`/`auto`, `int`, a
-///   `label`, and waypoint markers (`get-first(<wp>)`, `get-last(<wp>)`,
-///   etc.) are supported — resolved against the recalled content's *own*
+///   For labelled content, `none`/`auto`, `int`, a `label`, and waypoint markers
+///   (`get-first(<wp>)`, `get-last(<wp>)`, etc.) are supported. A positive `int`
+///   counts the subslides of the slide the content is on, and a `label` or
+///   waypoint marker is resolved against the recalled content's *own*
 ///   waypoints, not the original slide's. A waypoint range (a bare label,
 ///   or one whose marker doesn't pin a single subslide) collapses to its
 ///   last subslide, where its content is fully revealed (`get-first(<wp>)`
@@ -196,27 +215,28 @@
 ///   value instead of by label).
 ///   The content itself doesn't have to be `touying-reducer` — any labeled
 ///   content that is animated can be recalled at specific subslide
-///   positions. Passing an explicit subslides value for content with no
-///   subslide dimension at all panics.
+///   positions. Passing an explicit subslides value other than an `int` for
+///   content with no subslide dimension at all panics. Content that is animated
+///   inside, with a `#pause` or the like, has a label for every subslide of its
+///   slide: `<label:touying-subslide-N>` for the subslide N, and the label itself
+///   for the last one, so that a reference finds one element. An `int` picks the
+///   element the slide had on that subslide. Content that is not animated has no
+///   such label, which is an error, and so is a number that the content has no
+///   label for.
 ///
-/// - base (auto, int): Starting repetition counter for pause numbering,
-///   only used by the reducer/labeled-content fallback (a whole-slide
-///   recall replays the original slide's own numbering). When your animated content contains numbered steps you must set this so the animation sequence plays correctly.
-///   - `auto` (default): `1`.
+/// - base (auto, int): The subslide of its slide at which the recalled content
+///   starts. The content only knows its own pauses, so the absolute numbers in it,
+///   like `only(3)`, `uncover("2-")` or a waypoint with a number, are shifted by
+///   it, and the content plays the same way as in its slide. Only used by the
+///   reducer/labeled-content fallback that lays the content out again (a
+///   whole-slide recall replays the original slide's own numbering).
+///   - `auto` (default): `1`, the content starts on the first subslide.
 ///   - `int`: explicit offset, e.g. `base: 3` makes the first pause
 ///     create subslide 4 instead of 2.
 ///
 /// The reducer/labeled-content fallback has no visibility of its own — it's
 /// always shown once the point it's textually placed at is reached (like
 /// ordinary content gated by a `#pause`), never hiding again on its own.
-/// To make it appear and then disappear across a range of subslides, nest
-/// it inside `#uncover(...)`/`#only(...)`/`#alternatives[...]` — this works
-/// anywhere inside their body, not only when the recall is the *entire*
-/// body:
-///
-/// ```typ
-/// #only("2-4")[Some text, #touying-recall(<my-table>, subslides: 2) and more text.]
-/// ```
 ///
 /// -> content
 #let touying-recall(lbl, subslides: auto, base: auto) = box[#metadata((
@@ -231,31 +251,92 @@
   base: base,
 ))<touying-temporary-mark>]
 
-// The labels a slide emits are its own label and the waypoint anchors under it,
-// `<label>` and `<label.waypoint>`. A recalled copy carries them as
-// `<name>` and `<name.waypoint>`.
-#let _rename-slide-labels(slide-content, slide-label, name) = tree.map-tree(
-  slide-content,
-  node => {
-    let lbl = if type(node) == content { node.at("label", default: none) }
-    if lbl == none { return none }
-    let old-name = str(lbl)
-    if (
-      old-name != slide-label and not old-name.starts-with(slide-label + ".")
-    ) {
-      return none
+// The labels in a tree of content, as strings.
+#let _collect-labels(it) = {
+  let found = ()
+  let pending = (it,)
+  while pending.len() > 0 {
+    let node = pending.pop()
+    if type(node) == array {
+      pending += node
+    } else if type(node) == content {
+      let lbl = node.at("label", default: none)
+      if lbl != none { found.push(str(lbl)) }
+      pending += tree.children-of(node)
     }
-    let renamed = label(name + old-name.slice(slide-label.len()))
+  }
+  found
+}
+
+// The labels a recalled slide emits again. The copy gives its own label and the
+// waypoint anchors under it the name of the copy, `<name>` and `<name.waypoint>`,
+// and every other label of the slide gets the suffix of the copy, so that a label
+// stays unique in the document. A `ref` and a `link` in the slide that point at
+// one of these labels follow it, and the ones that point elsewhere stay. What
+// touying keeps for itself, a label that starts with `touying`, is left alone, and
+// so are the labels of metadata, which packages use to find it.
+#let _rename-slide-labels(slide-content, slide-label, name, suffix) = {
+  let inside = _collect-labels(slide-content).dedup()
+  let new-name(old-name) = {
+    if old-name.starts-with("touying") { return none }
+    if old-name == slide-label or old-name.starts-with(slide-label + ".") {
+      name + old-name.slice(slide-label.len())
+    } else if old-name in inside {
+      old-name + suffix
+    }
+  }
+  let renamed-target(target) = if type(target) == label {
+    let new = new-name(str(target))
+    if new != none { label(new) }
+  }
+  let visit(node) = {
+    if type(node) != content { return none }
+    if node.func() == ref {
+      let target = renamed-target(node.target)
+      if target == none { return none }
+      let fields = node.fields()
+      let _ = fields.remove("target")
+      let _ = fields.remove("label", default: none)
+      return ref(target, ..fields)
+    }
+    if node.func() == link {
+      let target = renamed-target(node.dest)
+      if target == none { return none }
+      return link(target, tree.map-tree(node.body, visit))
+    }
+    let lbl = node.at("label", default: none)
+    if lbl == none { return none }
+    let new = new-name(str(lbl))
+    if new == none { return none }
+    // A package finds its own metadata by its label, so only the label of the
+    // slide and its anchors are renamed there.
+    let is-slide-label = (
+      str(lbl) == slide-label or str(lbl).starts-with(slide-label + ".")
+    )
+    if tree.is-metadata(node) and not is-slide-label { return none }
+    let renamed = label(new)
     if node.func() == heading {
       let fields = node.fields()
       let _ = fields.remove("label")
       let body = fields.remove("body")
-      [#heading(..fields, body)#renamed]
+      [#heading(..fields, tree.map-tree(body, visit))#renamed]
     } else if tree.is-metadata(node) {
       [#metadata(node.value)#renamed]
+    } else {
+      // What is inside is renamed first, then the element takes its new label.
+      let kids = tree.children-of(node)
+      let inner = if kids.len() == 0 { node } else {
+        tree.rebuild(
+          node,
+          kids.map(kid => tree.map-tree(kid, visit)),
+          labeled: false,
+        )
+      }
+      tree.replace-label(inner, renamed, inline: true)
     }
-  },
-)
+  }
+  tree.map-tree(slide-content, visit)
+}
 
 #let _get-last-heading-depth(current-headings) = {
   if current-headings != () {
@@ -728,15 +809,22 @@
       }
       let recall-entry = recaller-map.at(child.value.label)
       // A recalled copy names its labels after the label the user wrote after
-      // the call, or else `<label-1>`, `<label-2>`, ... so that a label stays
-      // unique in the document and a `#link` can pick the copy.
-      let copy-name = if child.value.at("new-label", default: none) != none {
+      // the call, or else `<label:touying-copy-1>`, `<label:touying-copy-2>`, ...
+      // in the order of the recalls, so that a label stays unique in the
+      // document and a `#link` can pick the copy.
+      let named = child.value.at("new-label", default: none) != none
+      let copy-name = if named {
         str(child.value.new-label)
       } else {
         let copy = recall-entry.at("copies", default: 0) + 1
-        while child.value.label + "-" + str(copy) in recaller-map { copy += 1 }
         recaller-map.at(child.value.label).copies = copy
-        child.value.label + "-" + str(copy)
+        child.value.label + ":touying-copy-" + str(copy)
+      }
+      // What the other labels of the copy end with.
+      let copy-suffix = if named {
+        ":" + copy-name
+      } else {
+        copy-name.slice(child.value.label.len())
       }
       let recall-subslide = child.value.at("subslides", default: auto)
       // A copy is a slide of its own, so its citations are named after the
@@ -744,56 +832,34 @@
       let copy-path = (
         recall-entry.slide-self.slide-path + ("recall-" + copy-name,)
       )
-      // The updates and metadata that were hoisted into the recalled slide
-      // must not run a second time: they would reset the counters and states
-      // in the middle of the deck.
-      let recalled-hoisted = (
-        recall-entry.slide-self.at("leading-preamble", default: ()) != ()
+      // The slide is laid out again, as a copy that goes back in time to the
+      // numbers of the slide it copies and returns to the ones it found. The
+      // updates and metadata that were hoisted into the slide must not run a
+      // second time.
+      let recalled-self = (
+        recall-entry.slide-self
+          + (
+            slide-path: copy-path,
+            _recall-subslide: recall-subslide,
+            _recall: (
+              source: child.value.label,
+              copy: copy-name,
+              freezes: recall-entry.slide-self.at(
+                "enable-frozen-states-and-counters",
+                default: true,
+              ),
+            ),
+            freeze-slide-counter: true,
+            enable-frozen-states-and-counters: false,
+            leading-preamble: (),
+          )
       )
-      if recall-subslide == auto and recalled-hoisted {
-        output-slides.push(limit-outlines(
-          recall-entry.slide-self,
-          _rename-slide-labels(
-            (recall-entry.callable)(
-              recall-entry.slide-self
-                + (slide-path: copy-path, leading-preamble: ()),
-            ),
-            child.value.label,
-            copy-name,
-          ),
-          is-copy: true,
-        ))
-      } else if recall-subslide == auto {
-        output-slides.push(limit-outlines(
-          recall-entry.slide-self,
-          _rename-slide-labels(
-            (recall-entry.callable)(
-              recall-entry.slide-self + (slide-path: copy-path),
-            ),
-            child.value.label,
-            copy-name,
-          ),
-          is-copy: true,
-        ))
-      } else {
-        // Pass the raw subslide spec through to touying-slide, which will
-        // resolve it after computing `repeat` and `waypoints`.
-        let recalled-self = (
-          recall-entry.slide-self
-            + (
-              slide-path: copy-path,
-              freeze-slide-counter: true,
-              _recall-subslide: recall-subslide,
-              enable-frozen-states-and-counters: false,
-              leading-preamble: (),
-            )
-        )
-        output-slides.push(_rename-slide-labels(
-          (recall-entry.callable)(recalled-self),
-          child.value.label,
-          copy-name,
-        ))
-      }
+      output-slides.push(_rename-slide-labels(
+        (recall-entry.callable)(recalled-self),
+        child.value.label,
+        copy-name,
+        copy-suffix,
+      ))
       absorb-leading-preamble = false
     } else if tree.is-kind(child, "touying-slide-recaller") {
       // Fallback (reducer/labeled-content) recall: not a registered
@@ -1752,6 +1818,20 @@
   }
 }
 
+// The names that a slide can be recalled by: the label after its call and the
+// label of the heading it starts with.
+#let _get-recall-names(self) = {
+  let names = ()
+  if self.at("slide-label", default: none) != none {
+    names.push(str(self.slide-label))
+  }
+  let headings = self.at("headings", default: ())
+  if headings != () and headings.last().has("label") {
+    names.push(str(headings.last().label))
+  }
+  names.dedup()
+}
+
 /// The header and the footer of a page of the slide, and how its body is
 /// transformed.
 ///
@@ -1770,6 +1850,10 @@
     "footer",
     default: none,
   ))
+  // The footer of the last page of a recalled copy gives the values back.
+  if "_recall" in self and self._recall.at("is-last", default: false) {
+    footer += build-recall-end(self._recall)
+  }
   let body-transform = body => body
   let page-end = catch-up + mark-page("end")
   // negative padding
@@ -1938,7 +2022,10 @@
 #let resolve-recall-subslides(self) = {
   let recall-spec = self._recall-subslide
   let repeat = self.repeat
-  if recall-spec == none {
+  if recall-spec == auto {
+    // auto → every subslide
+    range(1, repeat + 1)
+  } else if recall-spec == none {
     // none → last subslide only
     (repeat,)
   } else if type(recall-spec) == int {
@@ -2067,9 +2154,10 @@
   )
   // Whether a page has the preamble of its slide, which starts the slide for the
   // slide counter and the footnotes. A recalled slide has it only on its first
-  // subslide, as in a presentation, whichever page a handout shows first.
+  // subslide in a presentation, and on the first page that a handout shows.
   let is-preamble-page(self) = (
-    is-slide-start-page(self) and (not is-recalled(self) or self.subslide == 1)
+    is-slide-start-page(self)
+      and (self.handout or not is-recalled(self) or self.subslide == 1)
   )
   let build-slide-preamble-content(self) = {
     // The document preamble runs once, at the start. The content that a deferred
@@ -2103,12 +2191,20 @@
   // `get-subslide-changes`.
   let page-preamble(self, changes: (updated: (auto,))) = {
     let is-slide-start = is-preamble-page(self)
-    build-subslide-start(
-      self.subslide,
-      if is-slide-start { build-footnote-reset(self) },
-      if is-slide-start { () } else { get-frozen-items(self) },
-      changes,
-    )
+    if "_recall" in self {
+      build-recall-page-start(
+        self._recall,
+        self.subslide,
+        if is-slide-start { build-footnote-reset(self) },
+      )
+    } else {
+      build-subslide-start(
+        self.subslide,
+        if is-slide-start { build-footnote-reset(self) },
+        if is-slide-start { () } else { get-frozen-items(self) },
+        changes,
+      )
+    }
     mark-page("start")
     [#metadata((kind: "touying-new-page")) <touying-metadata>]
     // 1. slide counter part
@@ -2121,6 +2217,14 @@
           last-slide-counter.step()
         }
       }
+    }
+    // Where a copy of the slide goes back to, behind the slide counter.
+    if "_recall" not in self {
+      build-recall-source(
+        _get-recall-names(self),
+        self.subslide,
+        is-slide-start,
+      )
     }
     call-or-display(self, self.at("page-preamble", default: none))
     call-or-display(self, self.at("default-page-preamble", default: none))
@@ -2239,6 +2343,9 @@
     }
     let dry-self = self + (subslide: 1)
     setting-fn({
+      if _get-recall-names(self) != () {
+        mark-dry-run-slide-origin(ordinal)
+      }
       let last-subslide = parse-subslide(dry-indices.last())
       let frozen-plan = if frozen-items.len() > 0 {
         plan-last-subslide-replay(
@@ -2328,7 +2435,7 @@
   // that has other subslides, see `build-catch-up`.
   let build-slide-catch-up(self) = {
     let (indices, shown) = get-subslides(self)
-    if shown != indices {
+    if shown != indices and not is-recalled(self) {
       build-catch-up(if indices.last() in shown {
         get-frozen-items(self)
       } else { () })
@@ -2339,7 +2446,15 @@
     let is-first-page = is-slide-start-page(self)
     // Leave the start of the slide for the dry run to find. A recalled slide
     // leaves it in a presentation where it recalls, see below.
-    if is-first-page and (self.handout or not is-recalled(self)) {
+    if is-first-page and self.handout and is-recalled(self) {
+      mark-slide-start(
+        self._recall.dry + self._recall.read,
+        false,
+        false,
+        (ordinal, ..) => build-recalled-dry-run(ordinal),
+        recall-of: self._recall.source,
+      )
+    } else if is-first-page and not is-recalled(self) {
       let frozen-items = get-frozen-items(self)
       let (indices, shown) = get-subslides(self)
       mark-slide-start(
@@ -2367,6 +2482,7 @@
           parsed,
           shown,
         ),
+        names: _get-recall-names(self),
       )
     }
     if is-preamble-page(self) {
@@ -2471,6 +2587,16 @@
   // page header and footer
   let (header, footer, body-transform) = _get-header-footer(self)
   let page-extra-args = _get-page-extra-args(self)
+  // The items that a copy takes from the slide it copies, and gives back.
+  if "_recall" in self {
+    self._recall += (
+      ..get-recall-items(
+        self,
+        self._recall.freezes,
+      ),
+      slide-counter: slide-counter,
+    )
+  }
 
   if self.at("article-mode", default: false) {
     // Article mode: render last subslide inline, no page breaks, no preambles.
@@ -2550,7 +2676,14 @@
       // The catch-up goes into the footer of the page, which is the last thing
       // the page lays out.
       let catch-up = build-slide-catch-up(self)
-      if catch-up != none {
+      if "_recall" in self {
+        self._recall += (
+          first-subslide: repeat,
+          is-first: true,
+          is-last: true,
+        )
+      }
+      if catch-up != none or "_recall" in self {
         (header, footer, body-transform) = _get-header-footer(
           self,
           catch-up: catch-up,
@@ -2669,6 +2802,13 @@
       let is-last = pos == handout-subslide-indices.len() - 1
       let subslide-self = self
       subslide-self.subslide = i
+      if "_recall" in self {
+        subslide-self._recall += (
+          first-subslide: handout-subslide-indices.first(),
+          is-first: is-first,
+          is-last: is-last,
+        )
+      }
       // The subslides that actually reach the document, for `waypoint-anchor`.
       subslide-self.rendered-subslides = handout-subslide-indices
       // For non-first subslides, mark as a secondary handout page so that
@@ -2747,6 +2887,7 @@
     // The spec is resolved here because `repeat` and `self.waypoints`
     // are only available after the pre-pass above.
     let recall-indices = resolve-recall-subslides(self)
+    self._recall += (first-subslide: recall-indices.first())
     // Validate and render each requested subslide
     let result = ()
     for i in recall-indices {
@@ -2759,6 +2900,10 @@
           + ")",
       )
       self.subslide = i
+      self._recall += (
+        is-first: i == recall-indices.first(),
+        is-last: i == recall-indices.last(),
+      )
       let (header, footer, body-transform) = _get-header-footer(self)
       let (conts, ..) = _parse-content-into-results-and-repetitions(
         self: self,
@@ -2773,28 +2918,12 @@
       let is-last-page = i == recall-indices.last()
       let mark-start = if is-first-page {
         mark-slide-start(
-          (),
+          // The dry run keeps what the copy changes, to give it back.
+          self._recall.dry + self._recall.read,
           false,
           false,
-          (
-            ordinal,
-            items,
-            keep-headings,
-            is-last,
-            slide-map,
-            headings,
-          ) => build-dry-run-slide(
-            self,
-            ordinal,
-            items,
-            keep-headings,
-            is-last,
-            slide-map,
-            headings,
-            recall-indices,
-            none,
-            recall-indices,
-          ),
+          (ordinal, ..) => build-recalled-dry-run(ordinal),
+          recall-of: self._recall.source,
         )
       }
       let dry-run = if is-last-page {

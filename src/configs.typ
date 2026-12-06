@@ -211,7 +211,7 @@
 ///
 /// - default-frozen-counters (array): The default frozen counters for the frozen states and counters. The default value is `(counter(heading), counter(math.equation), counter(figure.where(kind: table)), counter(figure.where(kind: image)), counter(footnote))`.
 ///
-/// - label-only-on-last-subslide (array): Element functions whose label is attached only on a slide's last subslide. A slide body is parsed once per subslide, so without this a labelled element emits its label on every rendered page and `#ref` to it becomes ambiguous. Useful for referencing equations, figures, footnotes, code blocks and theorems that span several subslides. Default is `(figure, math.equation, heading, footnote)`. Wrap a figure around other content to also get the effect. (see https://typst.app/docs/reference/model/ref/ on why)
+/// - label-only-on-last-subslide (array): Element functions whose label is attached only on a slide's last subslide, for content that is not animated. A slide body is parsed once per subslide, so without this a labelled element emits its label on every rendered page and `#ref` to it becomes ambiguous. Content that is animated inside, with a `#pause` or the like in a figure, an equation, a raw block, a reducer or the result of a `touying-fn-wrapper-raw`, is always treated so, whatever the list says: its label is on the last subslide, and on the subslides before it the label is renamed to `<label:touying-subslide-N>` for the subslide N, so that `touying-recall(<label>, subslides: N)` can show what the slide had there, with the numbers it had. Useful for referencing equations, figures, footnotes, code blocks and theorems that span several subslides. Default is `(figure, math.equation, heading, footnote, context)`, where `context` is what a reducer that is not animated returns. Wrap a figure around other content to also get the effect. (see https://typst.app/docs/reference/model/ref/ on why)
 ///
 /// - outline-only-on-last-subslide (bool): Whether an `outline` placed in a slide lists only the elements of an animated slide's last subslide. A slide is laid out once per subslide, so `outline(target: figure)` otherwise lists every figure, table, equation or theorem once per subslide. Works for any `target`, also in `components.adaptive-columns` and in Theorion's lists. The pages of `touying-recall` and all but the last page of a handout are copies too. Not limited: `query`, a `target` with a `.before` or `.after` of its own, and outlines outside the slides such as one in a header. A `show outline` rule inside a slide that builds its own list from `query(it.target)` must come before the slides, and a rule that matches on `target` no longer matches. Default is `true`.
 ///
@@ -832,6 +832,8 @@
       math.equation,
       heading,
       footnote,
+      // What a reducer that is not animated returns.
+      (context []).func(),
     ),
     outline-only-on-last-subslide: true,
     preamble: none,

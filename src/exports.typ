@@ -23,7 +23,7 @@
   empty-slide, slide, touying-notes, touying-recall, touying-slide,
 )
 #import "core/frozen.typ": (
-  touying-here, touying-notify-contextual-update, touying-real,
+  touying-here, touying-notify-contextual-update, touying-select-real,
 )
 //configs
 #import "configs.typ": (

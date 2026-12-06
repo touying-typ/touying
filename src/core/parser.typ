@@ -1,6 +1,7 @@
 #import "../utils.typ"
 #import "../extern.typ"
 #import "tree.typ"
+#import "frozen.typ": build-copy-of-content
 #import "subslides.typ": check-visible, resolve-negative-subslides
 #import "waypoints.typ": (
   _compute-waypoint-ranges, _resolve-waypoint-forest, _resolve-waypoints,
@@ -180,12 +181,13 @@
 /// - reducer (dictionary): The reducer configuration
 ///
 /// -> (array, int)
-/// Whether a label should be attached on this subslide.
+/// Whether a label should be attached as it is on this subslide.
 ///
 /// A slide body is parsed once per subslide, so content carrying a user label
 /// would otherwise emit it on every rendered page, making `#ref` to it
 /// ambiguous. `label-only-on-last-subslide` names the element functions that
-/// hold their label back until the slide's last subslide.
+/// hold their label back until the slide's last subslide. Before the last
+/// subslide the label is not dropped but renamed, see `get-subslide-label`.
 ///
 /// - self (dictionary): The presentation context.
 /// - func (function): The element function the label would land on.
@@ -199,6 +201,70 @@
       and func in self.label-only-on-last-subslide
       and self.subslide != self.repeat
   )
+}
+
+/// The name that the label of animated labelled content has on a subslide
+/// before the last, `<label:touying-subslide-N>` for the subslide N, so that a
+/// recall of that subslide can find what the slide showed there. The last
+/// subslide has the label itself, which is what a reference finds. The name
+/// cannot clash with the names that a recalled slide gives its labels, see
+/// `_rename-slide-labels`.
+///
+/// - lbl (label): The label the user wrote.
+/// - subslide (int): The subslide.
+///
+/// -> label
+#let get-subslide-label-name(lbl, subslide) = label(
+  str(lbl) + ":touying-subslide-" + str(subslide),
+)
+
+/// Whether the slide is on a subslide before its last, where a label of the
+/// content has to be held back.
+///
+/// - self (dictionary): The presentation context.
+///
+/// -> bool
+#let _is-before-last-subslide(self) = (
+  "repeat" in self and "subslide" in self and self.subslide != self.repeat
+)
+
+/// The label that animated content with the label `lbl` has on this subslide: the
+/// label itself on the last subslide, and the name of the subslide before it.
+/// Content is animated if it has a pause, a waypoint or the like inside, and it
+/// is then always renamed, whatever its element function is, as the elements of
+/// the subslides differ and a recall may ask for any of them. Content that is
+/// not animated is the same on every subslide and only has the label of
+/// `label-only-on-last-subslide`, see `label-on-this-subslide`.
+///
+/// - self (dictionary): The presentation context.
+/// - lbl (label): The label the user wrote.
+///
+/// -> label
+#let get-subslide-label(self, lbl) = if _is-before-last-subslide(self) {
+  get-subslide-label-name(lbl, self.subslide)
+} else { lbl }
+
+/// What a rebuilt child does with its label, for the `labeled` of `tree.rebuild`:
+/// `true` to keep it, `false` to drop it, and a label that takes its place. A
+/// child that holds a touying mark, which is animated inside, takes the name of
+/// the subslide before the last. Any other child keeps its label unless
+/// `label-only-on-last-subslide` holds it back.
+///
+/// - self (dictionary): The presentation context.
+/// - child (any): The child.
+///
+/// -> bool, label
+#let get-rebuilt-label(self, child) = {
+  if type(child) != content or not _is-before-last-subslide(self) {
+    return true
+  }
+  let lbl = child.at("label", default: none)
+  if lbl == none or lbl == <touying-temporary-mark> { return true }
+  if tree.has-touying-mark(child) {
+    get-subslide-label-name(lbl, self.subslide)
+  } else {
+    label-on-this-subslide(self, child.func())
+  }
 }
 
 
@@ -484,7 +550,11 @@
         last-subslide = ls
         min-repetitions = inner-min
         has-fn-wrapper = inner-fn-wrapper
-        out.push(tree.rebuild(child, items, labeled: not held-back(child)))
+        out.push(tree.rebuild(
+          child,
+          items,
+          labeled: get-rebuilt-label(self, child),
+        ))
       } else if repetitions <= index or not need-cover {
         out.push(child)
       } else if wrap-leaf {
@@ -1202,6 +1272,32 @@
 }
 
 
+/// What a recall of animated labelled content shows for a subslide number: the
+/// element that the slide had on that subslide, with the label that it has there,
+/// see `get-subslide-label`. The last subslide has the label itself, and it is the
+/// one after the last renamed label. Nothing for content that has no such
+/// labels, which is content that is not animated, or a subslide that it does not
+/// have.
+///
+/// Needs context.
+///
+/// - lbl (label): The label of the content.
+/// - subslides (int): The subslide that the recall asks for.
+///
+/// -> array
+#let _query-recalled(lbl, subslides) = {
+  let renamed = query(get-subslide-label-name(lbl, subslides))
+  if renamed.len() > 0 { return renamed }
+  if (
+    subslides > 1
+      and query(get-subslide-label-name(lbl, subslides - 1)).len() > 0
+  ) {
+    return query(lbl)
+  }
+  ()
+}
+
+
 /// A recalled copy of content carries the label the user wrote after the call.
 ///
 /// Needs context, to tell block-level content from inline content.
@@ -1327,11 +1423,9 @@
     ),
   )
   if (
-    eqt-metadata.has("label")
-      and eqt-metadata.label != <touying-temporary-mark>
-      and label-on-this-subslide(self, math.equation)
+    eqt-metadata.has("label") and eqt-metadata.label != <touying-temporary-mark>
   ) {
-    equation = [#equation#eqt-metadata.label]
+    equation = [#equation#get-subslide-label(self, eqt-metadata.label)]
   }
   parsed-results.push(equation)
   max-repetitions = calc.max(max-repetitions, repetitions)
@@ -1423,11 +1517,9 @@
     result.sum(default: ""),
   )
   if (
-    eqt-metadata.has("label")
-      and eqt-metadata.label != <touying-temporary-mark>
-      and label-on-this-subslide(self, math.equation)
+    eqt-metadata.has("label") and eqt-metadata.label != <touying-temporary-mark>
   ) {
-    equation = [#equation#eqt-metadata.label]
+    equation = [#equation#get-subslide-label(self, eqt-metadata.label)]
   }
   parsed-results.push(equation)
   max-repetitions = calc.max(max-repetitions, repetitions)
@@ -1531,11 +1623,9 @@
     ..if raw-data.lang != auto { (lang: raw-data.lang) },
   )
   if (
-    raw-metadata.has("label")
-      and raw-metadata.label != <touying-temporary-mark>
-      and label-on-this-subslide(self, raw)
+    raw-metadata.has("label") and raw-metadata.label != <touying-temporary-mark>
   ) {
-    raw-block = [#raw-block#raw-metadata.label]
+    raw-block = [#raw-block#get-subslide-label(self, raw-metadata.label)]
   }
   parsed-results.push(raw-block)
   max-repetitions = calc.max(max-repetitions, repetitions)
@@ -1555,12 +1645,17 @@
 /// -> any
 #let _call-raw-wrapper(self, mark, bodies) = {
   let rendered = (mark.fn)(self: self, ..bodies, ..mark.args.named())
-  if (
-    mark.at("new-label", default: none) != none
-      and type(rendered) == content
-      and label-on-this-subslide(self, rendered.func())
-  ) {
-    tree.relabel(rendered, mark.new-label, inline: true)
+  if mark.at("new-label", default: none) != none and type(rendered) == content {
+    // What is animated inside is renamed on the subslides before the last. What
+    // is not has the label of its element function, as the others.
+    let label-here = if tree.has-touying-mark(mark.args.pos()) {
+      get-subslide-label(self, mark.new-label)
+    } else if label-on-this-subslide(self, rendered.func()) {
+      mark.new-label
+    }
+    if label-here == none { rendered } else {
+      tree.relabel(rendered, label-here, inline: true)
+    }
   } else {
     rendered
   }
@@ -2030,7 +2125,7 @@
   show-delayed-wrapper: false,
   ..bodies,
 ) = {
-  let labeled(func) = label-on-this-subslide(self, func)
+  let labeled(child) = get-rebuilt-label(self, child)
   // Determine the "real" recall-relevant label for `child`, if any, and —
   // only on the slide's own last subslide, to avoid attaching the same
   // real label more than once across multiple rendered pages — emit an
@@ -2175,8 +2270,44 @@
         str(raw-label) + ":touying-recall-breadcrumb",
       )
       let breadcrumb-found = query(breadcrumb-label)
-      if breadcrumb-found.len() > 0 {
+      // The copy goes back in time to where the original is.
+      let travel(result, source, original, is-rebuilt: false) = (
+        build-copy-of-content(self, source, original, result, is-rebuilt)
+      )
+      // A subslide of animated content is the element that the slide had there,
+      // which carries a label of its own. Its numbers are those of a reference.
+      let by-subslide = if (
+        type(recall-subslide) == int and recall-base == auto
+      ) {
+        _query-recalled(raw-label, recall-subslide)
+      } else { () }
+      if by-subslide.len() > 0 {
+        travel(
+          labelled(by-subslide.first()),
+          by-subslide.first().location(),
+          by-subslide.first(),
+          is-rebuilt: new-label != none,
+        )
+      } else if breadcrumb-found.len() > 0 {
+        // A plain number counts the subslides of the slide, which the labels of
+        // the content name. `base` says where the content starts in the slide,
+        // so that the absolute numbers in it are shifted.
+        if (
+          type(recall-subslide) == int
+            and recall-subslide > 0
+            and recall-base == auto
+        ) {
+          panic(
+            "touying-recall: label "
+              + repr(raw-label)
+              + " has no subslide "
+              + str(recall-subslide)
+              + " in the slide. A number counts the subslides of the slide, "
+              + "and `base` says at which subslide the content starts.",
+          )
+        }
         let raw-content = breadcrumb-found.first().value.content
+        let source = breadcrumb-found.first().location()
         let minimal-self = (
           methods: (cover: utils.method-wrapper(hide)),
           waypoints: (:),
@@ -2267,7 +2398,7 @@
             index: target,
             reducer-data,
           )
-          labelled(r.sum(default: none))
+          travel(labelled(r.sum(default: none)), source, raw-content)
         } else {
           let (conts, ..) = _parse-content-into-results-and-repetitions(
             self: render-self,
@@ -2275,7 +2406,7 @@
             index: target,
             raw-content,
           )
-          labelled(conts.sum(default: none))
+          travel(labelled(conts.sum(default: none)), source, raw-content)
         }
       } else {
         if recall-subslide != auto {
@@ -2285,7 +2416,8 @@
               + " refers to content with no subslide dimension, but "
               + "subslide: "
               + repr(recall-subslide)
-              + " was given.",
+              + " was given. Only content that is animated has a subslide "
+              + "to recall.",
           )
         }
         let found = query(raw-label)
@@ -2296,7 +2428,12 @@
               + " was not found in the document.",
           )
         }
-        labelled(found.first())
+        travel(
+          labelled(found.first()),
+          found.first().location(),
+          found.first(),
+          is-rebuilt: new-label != none,
+        )
       }
     })
   }
@@ -2686,12 +2823,22 @@
           // final state, and so a multi-subslide slide doesn't attach the
           // same real label more than once across multiple rendered pages.
           let real-label = child.value.at("label", default: none)
-          let cont = if (
-            cont != none
-              and real-label != none
-              and label-on-this-subslide(self, tree.typst-builtin-context)
-          ) {
-            [#block(cont)#real-label]
+          // A reducer with no pause in it is the same on every subslide, and
+          // has its label as any other content that is not animated.
+          let is-animated = (
+            nextrepetitions != repetitions or inner-has-fn-wrapper
+          )
+          let cont = if cont != none and real-label != none {
+            if is-animated {
+              [#block(cont)#get-subslide-label(self, real-label)]
+            } else if label-on-this-subslide(
+              self,
+              tree.typst-builtin-context,
+            ) {
+              [#block(cont)#real-label]
+            } else {
+              cont
+            }
           } else {
             cont
           }
@@ -3469,7 +3616,7 @@
           need-cover,
           (child, cont) => tree.reconstruct(
             child,
-            labeled: labeled(child.func()),
+            labeled: labeled(child),
             cont,
           ),
         )
@@ -3518,7 +3665,7 @@
           need-cover,
           (child, conts) => tree.reconstruct-table-like(
             child,
-            labeled: labeled(child.func()),
+            labeled: labeled(child),
             conts,
           ),
         )
@@ -3550,7 +3697,7 @@
         // this one footnote survives.
         let rebuilt = tree.reconstruct(
           named: true,
-          labeled: labeled(child.func()),
+          labeled: labeled(child),
           child,
           child.body,
         )
@@ -3688,11 +3835,11 @@
           index,
           need-cover,
           (child, cont) => if is-figure {
-            tree.rebuild(labeled: labeled(child.func()), child, cont)
+            tree.rebuild(labeled: labeled(child), child, cont)
           } else {
             tree.reconstruct(
               named: true,
-              labeled: labeled(child.func()),
+              labeled: labeled(child),
               child,
               cont,
             )
@@ -3751,7 +3898,7 @@
             )
             reconstructed = cover-caption(
               tree.rebuild(
-                labeled: labeled(child.func()),
+                labeled: labeled(child),
                 reconstructed,
                 (reconstructed.body, uncovered-caption.first()),
               ),
@@ -3802,7 +3949,7 @@
           (child, cont) => tree.reconstruct(
             named: true,
             body-name: "description",
-            labeled: labeled(child.func()),
+            labeled: labeled(child),
             child,
             cont,
           ),
@@ -4007,7 +4154,13 @@
   context {
     let breadcrumb-label = label(str(lbl) + ":touying-recall-breadcrumb")
     let breadcrumb-found = query(breadcrumb-label)
-    if breadcrumb-found.len() > 0 {
+    // A subslide of animated content is the element that the slide had there.
+    let by-subslide = if type(subslides) == int and base == auto {
+      _query-recalled(lbl, subslides)
+    } else { () }
+    if by-subslide.len() > 0 {
+      _replace-recall-label(by-subslide.first(), new-label)
+    } else if breadcrumb-found.len() > 0 {
       let raw-content = breadcrumb-found.first().value.content
       let minimal-self = (
         methods: (cover: utils.method-wrapper(hide)),
@@ -4059,7 +4212,7 @@
             + repr(lbl)
             + " refers to content with no subslide dimension, but subslides: "
             + repr(subslides)
-            + " was given.",
+            + " was given. Only content that is animated has a subslide to recall.",
         )
       }
       let found = query(lbl)

@@ -1,5 +1,5 @@
 #import "utils.typ"
-#import "core/frozen.typ": touying-real
+#import "core/frozen.typ": touying-select-real
 #import "extern.typ": warning
 #import "core/tree.typ"
 
@@ -496,7 +496,7 @@
         start-page = current-heading.location().page()
         if level != auto {
           let next-headings = query(
-            touying-real(heading.where(level: level)).after(
+            touying-select-real(heading.where(level: level)).after(
               inclusive: false,
               current-heading.location(),
             ),
@@ -663,7 +663,7 @@
           }
         }
         let next-headings = query(
-          touying-real(headings-up-to(level)).after(
+          touying-select-real(headings-up-to(level)).after(
             inclusive: false,
             current-heading.location(),
           ),
@@ -818,7 +818,7 @@
   context {
     // Keep every heading, even hidden or unoutlined ones: they are needed as
     // boundaries so that their slides are not merged into the previous heading.
-    let headings = query(touying-real(
+    let headings = query(touying-select-real(
       heading.where(level: 1).or(heading.where(level: 2)),
     ))
     let sections = headings.filter(it => it.level == 1 and it.outlined)

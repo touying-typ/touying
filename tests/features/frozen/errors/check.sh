@@ -26,4 +26,6 @@ check frozen-item-not-counter.typ "take Typst counters and states"
 check note-changes-counter.typ "may not change frozen counters or states, but one changes counter(.c.)"
 check note-changes-default-counter.typ "but one changes counter(footnote)"
 check note-announces-update.typ "may not use touying-notify-contextual-update"
+check recall-subslide-of-static-label.typ "refers to content with no subslide dimension"
+check recall-subslide-out-of-range.typ "has no subslide 9 in the slide"
 exit $status

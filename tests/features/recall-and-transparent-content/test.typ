@@ -140,12 +140,12 @@ The updates ran before this slide, and in order.
 
   #context {
     assert.eq(counter("c").get().first(), 5)
-    assert.eq(utils.slide-counter.get().first(), 14)
+    assert.eq(utils.slide-counter.get().first(), 13)
     // Three slides of headings, three of the recall scenario, two plain ones,
-    // the labelled ones, the empty slide, the two recalls (the second one
-    // repeats a subslide of its slide), and the two inside the styled node: no
-    // slide for the updates.
-    assert.eq(utils.last-slide-counter.final().first(), 14)
+    // the labelled ones, the empty slide, and the two inside the styled node: no
+    // slide for the updates. The two recalls are no slides of their own, they
+    // go back to the number of the slide they show and leave the count as it was.
+    assert.eq(utils.last-slide-counter.final().first(), 13)
     assert.eq(state("runs-one").final(), 1)
     assert.eq(state("runs-two").final(), 1)
     // The update behind the last slide is part of it.

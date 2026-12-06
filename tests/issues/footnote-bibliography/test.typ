@@ -249,7 +249,7 @@ more @b
 #pause
 even more @b
 
-== Recalled <recalled>
+== Slide with a pause
 
 #v(246pt)
 Text @b
@@ -265,9 +265,6 @@ more @b
   columns: 2,
   [x @b], [y @b],
 )
-
-#touying-recall(<recalled>)
-#touying-recall(<recalled>, subslides: 1)
 
 == Before the appendix
 

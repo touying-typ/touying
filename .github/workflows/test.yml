@@ -49,12 +49,14 @@ jobs:
           features/frozen/citations features/frozen/page-parts
           features/frozen/notes features/frozen/only-notes
           features/frozen/handout features/frozen/recall
+          features/frozen/recall-static features/frozen/recall-citations
           features/frozen/preamble-and-references
           features/frozen/overflow-detection
           features/frozen-visual/covered-citation features/frozen-visual/handout
           features/frozen-visual/header-footer features/frozen-visual/note-citation
           features/frozen-visual/note-panel features/frozen-visual/recall
-          integration/frozen-theorion integration/frozen-theorion-headings
+          integration/frozen-theorion integration/frozen-theorion-recall
+          integration/frozen-theorion-headings
           integration/frozen-ctheorems integration/frozen-ctheorems-handout
           integration/frozen-ctheorems-v1
           integration/theorion-reducer

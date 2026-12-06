@@ -44,13 +44,15 @@
 /// What to select to find only what is in the document and not in the dry run,
 /// which holds hidden copies of headings, for example, when a Theorion counter is
 /// frozen. Use it like the selector it takes, in `query`: a query for the headings
-/// is `query(touying-real(heading))`. Where there is no dry run, it selects the
+/// is `query(touying-select-real(heading))`. Where there is no dry run, it selects the
 /// same as `target`.
 ///
 /// - target (selector, function, label): What to select.
 ///
 /// -> selector
-#let touying-real(target) = selector(target).before(_dry-run-start-marker)
+#let touying-select-real(target) = selector(target).before(
+  _dry-run-start-marker,
+)
 
 /// Left at the start of every slide, carrying what the dry run needs from it.
 #let _slide-start-marker = <touying-frozen-slide-start>
@@ -209,7 +211,7 @@
   let is-finding-headings = change-labels != none
   if is-finding-headings {
     target = target.or(
-      touying-real(selector.or(
+      touying-select-real(selector.or(
         heading,
         _outside-start-marker,
         _outside-end-marker,
@@ -336,6 +338,18 @@
   item.at(selector(loc))
 }
 
+/// The value of `item` at `loc` for a recalled slide to set it to. A Theorion
+/// counter that inherits the levels of the headings leaves out the zero of a
+/// heading that has no number yet when it is read, and setting it takes the levels
+/// it inherits off the front, so the number would be lost.
+///
+/// Needs a `context`.
+#let _read-for-recall(item, loc) = {
+  let value = _read-at(item, loc)
+  if not _is-theorion-counter(item) { return value }
+  (0,) * calc.max(0, (item.get-inherited-levels)(loc) + 1 - value.len()) + value
+}
+
 /// The states that a slide only adds entries to. They are not rewound to a value
 /// but have the entries of the previous subslide taken off, see
 /// `_build-rewind`: a value would have to come from the dry run, and the
@@ -379,13 +393,12 @@
     and self.at("enable-frozen-states-and-counters", default: true)
 )
 
-/// The items frozen on a slide, each of them once. Where nothing is frozen, none.
+/// The frozen items of a slide, whether it freezes them or not.
 ///
 /// - self (dictionary): The presentation context.
 ///
 /// -> array
-#let get-frozen-items(self) = {
-  if not is-freezing(self) { return () }
+#let _list-frozen-items(self) = {
   let items = (
     self.frozen-states
       + self.default-frozen-states
@@ -401,6 +414,16 @@
     }
   }
   items
+}
+
+/// The items frozen on a slide, each of them once. Where nothing is frozen, none.
+///
+/// - self (dictionary): The presentation context.
+///
+/// -> array
+#let get-frozen-items(self) = {
+  if not is-freezing(self) { return () }
+  _list-frozen-items(self)
 }
 
 /// Whether a counter counts elements: equations, figures, footnotes or headings.
@@ -1264,9 +1287,19 @@
 ///   `entries` of the slide, see `_get-document-map`, none if it keeps no
 ///   heading or the document does not have the slide yet. It ends the preamble
 ///   of the slide with `mark-dry-run-slide-start`.
+/// - names (array): The names that the slide can be recalled by.
+/// - recall-of (str, none): The name that the slide is recalled by, if it is a
+///   copy. A copy needs the dry run, from the slide it copies on.
 ///
 /// -> content
-#let mark-slide-start(items, is-animated, starts-dry-run, build-dry-run) = {
+#let mark-slide-start(
+  items,
+  is-animated,
+  starts-dry-run,
+  build-dry-run,
+  names: (),
+  recall-of: none,
+) = {
   _slide-ordinal.step()
   // The dry run is laid out at the end of the document, where other numbering
   // can be in force than at the slide, after a set rule between two slides. The
@@ -1283,6 +1316,8 @@
           equation: math.equation.numbering,
           figure: figure.numbering,
         ),
+        names: names,
+        recall-of: recall-of,
       ))#_slide-start-marker]
   }
 }
@@ -1362,6 +1397,7 @@
 
 /// The step back of one footnote, block equation or figure of a note, made where
 /// the element stands, so a numbering that a `set` rule around it changes applies.
+/// An element that only shows again has none.
 ///
 /// - it (content): The element.
 ///
@@ -1369,6 +1405,11 @@
 #let _build-take-back(it) = context {
   let key = _find-counting-key(it)
   if key == none { return }
+  // An element that is shown again from another place of the document keeps its
+  // place there, and does not count where it is shown. It is not behind the last
+  // mark that starts a piece of outside content, as one that is made here is.
+  let starts = counter(_outside-start-marker)
+  if starts.at(it.location()) != starts.get() { return }
   if (
     it.func() == footnote
       or _is-numbered(it.at("numbering", default: auto), it.func())
@@ -2193,6 +2234,326 @@
   }
 }
 
+/// The label of the marks that a slide with a label leaves on every page, where a
+/// recalled copy of the slide goes back in time to.
+#let _recall-source-label(key) = label("touying-recall-source:" + key)
+
+/// The label of the mark that a recalled copy leaves where it starts, to which
+/// the copy goes back in time when it ends.
+#let _recall-start-label(copy) = label("touying-recall-start:" + copy)
+
+/// The marker in the dry run where the slide with this ordinal starts, before
+/// its preamble. Only the slides that can be recalled have it.
+#let _build-dry-run-origin(ordinal) = label(
+  "touying-frozen-dry-run-origin-" + str(ordinal),
+)
+
+/// Marks, in the dry run, where a slide that can be recalled starts, before its
+/// preamble, for the copies of it to go back to.
+///
+/// - ordinal (int): The position of the slide in the document, from 1.
+///
+/// -> content
+#let mark-dry-run-slide-origin(ordinal) = {
+  [#metadata(none)#_build-dry-run-origin(ordinal)]
+}
+
+/// Marks where a page of a slide begins, behind what the page does to the slide
+/// counter, for a recalled copy of the slide to go back to. A slide that has no
+/// label cannot be recalled, and leaves none.
+///
+/// - keys (array): The names under which the slide can be recalled.
+/// - subslide (int): The subslide that the page shows.
+/// - is-start (bool): Whether the page starts the slide, which is then
+///   numbered behind the mark.
+///
+/// -> content
+#let build-recall-source(keys, subslide, is-start) = {
+  for key in keys {
+    [#metadata((subslide: subslide, is-start: is-start))#_recall-source-label(
+        key,
+      )]
+  }
+}
+
+/// The items that a recalled slide takes from the slide it recalls and gives
+/// back: the frozen items of the slide, and nothing else. What the dry run knows
+/// comes from it, the states that only entries are added to from the document.
+/// The page counter, which numbers the pages, and what touying keeps for itself
+/// are left out.
+///
+/// - self (dictionary): The presentation context of the slide.
+/// - freezes (bool): Whether the slide freezes its items.
+///
+/// -> dictionary
+#let get-recall-items(self, freezes) = {
+  let items = _list-frozen-items(self)
+    .dedup()
+    .filter(item => {
+      if type(item) not in (counter, state) { return true }
+      let key = item.update(0).key
+      key != page and not (type(key) == str and key.starts-with("touying"))
+    })
+  // The dry run has a value for what the slide freezes, but not for the states
+  // that only entries are added to.
+  let is-in-dry-run(item) = freezes and not _is-append-only(item)
+  (
+    dry: items.filter(is-in-dry-run),
+    read: items.filter(item => (
+      not is-in-dry-run(item) and not _is-append-only(item)
+    )),
+    doc: items.filter(_is-append-only),
+  )
+}
+
+/// The place that the items of a recalled copy take their values from, on its
+/// page that shows `subslide`: in the document the start of that page of the
+/// original slide, in the dry run the start of the slide for its first subslide,
+/// and the value that its later subslides start from for the others.
+///
+/// Needs a `context`.
+///
+/// - recall (dictionary): See `build-recall-page-start`.
+/// - subslide (int): The subslide that the page shows.
+///
+/// -> dictionary, none
+#let _find-recall-source(recall, subslide) = {
+  let marks = query(_recall-source-label(recall.source)).filter(mark => (
+    mark.value.subslide == subslide
+  ))
+  if marks.len() == 0 { return none }
+  let location = marks.first().location()
+  // The page that starts the slide has its mark in the header, in front of the
+  // step of the ordinal in the body.
+  let is-start = marks.first().value.is-start
+  let ordinal = (
+    _slide-ordinal.at(location).first() + if is-start { 1 } else { 0 }
+  )
+  let dry-marker = if is-start {
+    _build-dry-run-origin(ordinal)
+  } else {
+    _build-dry-run-marker(ordinal)
+  }
+  (
+    location: location,
+    is-start: is-start,
+    dry-marker: if query(dry-marker).len() == 1 { dry-marker },
+  )
+}
+
+/// What the slide counter has to move by, to show on the copy the number that the
+/// slide shows. It moves by a difference, so that it is where it was after the copy
+/// without any value being read for it: a value read here would be the one that
+/// the copy before has put there.
+///
+/// Needs a `context`.
+///
+/// - recall (dictionary): See `build-recall-page-start`.
+/// - source (location): Where the slide has its number.
+///
+/// -> int
+#let _get-slide-counter-shift(recall, source) = {
+  let starts = query(_recall-start-label(recall.copy))
+  if starts.len() == 0 { return 0 }
+  let shown = recall.slide-counter.at(source).first()
+  let found = recall.slide-counter.at(starts.first().location()).first()
+  shown - found
+}
+
+/// What a recalled page starts with, at the start of the header of its first
+/// page, which Typst lays out before the body: every item that the copy gives
+/// back is set to the value it had at the start of the page of the slide it
+/// copies. A page that continues a subslide starts nothing.
+///
+/// - recall (dictionary): `source`, the name that the slide is recalled by,
+///   `copy`, the name of the copy, `dry` and `read`, the items, see
+///   `get-recall-items`, `slide-counter`, the counter that numbers the slides,
+///   and `is-first`, whether it is the first page of the copy.
+/// - subslide (int): The subslide that the page shows.
+/// - reset (content, none): What the first page of a slide starts with.
+///
+/// -> content
+#let build-recall-page-start(recall, subslide, reset) = {
+  if recall.at("is-first", default: false) {
+    [#metadata(none)#_recall-start-label(recall.copy)]
+  }
+  context {
+    let count = counter(_subslide-marks).get().first()
+    let previous = if count > 0 { query(_subslide-marks).at(count - 1) }
+    if (
+      previous != none
+        and type(previous.value) == dictionary
+        and previous.value.subslide == subslide
+    ) {
+      return
+    }
+    let source = _find-recall-source(recall, subslide)
+    // The copy is laid out before the slide has a mark in the first layout pass.
+    if source == none { return }
+    if recall.at("is-first", default: false) {
+      let shift = _get-slide-counter-shift(recall, source.location)
+      recall.slide-counter.update(n => n + shift)
+    }
+    if source.dry-marker != none {
+      for item in recall.dry {
+        _set-item(item, _read-for-recall(item, source.dry-marker))
+      }
+    }
+    // What the slide does not freeze is what its previous subslide leaves it,
+    // which the dry run only knows where the slide starts.
+    let (from-dry, from-document) = if (
+      source.dry-marker != none and source.is-start
+    ) {
+      (recall.read, recall.doc)
+    } else {
+      ((), recall.read + recall.doc)
+    }
+    for item in from-dry {
+      _set-item(item, _read-for-recall(item, source.dry-marker))
+    }
+    for item in from-document {
+      _set-item(item, _read-for-recall(item, source.location))
+    }
+    reset
+  }
+}
+
+/// What the last page of a recalled copy ends with, at the end of its footer,
+/// which Typst lays out behind the body, so that the footer still shows the
+/// numbers of the slide it copies: every item that the copy has set goes back to
+/// the value it had where the copy started.
+///
+/// - recall (dictionary): See `build-recall-page-start`.
+///
+/// -> content
+#let build-recall-end(recall) = context {
+  // The footer of a page before the last one that the slide runs over comes
+  // first. Only when the body has ended, so has the slide.
+  if (
+    counter(_last-subslide-end-marker).get().first()
+      != _slide-ordinal.get().first()
+  ) {
+    return
+  }
+  let starts = query(_recall-start-label(recall.copy))
+  if starts.len() == 0 { return }
+  let source = _find-recall-source(recall, recall.first-subslide)
+  if source == none { return }
+  let shift = _get-slide-counter-shift(recall, source.location)
+  recall.slide-counter.update(n => n - shift)
+  // The dry run holds the value that the copy started with, for the items that
+  // it keeps. It does not know what a `context` changes without telling, so the
+  // value that the document has is checked against it.
+  let ordinal = _slide-ordinal.get().first()
+  let marker = _build-dry-run-marker(ordinal)
+  if query(marker).len() == 1 {
+    for item in recall.dry + recall.read {
+      _set-item(item, _read-for-recall(item, marker))
+    }
+    for item in recall.read {
+      let before = _read-for-recall(item, starts.first().location())
+      let held = _read-for-recall(item, marker)
+      if before != held {
+        warning(
+          "on the recalled slide "
+            + str(ordinal)
+            + ", "
+            + _describe-item(item)
+            + " is "
+            + repr(before)
+            + " before it, but the dry run has "
+            + repr(held)
+            + ". Announce changes in a context with touying-notify-contextual-update.",
+        )
+      }
+    }
+  }
+  for item in recall.doc {
+    _set-item(item, _read-for-recall(item, starts.first().location()))
+  }
+}
+
+/// A copy of content that is somewhere else in the document, like a labelled
+/// figure, block or theorem. It shows what the original shows, with the numbers
+/// that the original has, and leaves every counter and state as it found it.
+///
+/// An element that is shown again keeps its place in the document, so its number
+/// is the one it has there, like a reference to it. What is made again from it
+/// has places of its own and counts again, and so does what the copy changes in
+/// metadata, like the steps of a Theorion counter or a counter of your own. So
+/// every item that the copy changes or counts is set to the value it had where
+/// the original is, in front of the copy, and set to the value it had in front of
+/// the copy behind it, where the slide goes on. The copy is outside the slide,
+/// its elements are not counted for it.
+///
+/// Needs a `context`.
+///
+/// - self (dictionary): The presentation context.
+/// - source (location): Where the original is, or where it starts.
+/// - original (content): The original, or the content that the copy is made of.
+/// - copy (content): The copy.
+/// - is-rebuilt (bool): Whether the copy is a new element made from the original.
+///
+/// -> content
+#let build-copy-of-content(self, source, original, copy, is-rebuilt) = {
+  // Only the frozen items travel, and of them only what the original changes or
+  // counts, so that nothing else has a value read for it, which costs layout
+  // passes.
+  let (read: read, doc: doc, ..) = get-recall-items(self, false)
+  let changes = get-changes(original)
+  let is-touched(item) = if _is-theorion-counter(item) {
+    let labels = _get-labels((item.step)()) + _get-labels((item.update)((0,)))
+    changes.updated.any(key => key in labels)
+  } else {
+    let key = item.update(0).key
+    key in changes.updated or key in changes.counted
+  }
+  let items = (read + doc)
+    .filter(is-touched)
+    .filter(item => not is-heading-counter(item))
+  let is-counting(item) = is-element-counter(item)
+  let counters = items.filter(is-counting)
+  let others = items.filter(item => not is-counting(item))
+  // The element of a copy is the original itself, which shows its own number and
+  // counts nothing, unless the label that the call gives it makes a new one. A
+  // new one counts itself on top of what it is found with.
+  let own-key = if (
+    is-rebuilt
+      and type(original) == content
+      and _is-countable(original)
+      and _is-counted(original)
+  ) {
+    _find-counting-key(original)
+  }
+  let start = here()
+  let shifts = counters.map(item => (
+    _read-at(item, source).first()
+      - _read-at(item, start).first()
+      - if own-key != none and item == counter(own-key) { 1 } else { 0 }
+  ))
+  let before = others.map(item => _read-for-recall(item, start))
+  for (item, shift) in counters.zip(shifts) {
+    if shift != 0 { item.update(n => calc.max(0, n + shift)) }
+  }
+  for item in others { _set-item(item, _read-for-recall(item, source)) }
+  build-outside-slide(copy)
+  for (item, shift) in counters.zip(shifts) {
+    if shift != 0 { item.update(n => calc.max(0, n - shift)) }
+  }
+  for (item, value) in others.zip(before) { _set-item(item, value) }
+}
+
+/// The dry run of a recalled slide. It holds nothing, as the slide leaves every
+/// item as it found it, so the slides after it start from the same values.
+///
+/// - ordinal (int): The position of the slide in the document, from 1.
+///
+/// -> content
+#let build-recalled-dry-run(ordinal) = {
+  mark-dry-run-slide-start(ordinal)
+  mark-dry-run-slide-end(ordinal)
+}
+
 /// The slides the dry run covers, the index of the first, and the items they
 /// change, or none when no slide is animated.
 ///
@@ -2204,11 +2565,22 @@
   let animated = range(slides.len()).filter(position => {
     slides.at(position).value.is-animated
   })
-  if animated.len() == 0 { return none }
+  // A copy of a slide gives back what it changes from the dry run, which has to
+  // start with the slide it copies.
+  let recalled = slides
+    .map(slide => slide.value.recall-of)
+    .filter(name => name != none)
+  let copied = if recalled.len() == 0 { () } else {
+    range(slides.len()).filter(position => {
+      slides.at(position).value.names.any(name => name in recalled)
+    })
+  }
+  let starts = animated + copied
+  if starts.len() == 0 { return none }
   // A handout starts at the very first slide, so that its values come from the
   // dry run alone.
   let first = if slides.first().value.starts-dry-run { 0 } else {
-    animated.first()
+    calc.min(..starts)
   }
   let dry-run-slides = slides.slice(first)
   (

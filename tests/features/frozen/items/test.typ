@@ -6,7 +6,7 @@
 // every record is made at the start of a slide, where every subslide has to
 // hold the value the slide began with. The slides differ in what else they
 // test: static slides first, a slide with several subslides, slides that freeze
-// less or nothing, slide preambles, recalled pages, list items that change a
+// less or nothing, slide preambles, list items that change a
 // counter around a pause, and numbering set by a set rule between slides, by
 // `setting` and by a show-set rule. The document ends with numbered headings and
 // unnumbered equations, which is not what most slides have, so a dry run that
@@ -174,8 +174,7 @@
   // with, however many are in front of it, with a footnote on each of the later
   // ones, covered on the subslides before.
   (1, 1, 0, 1, 1, 5, 0, 0),
-  // A static slide between animated ones, and its page recalled.
-  (1, 1, 0, 1, 1, 2, 0, 0),
+  // A static slide between animated ones.
   (1, 1, 0, 1, 1, 2, 0, 0),
   // From here on a set rule numbers the equations. This slide freezes none of
   // the custom counters, so they change on both subslides.
@@ -186,15 +185,13 @@
   (2, 2, 6, 2, 2, 4, 2, 0),
   // A slide whose preamble has a numbered equation and a figure of a table.
   (1, 1, 4, 1, 2, 2, 1, 1),
-  // The last subslide of that slide, recalled, without its preamble.
-  (1, 1, 3, 1, 1, 2, 1, 0),
   // Equations are not numbered from here on, and a show-set rule takes the
   // numbering off the headings of this slide.
   (1, 1, 0, 1, 1, 3, 0, 0),
   // The last slide numbers its equations with `setting`.
   (1, 1, 3, 1, 1, 2, 1, 0),
 ).map(row => deck-columns.zip(row).to-dict())
-// The subslides of the slides with records: 0, 1, 2, 9 and 10.
+// The subslides of the slides with records: 0, 1, 2, 7 and 8.
 #let recorded = (1, 2, 4, 2, 2)
 
 #let get-custom-before(name, slide) = {
@@ -265,13 +262,9 @@
 ]
 
 #slide[
-  == Static recalled
+  == Static again
   #deck-body(3, record: false, pauses: 0)
-] <static-recalled>
-
-// A recalled page changes the items again, so it is in the dry run, and the
-// slides behind it start from there. It marks the start of its slide once.
-#touying-recall(<static-recalled>, subslides: 1)
+]
 
 #set math.equation(numbering: "(1)")
 
@@ -280,23 +273,20 @@
 // the same way, or the next animated slide starts too low.
 #slide(config: config-common(frozen-counters: ()))[
   == Freezing less
-  #deck-body(5, record: false)
+  #deck-body(4, record: false)
 ]
 
 #set heading(numbering: "1.1")
 
 #slide(config: config-common(enable-frozen-states-and-counters: false))[
   == Freezing nothing
-  #deck-body(6, record: false)
+  #deck-body(5, record: false)
 ]
 
 #slide(config: preamble-config)[
   == Preamble
-  #deck-body(7, record: false)
-] <animated-recalled>
-
-// The recalled last subslide has no preamble, so the dry run must not repeat it.
-#touying-recall(<animated-recalled>, subslides: 2)
+  #deck-body(6, record: false)
+]
 
 #set math.equation(numbering: none)
 
@@ -310,7 +300,7 @@
 
 #slide(setting: unnumbered-headings)[
   == Show-set
-  #deck-body(9, cite: true)
+  #deck-body(7, cite: true)
 ]
 
 // The last slide has no slide behind it that reads its values, so only its own
@@ -320,7 +310,7 @@
 // counter or a state, like a total in a footer.
 #slide(setting: numbered-equations)[
   == Last
-  #deck-body(10)
+  #deck-body(8)
   #context {
     let names = custom-items.keys()
     let expected = (

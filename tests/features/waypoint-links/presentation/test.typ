@@ -40,9 +40,9 @@
   for name in (
     "s:one",
     "s:one.more",
-    "s:one-1",
-    "s:one-1.more",
-    "s:one-1.last",
+    "s:one:touying-copy-1",
+    "s:one:touying-copy-1.more",
+    "s:one:touying-copy-1.last",
     "s:call",
     "s:call.more",
     "s:call-again",

@@ -3,7 +3,7 @@
 #import "extern.typ": warning
 #import "core/tree.typ"
 #import "core/frozen.typ": (
-  assert-note-keeps-frozen-items, build-outside-slide, touying-real,
+  assert-note-keeps-frozen-items, build-outside-slide, touying-select-real,
 )
 #import "core/waypoints.typ": _resolve-waypoints
 #import "core/subslides.typ": (
@@ -390,7 +390,7 @@
   // of other documents messing up the selection (see #406), so we ask for the
   // headings of our own document only. `within-current-document` explains why
   // that needs a case distinction on the export target.
-  let heading-selector = touying-real(bundle.within-current-document(
+  let heading-selector = touying-select-real(bundle.within-current-document(
     heading,
     here(),
   ))
@@ -626,14 +626,14 @@
     current-top-heading = current
   }
   let next-top-heading = query(
-    touying-real(heading.where(depth: 1)).after(
+    touying-select-real(heading.where(depth: 1)).after(
       inclusive: false,
       current-top-heading.location(),
     ),
   ).at(0, default: none)
   let next-heading = query(
     //the next non-child section heading
-    touying-real(heading.where(depth: current.level)).after(
+    touying-select-real(heading.where(depth: current.level)).after(
       inclusive: false,
       current.location(),
     ),

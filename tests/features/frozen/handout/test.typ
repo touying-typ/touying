@@ -8,8 +8,9 @@
 // the state at its end, the records are compared with what the same pages of the
 // presentation hold, which were worked out by compiling the deck as a
 // presentation (`handout: false`) and are written down below. The recalled page
-// is the exception: it holds the numbers of the page that the handout shows, and
-// only the pages after it hold what the presentation does.
+// goes back in time to the page it shows, so it holds the same numbers as that
+// page, and the pages after it hold what the presentation holds without the
+// recall.
 //
 // The slides at the end have a footer that makes an equation, a note whose panel
 // is on the second screen, a heading in the preamble of the slide, a first
@@ -54,17 +55,17 @@
   (2, 1, 1, (0,), 1, 1),
   (4, 1, 1, (0,), 2, 1),
   (5, 2, 1, (0,), 3, 1),
-  (8, 3, 2, (0,), 11, 101),
-  (11, 3, 3, (0,), 10, 201),
-  (13, 3, 4, (0, 0, 1), 10, 201),
-  (15, 3, 4, (0, 0, 1), 20, 201),
-  (16, 4, 4, (0, 0, 1), 20, 201),
-  (17, 4, 4, (0, 0, 1), 20, 201),
-  (18, 4, 4, (0, 0, 1), 20, 201),
-  (21, 4, 4, (0, 0, 2), 30, 201),
-  (23, 4, 4, (0, 0, 2), 30, 201),
-  (26, 4, 4, (0, 1), 30, 201),
-  (30, 4, 4, (0, 1), 30, 201),
+  (5, 2, 1, (0,), 3, 1),
+  (8, 2, 2, (0,), 10, 101),
+  (10, 2, 3, (0, 0, 1), 10, 101),
+  (12, 2, 3, (0, 0, 1), 20, 101),
+  (13, 3, 3, (0, 0, 1), 20, 101),
+  (14, 3, 3, (0, 0, 1), 20, 101),
+  (15, 3, 3, (0, 0, 1), 20, 101),
+  (18, 3, 3, (0, 0, 2), 30, 101),
+  (20, 3, 3, (0, 0, 2), 30, 101),
+  (23, 3, 3, (0, 1), 30, 101),
+  (27, 3, 3, (0, 1), 30, 101),
 )
 
 #let check() = context {
@@ -74,12 +75,12 @@
   // presentation: behind the equations of their pages.
   assert.eq(
     query(<handout-panel>).map(panel => panel.value),
-    (25, 32),
+    (22, 29),
     message: "the panel of the note",
   )
   assert.eq(
     query(<handout-footer>).map(footer => footer.value),
-    (25, 28, 32),
+    (22, 25, 29),
     message: "the footers",
   )
   for (position, value) in found.enumerate() {

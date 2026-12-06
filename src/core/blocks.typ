@@ -30,8 +30,12 @@
 ///
 /// A label after the call goes on what the function returns. A sequence, or a
 /// result with a label of its own, gets an invisible marker in front that
-/// carries the label, so the layout is unchanged. The label is on every subslide
-/// unless the result's element function is in `label-only-on-last-subslide`.
+/// carries the label, so the layout is unchanged. If a `#pause` or the like is
+/// inside the arguments, the label is only on the last subslide, and before it the
+/// label is renamed to `<label:touying-subslide-N>` for the subslide N, so that
+/// `touying-recall` can ask for a subslide. Otherwise the label is on every
+/// subslide unless the result's element function is in
+/// `label-only-on-last-subslide`.
 ///
 /// - fn (function): The function that will be called like `(self: none, ..args) => { .. }`.
 ///
