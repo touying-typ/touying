@@ -1,15 +1,13 @@
 ---
-sidebar_position: 2
+sidebar_position: 13
 ---
 
 # MiTeX
 
-スライドを作成する過程では、すでにLaTeXの数式があり、それをTypstの数式に書き直さず、そのままスライドに貼り付けたいことがよくあります。このような場合は、[MiTeX](https://github.com/mitex-rs/mitex) を使用できます。
-
-例：
+[MiTeX](https://github.com/mitex-rs/mitex) はLaTeXの数式をTypstの数式に変換します。すでにあるLaTeXの数式を書き直さずにスライドへ貼り付けたいときに便利です。次のようになります。
 
 ```example
-#import "@preview/mitex:0.2.6": *
+#import "@preview/mitex:0.2.7": *
 
 Write inline equations like #mi("x") or #mi[y].
 
@@ -23,13 +21,15 @@ Also block equations (this case is from #text(blue.lighten(20%), link("https://k
 `)
 ```
 
-Touyingは `touying-mitex` 関数も提供しています。例えば、次のように使用できます。
+## 数式を段階的に表示する
+
+Touyingにはそのための `touying-mitex` があります。`mitex` 関数とLaTeXコードを渡し、数式を止めたい位置に `\pause` と書きます。
 
 ```example
 #import "@preview/touying:0.8.0": *
-#import "@preview/mitex:0.2.6": *
 #import themes.simple: *
 #show: simple-theme
+#import "@preview/mitex:0.2.7": *
 
 #touying-mitex(mitex, `
   f(x) &= \pause x^2 + 2x + 1  \\

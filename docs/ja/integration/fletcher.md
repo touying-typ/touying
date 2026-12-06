@@ -1,80 +1,61 @@
 ---
-sidebar_position: 4
+sidebar_position: 7
 ---
 
 # Fletcher
 
-Touyingは `touying-diagram`/`touying-reduce` 関数（同義）を提供しており、Fletcherに `pause`、`meanwhile` などのアニメーションを追加できます。
+[Fletcher](https://github.com/Jollywatt/typst-fletcher) はノードとエッジから図を作成します。`touying-reduce` で `diagram` を一度バインドすれば、ノードとエッジの間に `pause`、`meanwhile`、`only`、`uncover` を置いたり、そのほかの方法で自由にアニメーション化したりできます。
 
-例：
+```typst
+#let fletcher-diagram = touying-reduce.with(fletcher) // touying-diagram.with(fletcher) // でも同じ。両者は同義
+```
+
+## `pause` で段階的に表示する
+
+Fletcherはノードとエッジを引数として受け取るので、`pause` はそれらの間にそのまま書けます。`spacing` などのほかの名前付き引数も通常どおり渡せます。
 
 ```example
 #import "@preview/touying:0.8.0": *
 #import themes.metropolis: *
-#import "@preview/cetz:0.5.2"
-#import "@preview/fletcher:0.5.8" as fletcher: node, edge
+#import "@preview/fletcher:0.6.0" as fletcher: node, edge
 
-// Touying向けCeTZとFletcherのバインディング
-#let cetz-canvas = touying-reduce.with(cetz) // 名前を公開するパッケージ向けの新しい構文
 #let fletcher-diagram = touying-reduce.with(fletcher)
 
 #show: metropolis-theme.with(aspect-ratio: "16-9")
 
-// CeTZのアニメーション
-#slide[
-  Cetz in Touying:
+== Fletcher in Touying:
 
-  #cetz-canvas({
-    import cetz.draw: *
-    
-    rect((0,0), (5,5))
-
-    (pause,)
-
-    rect((0,0), (1,1))
-    rect((1,1), (2,2))
-    rect((2,2), (3,3))
-
-    (pause,)
-
-    line((0,0), (2.5, 2.5), name: "line")
-  })
-]
-
-// Fletcherのアニメーション
-#slide[
-  Fletcher in Touying:
-
-  #fletcher-diagram(
-    node-stroke: .1em,
-    node-fill: gradient.radial(blue.lighten(80%), blue, center: (30%, 20%), radius: 80%),
-    spacing: 4em,
-    edge((-1,0), "r", "-|>", `open(path)`, label-pos: 0, label-side: center),
-    node((0,0), `reading`, radius: 2em),
-    edge((0,0), (0,0), `read()`, "--|>", bend: 130deg),
-    pause,
-    edge(`read()`, "-|>"),
-    node((1,0), `eof`, radius: 2em),
-    pause,
-    edge(`close()`, "-|>"),
-    node((2,0), `closed`, radius: 2em, extrude: (-2.5, 0)),
-    edge((0,0), (2,0), `close()`, "-|>", bend: -40deg),
-  )
-]
+#fletcher-diagram(
+  node-stroke: .1em,
+  node-fill: gradient.radial(blue.lighten(80%), blue, center: (30%, 20%), radius: 80%),
+  spacing: 4em,
+  edge((-1,0), "r", "-|>", `open(path)`, label-pos: 0, label-side: center),
+  node((0,0), `reading`, radius: 2em),
+  edge((0, 0), `read()`, "--|>", loop: top, size: 3em),
+  pause,
+  edge(`read()`, "-|>"),
+  node((1,0), `eof`, radius: 2em),
+  pause,
+  edge(`close()`, "-|>"),
+  node((2,0), `closed`, radius: 2em, extrude: (-2.5, 0)),
+  edge((0,0), (2,0), `close()`, "-|>", bend: -40deg),
+)
 ```
 
-コールバック形式の例：
+## スライドの `self` を使う
+
+コールバック形式のスライドでは、utilsの `uncover`、`only`、`alternatives` を使い、カバーにはCeTZの `hide` を使うこともできます。Fletcher 0.6はCeTZの上に作られており、それを `fletcher.cetz` として公開しています。サブスライドは自分で数え、正しい `repeat` を渡す必要があります。
 
 ```example
 #import "@preview/touying:0.8.0": *
-#import "@preview/fletcher:0.5.8" as fletcher: diagram, edge, node
 #show: themes.simple.simple-theme.with(aspect-ratio: "16-9")
+#import "@preview/fletcher:0.6.0" as fletcher: diagram, edge, node
 
 #let diagram = touying-diagram.with(fletcher)
 
 #slide(repeat: 6, self => {
   let (uncover, only, alternatives) = utils.methods(self)
-  let uncover = uncover.with(cover-fn: fletcher.hide)
+  let uncover = uncover.with(cover-fn: fletcher.cetz.draw.hide.with(bounds: true))
   diagram(
     node((0, 0), name: <A>)[$A$],
     pause,
@@ -89,5 +70,3 @@ Touyingは `touying-diagram`/`touying-reduce` 関数（同義）を提供して�
   )
 })
 ```
-
-バージョン0.7.0以降では、コールバック形式を使わなくても同じことが可能です。

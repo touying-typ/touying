@@ -1,12 +1,10 @@
 ---
-sidebar_position: 1
+sidebar_position: 15
 ---
 
 # Pinit
 
-[Pinit](https://github.com/OrangeX4/typst-pinit/) パッケージは、ページを基準とした絶対配置と「ピン」を基準とした相対配置を可能にする機能を提供します。これにより、スライド上で矢印による指示や注釈による説明の効果を実現するのに便利です。
-
-## シンプルな例
+[Pinit](https://github.com/OrangeX4/typst-pinit/) は、ページ上の絶対位置や、文章中の「ピン」を基準にした相対位置に要素を配置します。スライド上に矢印や説明を付けるのに便利です。特別なことは何も必要ありません。以下の長めの例で示すように、`#pause`、`#uncover`、`#only` はピンやコマンドとそのまま組み合わせて使えます。
 
 ```example
 #import "@preview/pinit:0.2.2": *
@@ -20,21 +18,17 @@ A simple #pin(1)highlighted text#pin(2).
 #pinit-point-from(2)[It is simple.]
 ```
 
-別の[例](https://github.com/OrangeX4/typst-pinit/blob/main/examples/equation-desc.typ)：
+詳しくは、pinitの[数式の例](https://github.com/OrangeX4/typst-pinit/blob/main/examples/equation-desc.typ)を参照してください。
 
-![image](https://github.com/touying-typ/touying/assets/34951714/9b4a6b50-fcfd-497d-9649-ae1f7762ee3f)
+## アニメーションと組み合わせる
 
-
-## 複雑な例
-
-Touyingと併用する例：
+`#pause` のたびに次のピン、ハイライト、矢印が現れる、長めのスライドです。
 
 ```example
 #import "@preview/touying:0.8.0": *
-#import themes.default: *
+#import themes.simple: *
 #import "@preview/pinit:0.2.2": *
 
-#set text(size: 20pt, font: "Calibri", ligatures: false)
 #show heading: set text(weight: "regular")
 #show heading: set block(above: 1.4em, below: 1em)
 #show heading.where(level: 1): set text(size: 1.5em)
@@ -51,60 +45,60 @@ Touyingと併用する例：
   body
 }
 
-#show: default-theme.with(aspect-ratio: "4-3")
+#show: simple-theme.with(aspect-ratio: "4-3")
 
 // 本体
-#slide[
-  #set heading(offset: 0)
+#set heading(offset: 0)
 
-  = Asymptotic Notation: $O$
+== Asymptotic Notation: $O$
 
-  Use #pin("h1")asymptotic notations#pin("h2") to describe asymptotic efficiency of algorithms.
-  (Ignore constant coefficients and lower-order terms.)
+Use #pin("h1")asymptotic notations#pin("h2") to describe asymptotic efficiency of algorithms.
+(Ignore constant coefficients and lower-order terms.)
 
-  #pause
+#pause
 
-  #greybox[
-    Given a function $g(n)$, we denote by $O(g(n))$ the following *set of functions*:
-    #redbold(${f(n): "exists" c > 0 "and" n_0 > 0, "such that" f(n) <= c dot g(n) "for all" n >= n_0}$)
-  ]
+#v(1em) //内容を自由に動かしても、正しい位置からずれない
 
-  #pinit-highlight("h1", "h2")
+#greybox[
+  Given a function $g(n)$, we denote by $O(g(n))$ the following *set of functions*:
+  #redbold(${f(n): "exists" c > 0 "and" n_0 > 0, "such that" f(n) <= c dot g(n) "for all" n >= n_0}$)
+]
 
-  #pause
+#pinit-highlight("h1", "h2")
 
-  $f(n) = O(g(n))$: #pin(1)$f(n)$ is *asymptotically smaller* than $g(n)$.#pin(2)
+#pause
+#v(1em)
+$f(n) = O(g(n))$: #pin(1)$f(n)$ is *asymptotically smaller* than $g(n)$.#pin(2)
 
-  #pause
+#pause
 
-  $f(n) redbold(in) O(g(n))$: $f(n)$ is *asymptotically* #redbold[at most] $g(n)$.
+$f(n) redbold(in) O(g(n))$: $f(n)$ is *asymptotically* #redbold[at most] $g(n)$.
 
-  #only("4-", pinit-line(stroke: 3pt + crimson, start-dy: -0.25em, end-dy: -0.25em, 1, 2))
+#only("4-", pinit-line(stroke: 3pt + crimson, start-dy: -0.25em, end-dy: -0.25em, 1, 2))
 
-  #pause
+---
 
-  #block[Insertion Sort as an #pin("r1")example#pin("r2"):]
+#block[Insertion Sort as an #pin("r1")example#pin("r2"):]
 
-  - Best Case: $T(n) approx c n + c' n - c''$ #pin(3)
-  - Worst case: $T(n) approx c n + (c' \/ 2) n^2 - c''$ #pin(4)
+- Best Case: $T(n) approx c n + c' n - c''$ #pin(3)
+- Worst case: $T(n) approx c n + (c' \/ 2) n^2 - c''$ #pin(4)
 
-  #pinit-rect("r1", "r2")
+#pinit-rect("r1", "r2")
 
-  #pause
+#pause
 
-  #pinit-place(3, dx: 15pt, dy: -15pt)[#redbold[$T(n) = O(n)$]]
-  #pinit-place(4, dx: 15pt, dy: -15pt)[#redbold[$T(n) = O(n)$]]
+#pinit-place(3, dx: 15pt, dy: -15pt)[#redbold[$T(n) = O(n)$]]
+#pinit-place(4, dx: 15pt, dy: -15pt)[#redbold[$T(n) = O(n)$]]
 
-  #pause
+#pause
+#v(2em)
+#blueit[Q: Is $n^(3) = O(n^2)$#pin("que")? How to prove your answer#pin("ans")?]
 
-  #blueit[Q: Is $n^(3) = O(n^2)$#pin("que")? How to prove your answer#pin("ans")?]
+#pause
 
-  #pause
-
-  #pinit-point-to("que", fill: crimson, redbold[No.])
-  #pinit-point-from("ans", body-dx: -150pt)[
-    Show that the equation $(3/2)^n >= c$ \
-    has infinitely many solutions for $n$.
-  ]
+#pinit-point-to("que", fill: crimson, redbold[No.])
+#pinit-point-from("ans", body-dx: -150pt, offset-dx:5pt, offset-dy:60pt)[
+  Show that the equation $(3/2)^n >= c$ \
+  has infinitely many solutions for $n$.
 ]
 ```

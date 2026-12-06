@@ -38,8 +38,8 @@ Touyingには、美しいスライドを簡単に作成できる組み込みテ�
 ```example
 #import "@preview/touying:0.8.0": *
 #import themes.university: *
-#import "@preview/cetz:0.5.2"
-#import "@preview/fletcher:0.5.8" as fletcher: node, edge
+#import "@preview/cetz:0.5.3"
+#import "@preview/fletcher:0.6.0" as fletcher: node, edge
 #import "@preview/numbly:0.1.0": numbly
 #import "@preview/theorion:0.6.0": *
 #import cosmos.clouds: *
@@ -174,7 +174,7 @@ Fletcher Animation in Touying:
   spacing: 4em,
   edge((-1, 0), "r", "-|>", `open(path)`, label-pos: 0, label-side: center),
   node((0, 0), `reading`, radius: 2em),
-  edge((0, 0), (0, 0), `read()`, "--|>", bend: 130deg),
+  edge((0, 0), `read()`, "--|>", loop: top, size: 3em),
   pause,
   edge(`read()`, "-|>"),
   node((1, 0), `eof`, radius: 2em),
@@ -268,3 +268,9 @@ Please pay attention to the current slide number.
 ```
 
 Touyingには、美しいスライドを簡単に作成できる組み込みテーマが多数用意されています。例えば、`#show: university-theme.with()` はuniversityテーマを使用します。テーマについてのより詳しいチュートリアルは、以降のセクションを参照してください。
+
+:::tip[ヒント]
+
+上の例の `#speaker-note[..]` は発表者ノートです。`top`、`bottom`、`left` も指定できる `config-common(show-notes-on-second-screen: right)` のほかに、Touyingはpdfpcファイルなども出力できます。[発表者ノート](./tutorials/speaker-notes.md)のチュートリアルを参照してください。
+
+:::

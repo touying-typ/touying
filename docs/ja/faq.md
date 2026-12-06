@@ -447,7 +447,7 @@ This slide is in the appendix and does not increment the main counter.
 ]
 ```
 
-`"h"` でpauseが作る流れにおける現在のサブスライドを指定することも、すべての文字列を選択範囲を反転させる `"!"` と組み合わせることもできます。
+`"h"` でpauseが作る流れにおける現在のサブスライドを指定できます。また、文字列全体の先頭に `"!"` を付けると選択範囲が反転します。
 詳しくは[動的スライドの章](./tutorials/dynamic/simple.md)を参照してください。
 
 ### `#pause` がほかのアニメーション命令や `context` 式の中で動作しない理由は？
@@ -478,7 +478,7 @@ This slide is in the appendix and does not increment the main counter.
 >>> #import "@preview/touying:0.8.0": *
 >>> #import themes.simple: *
 >>> #show: simple-theme
-#import "@preview/cetz:0.5.2"
+#import "@preview/cetz:0.5.3"
 
 #let cetz-canvas = touying-reduce.with(cetz)
 
@@ -500,7 +500,7 @@ This slide is in the appendix and does not increment the main counter.
 >>> #import "@preview/touying:0.8.0": *
 >>> #import themes.simple: *
 >>> #show: simple-theme
-#import "@preview/fletcher:0.5.8" as fletcher: diagram, node, edge
+#import "@preview/fletcher:0.6.0" as fletcher: diagram, node, edge
 
 #let fletcher-diagram = touying-reduce.with(fletcher)
 

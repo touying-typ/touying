@@ -1,5 +1,5 @@
 ---
-sidebar_position: 7
+sidebar_position: 21
 ---
 
 # 記事モード
@@ -14,8 +14,8 @@ typst compile --input export-mode=article talk.typ talk.pdf   # article
 `--input export-mode=article` はファイル内の指定より優先されるため、ソースを書き換えずに両方の出力を生成できます。ファイル内でモードを固定したい場合は、設定に指定します。
 
 ```example
->>> #import "@preview/touying:0.8.0": *
->>> #import themes.simple: *
+#import "@preview/touying:0.8.0": *
+#import themes.simple: *
 #show: simple-theme.with(
   config-common(export-mode: "article"),
 )
@@ -35,8 +35,8 @@ The page belongs to the article theme now, not to the slide theme.
 - **レイアウトは線形化されます。** 配置のためだけのコンテナーは文章の流れに展開され、スライドのレイアウトは維持しません。詳しくは[レイアウトの線形化](#レイアウトの線形化)を参照してください。
 
 ```example
->>> #import "@preview/touying:0.8.0": *
->>> #import themes.simple: *
+#import "@preview/touying:0.8.0": *
+#import themes.simple: *
 #show: simple-theme.with(
   config-common(export-mode: "article"),
 )
@@ -51,9 +51,9 @@ Ordinary content. #pause This appears on a second subslide in the deck, and inli
 Touyingには既定で使われるシンプルな記事テーマが含まれています。本文を受け取るテーマなら、Universeの文書テーマなども使えます。
 
 ```example
->>> #import "@preview/touying:0.8.0": *
->>> #import themes.simple: *
-#import "@preview/arkheion:0.1.0": arkheion
+#import "@preview/touying:0.8.0": *
+#import themes.simple: *
+#import "@preview/arkheion:0.1.3": arkheion
 
 #show: simple-theme.with(
   config-common(export-mode: "article", article-theme: arkheion),
@@ -67,8 +67,8 @@ Rendered by arkheion rather than by touying's own article theme.
 テーマは記事全体に適用する関数です。指定時に `.with(..)` で設定してください。
 
 ```example
->>> #import "@preview/touying:0.8.0": *
->>> #import themes.simple: *
+#import "@preview/touying:0.8.0": *
+#import themes.simple: *
 #import themes.article: article-theme
 
 #show: simple-theme.with(
@@ -90,9 +90,9 @@ Numbered by the article theme.
 記事テーマは独自のタイトルや著者情報を必要とすることが多くあります。`config-article(available-fields: ..)` はTouyingの設定項目を記事テーマのパラメーターへ対応付けるため、`config-info` などに一度記述すれば再利用できます。
 
 ```example
->>> #import "@preview/touying:0.8.0": *
->>> #import themes.simple: *
-#import "@preview/arkheion:0.1.0": arkheion
+#import "@preview/touying:0.8.0": *
+#import themes.simple: *
+#import "@preview/arkheion:0.1.3": arkheion
 
 #show: simple-theme.with(
   config-info(title: [Projection], author: [A. Author]),
@@ -120,8 +120,8 @@ The title above came from `config-info`.
 興味深いのは `#article-text` です。スライドでは効果的な箇条書きも文書ではたいてい読みにくいため、文章版をその隣に書き、各出力で必要なものを使うようにします。
 
 ```example
->>> #import "@preview/touying:0.8.0": *
->>> #import themes.simple: *
+#import "@preview/touying:0.8.0": *
+#import themes.simple: *
 #show: simple-theme.with(
   config-common(export-mode: "article"),
 )
@@ -140,17 +140,17 @@ The title above came from `config-info`.
 
 これは対象スライド全体を置き換えるため、見出しから生成したスライドでも明示的な `#slide[..]` でも同様に動作します。記述位置は対象内容の前、後、途中のどこでも構いません。各スライドで使用できる `#article-text[..]` は1つだけです。
 
-ここでのスライドは、`slide-level` 以下の見出し（既定では `=` と `==`）から始まる範囲です。その下の `===` もスライドの内容とみなされ、まとめて置き換えられます。単独の `---` はスライドの区切りとして記事では無視されます。一方、`#pagebreak()` は記事でも改ページされるためスライドの境界を分けます。したがってセクションの区切りに `#pagebreak()` を使い、`---` を使わなければ、各部分に `article-text` を配置できます。`#article-text[..]` や `#article-only[..]` の内部では、`---` が保持されます。その本文内の要素はどれもスライドを分割できないためです。
+ここでのスライドは、レベル番号が `slide-level` 以下の見出し（既定では `=` と `==`）から始まる範囲です。その下の `===` もスライドの内容とみなされ、まとめて置き換えられます。単独の `---` はスライドの区切りとして記事では無視されます。一方、`#pagebreak()` は記事でも改ページされるためスライドの境界を分けます。したがって、スライド内の区切りに `---` ではなく `#pagebreak()` を使えば、各部分に1つずつ `article-text` を配置できます。`#article-text[..]` や `#article-only[..]` の内部では、`---` が保持されます。その本文内の要素はどれもスライドを分割できないためです。
 
-## アニメーション化した内容の再利用
+## アニメーション化した内容の再表示
 
 アニメーション化した図は複数のサブスライドを持つ1枚のスライドですが、記事では最後の状態だけが描画されます。途中の段階が説明に重要なら、`#touying-recall` で選択した段階を文章中に再表示できます。
 
 ```example
->>> #import "@preview/touying:0.8.0": *
->>> #import themes.simple: *
->>> #show: simple-theme.with(config-common(export-mode: "article"))
-#import "@preview/cetz:0.4.2"
+#import "@preview/touying:0.8.0": *
+#import themes.simple: *
+#show: simple-theme.with(config-common(export-mode: "article"))
+#import "@preview/cetz:0.5.3"
 #let canvas = touying-reducer.with(
   reduce: cetz.canvas,
   cover: cetz.draw.hide.with(bounds: true),
@@ -183,9 +183,9 @@ The title above came from `config-info`.
 `table` や `grid` は構造自体が意味を持つ場合があります。Touyingは既定で**宣言されたヘッダーまたはフッター**を構造的な意味の証拠とみなし、ある場合は構造を維持し、ない場合は配置用の要素として線形化します。`components.cols` と `side-by-side` は内部でグリッドを構築しますがヘッダーを宣言しないため、線形化されます。
 
 ```example
->>> #import "@preview/touying:0.8.0": *
->>> #import themes.simple: *
->>> #show: simple-theme.with(config-common(export-mode: "article"))
+#import "@preview/touying:0.8.0": *
+#import themes.simple: *
+#show: simple-theme.with(config-common(export-mode: "article"))
 == Two Ways To Use A Table
 
 #components.side-by-side[Left half.][Right half.]
@@ -266,7 +266,7 @@ config-article(wrap: (
 [CeTZ](https://typst.app/universe/package/cetz) や [Fletcher](https://typst.app/universe/package/fletcher) で描画した図は、記事が回り込み要素を収集する時点ではコンテキスト内容になっています。そのため `touying-reducer` は描画関数（例：`cetz.canvas`）で出力をマークし、`graphic-marker-of` は対応する述語を生成します。
 
 ```typst
-#import "@preview/cetz:0.4.2"
+#import "@preview/cetz:0.5.3"
 
 config-article(wrap: (
   overrides: (
@@ -284,9 +284,9 @@ config-article(wrap: (
 **タイトルスライドも本文に現れます。** `#title-slide(..)` も通常のスライドと同様に記事へ出力されるため、タイトルの内容が2回表示されます。出力から除外するには呼び出しをラップしてください。
 
 ```example
->>> #import "@preview/touying:0.8.0": *
->>> #import themes.simple: *
->>> #show: simple-theme.with(config-common(export-mode: "article"))
+#import "@preview/touying:0.8.0": *
+#import themes.simple: *
+#show: simple-theme.with(config-common(export-mode: "article"))
 #slides-only(title-slide[])
 
 == A Section

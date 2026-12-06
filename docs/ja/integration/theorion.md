@@ -1,18 +1,22 @@
 ---
-sidebar_position: 6
+sidebar_position: 18
 ---
 
 # Theorion
 
-Touyingは [Theorion](https://github.com/OrangeX4/typst-theorion) パッケージと正しく連携できるため、[theorion](https://github.com/OrangeX4/typst-theorion) パッケージを直接使用できます。さらに、`#set heading(numbering: "1.1")` を使ってセクションとサブセクションの番号付けを設定できます。
+[Theorion](https://github.com/OrangeX4/typst-theorion) は、番号付きの定理、定義、証明などの環境を作成します。定理のカウンターをTouyingに伝えると、番号がすべてのサブスライドで同じになります。
 
-**注意：theorionと併用して `#pause` などのアニメーションコマンドを正しく動作させるには、`config-common(frozen-counters: (theorem-counter,))` を使って、固定する必要があるカウンターをバインドする必要があります。**
+```typst
+config-common(frozen-counters: (theorem-counter,))
+```
+
+`#set heading(numbering: "1.1")` でセクションとサブセクションに番号を付けられ、定理はその番号を引き継ぎます。
 
 ```example
 #import "@preview/touying:0.8.0": *
 #import themes.university: *
 #import "@preview/numbly:0.1.0": numbly
-#import "@preview/theorion:0.6.0": *
+#import "@preview/theorion:0.6.0": * //`theorem-counter` もスコープにインポートされる
 #import cosmos.clouds: *
 #show: show-theorion
 
@@ -69,20 +73,42 @@ Touyingは [Theorion](https://github.com/OrangeX4/typst-theorion) パッケー�
   $
 ]
 ```
-## `frozen-counters` が必要な理由
 
-Touyingはスライドの内容を再評価することで各サブスライドを描画します。`frozen-counters` がなければ、Theorion内部の `theorem-counter` がサブスライドごとに増加し、定理番号が予期せず飛んでしまいます。
+## 定理の内部でのアニメーション
 
-`config-common(frozen-counters: (theorem-counter,))` は、各スライドの開始時にカウンターの値を記録し、各サブスライドを描画する前にその値を復元するようTouyingに指示します。これにより、アニメーションの各ステップで定理番号が一貫します。
+Theorionは定理の本文を `context` の中で組み立てるため、Touyingは `#pause` を認識できません。そのため `#theorem[A. #pause B.]` は「Unsupported mark ...」で失敗します。アニメーション化する環境を一度ラップすれば、その本文はほかのスライド内容と同じように使えます。
 
-## 複数種類のカウンター
+```example
+#import "@preview/touying:0.8.0": *
+#import themes.simple: *
+#import "@preview/theorion:0.6.0": *
+#import cosmos.clouds: *
+#show: show-theorion
+#show: simple-theme.with(
+  aspect-ratio: "16-9",
+  config-common(frozen-counters: (theorem-counter,)),
+)
+#let theorem = touying-reduce.with(theorem)
+#let lemma = touying-reduce.with(lemma)
+#let proof = touying-reduce.with(proof)
 
-固定すべき図のカウンターもある場合：
+== Primes
 
-```typst
-config-common(frozen-counters: (theorem-counter, counter(figure.where(kind: image))))
+#theorem(title: "Euclid")[
+  There are infinitely many primes. #pause
+  #lemma[Every $n > 1$ has a prime factor.] <factor>
+]
+
+#proof[
+  Take $P = p_1 p_2 dots p_n + 1$. #pause
+  By @factor some prime divides $P$, but no $p_i$ does.
+]
 ```
 
-## Cosmosのスタイル
+同じ方法が `definition`、`corollary`、`example`、`solution` などのほかの環境や、`#uncover`、`#only`、`#meanwhile` などでも使えます。
 
-Theorionには複数の視覚的なスタイルが同梱されています。上の例では `cosmos.clouds` を使用しています。ほかにも `cosmos.fancy`、`cosmos.aurora` などがあります。詳細は [Theorionのドキュメント](https://github.com/OrangeX4/typst-theorion) を参照してください。
+## 知っておくと便利なこと
+
+- 見出しのレベルを引き継ぐカウンター、たとえば `#set-inherited-levels(1)` の後のカウンターは、番号付きの見出しがまだ一度も表示されていない状態で設定を元に戻すと、カウントが失われます。その場合、後のサブスライドで定理が1から始まり直し、カウンターが想定外の値で終わるとTouyingが警告します。カウントを保つには `#set-leading-zero(true)` を追加するか、最初の定理の前に番号付きの見出しを置いてください。
+- 証明の最後のブロック数式がまだカバーされている場合、数式が表示されるまで、証明終了記号はその下の独立した行に表示されます。
+- Theorionには複数のビジュアルスタイルがあります。上の例では `cosmos.clouds` を使っています。ほかにも `cosmos.fancy`、`cosmos.aurora` などがあります。[Theorionのドキュメント](https://github.com/OrangeX4/typst-theorion)を参照してください。

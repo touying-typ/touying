@@ -19,6 +19,7 @@ config-methods(
 
     body
   },
+  alert: utils.alert-with-primary-color,
 )
 ```
 
@@ -40,7 +41,9 @@ Beamerと同様に、Touyingは統一されたAPI設計を通じてグローバ�
 ```typc
 config-info(
   title: [Title],
+  short-title: [Short Title],
   subtitle: [Subtitle],
+  short-subtitle: [Short Subtitle],
   author: [Authors],
   date: datetime.today(),
   institution: [Institution],
@@ -49,6 +52,8 @@ config-info(
   extra: (supervisor:[Supervisor],),
 )
 ```
+
+`short-title` と `short-subtitle` は、ヘッダーやフッターのように余裕の少ない場所で使います。どちらもデフォルトは `auto` で、`title` と `subtitle` が使われます。
 
 さらに、ほかの属性ではカバーされないプレゼンテーション情報を維持するため、追加情報を渡すこともできます。
 
@@ -109,22 +114,27 @@ Touyingのすべての設定は一連の `config-*` 関数を通してテーマ�
 )
 ```
 
+`title-block-fn: auto` は、`document` のメタデータを読み取る組み込みのタイトルブロックを使います。日付が `auto` のままなら、今日の日付が使われます。
+
 本文では `#article-only[..]`、`#article-text[..]`、`#slides-only[..]`、`#presentation-only[..]` によって、出力ターゲットに応じて内容を含めたり除外したりします。全体像については[記事モード](../integration/article-mode)を参照してください。
 
 ## 前処理
 
-`config-common(preamble: ...)` オプションは、プレゼンテーションの最初のスライドより前にセットアップコードを1回実行します。これは `codly` のようなパッケージと連携する場合に便利です。
+`config-common(preamble: ...)` オプションは、プレゼンテーションの最初のスライドより前にセットアップコードを1回実行します。これは、スライドが使うカウンターや状態、あるいはパッケージのカウンターや状態を準備するのに便利です。
 
 ```typst
 #show: simple-theme.with(
   config-common(preamble: {
-    codly(languages: codly-languages)
+    counter("exercise").update(0)
+    state("notes").update(())
   }),
 )
 ```
 
+ただし、同じ処理を `preamble` の外側（スライドの中など）で実行することもできます。
+
 各スライドの前に処理を実行するには `slide-preamble` を、各サブスライドでコードを実行したりコンテンツを挿入したりするには `subslide-preamble` を使用します。これらはすべて、それぞれのコンテンツのページのヘッダーがレイアウトされた後、ページの主要な内容より前に実行されます。
-`page-preamble` を指定することもできます。これはヘッダーより前に、はみ出したスライドなども含めて各ページで実行されます。
+`page-preamble` を指定することもできます。これはヘッダーより前に、はみ出したスライドも含めて各ページで実行されます。
 
 ## showルールによる設定の上書き
 
@@ -176,32 +186,32 @@ Only this slide has a light purple background, but the next slide goes back bein
 ]
 ```
 
+### セットアップ専用のフィールド
+
+一部のフィールドは、文書全体の性質（出力がプレゼンテーション、配布資料、記事のどれになるか、など）を決めます。これらはセットアップのshowルールでのみ設定でき、`touying-set-config` やスライドの設定で指定するとエラーになります。対象は `handout`、`export-mode`、`article-mode`、`article-theme`、`enable-pdfpc`、`enable-mark-warning`、`show-only-notes`、`show-notes-on-second-screen`、`show-bibliography-as-footnote`、`preamble`、`default-preamble`、`article` 設定の全体、そして `init` メソッドです。
+
 ## 遅延適用する設定showルール
 設定の変更を次のスライドの開始時まで遅延させることもできます。
-`show: appendix` もこの方法で機能しますが、スライドの内容だけでなくほかの部分にも影響を与える独自の前処理などを設定するのにも便利です（config-commonは効果がないことに注意してください。設定辞書をそのまま記述することもできます）。
+`show: appendix` もこの方法で動作しますが、スライドの内容だけでなくほかの部分にも影響を与える独自のスライド前処理などを設定するのにも便利です（config-commonは効果がないことに注意してください。設定辞書をそのまま記述することもできます）。
 
 ```example
 >>> #import "@preview/touying:0.8.0": *
 >>> #import themes.simple: *
->>> #import "@preview/codly:1.3.0": *
->>> #import "@preview/codly-languages:0.1.10": *
-
->>> #show: codly-init.with()
 >>> #show: simple-theme.with(aspect-ratio: "16-9")
 == Content Slide
 Some content.
 #show: touying-set-config.with(defer:true, config-common(appendix:true))
 // 単に `show: appendix` と記述することもできる
 == Appendix
-Page counter does no longer increase.
-#show: touying-set-config.with(defer:true, (slide-preamble:{codly(languages: codly-languages)}))
+The page counter no longer increases.
+#show: touying-set-config.with(defer: true, (slide-preamble: [_This line comes from the slide preamble, which the deferred change set._]))
 == Deferred Config Change
-Now we have codly available.
+The preamble was set on the slide before, and runs here.
 ```
 
 ## カウンターの固定
 
-アニメーションを使用する場合、デフォルトでは1枚のスライド内の図や定理のカウンターはサブスライドごとに進み続けます。カウンターを固定して（サブスライド間で変化しないようにして）使用するには、次のようにします。
+Touyingは、見出し、数式、画像と表の図、脚注のカウンターをデフォルトで固定（freeze）するため、これらはサブスライド間で変化しません。独自の種類の図や定理のカウンターなどのほかのカウンターは、固定するまでサブスライドごとに進み続けます。
 
 ```typst
 config-common(frozen-counters: (counter(figure.where(kind: image)),))
@@ -212,6 +222,14 @@ config-common(frozen-counters: (counter(figure.where(kind: image)),))
 ```typst
 config-common(frozen-counters: (theorem-counter,))
 ```
+
+状態も同じように `frozen-states` で固定できます。保持する値は何でも構いません。
+
+```typst
+config-common(frozen-states: (state("log", ""),))
+```
+
+固定の仕組みの詳細は[アニメーションにおけるカウンターと状態](./dynamic/freezing.md)を参照してください。
 
 `frozen-counters` と `config-common(freeze-slide-counter: true)` を混同しないでください。後者はスライドカウンター自体を固定し、スライドがスライド番号を消費しないようにします。[スライドカウンターと進捗](./progress/counters.md)を参照してください。
 

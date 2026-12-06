@@ -13,8 +13,8 @@ Touyingは `touying-reduce`（==`touying-diagram`）も提供しており、CeTZ
 ```example
 #import "@preview/touying:0.8.0": *
 #import themes.university: *
-#import "@preview/cetz:0.5.2"
-#import "@preview/fletcher:0.5.8" as fletcher: node, edge
+#import "@preview/cetz:0.5.3"
+#import "@preview/fletcher:0.6.0" as fletcher: node, edge
 
 // Touying向けCeTZとFletcherのバインディング
 #let cetz-canvas = touying-reduce.with(cetz)
@@ -53,7 +53,7 @@ Touyingは `touying-reduce`（==`touying-diagram`）も提供しており、CeTZ
     spacing: 4em,
     edge((-1,0), "r", "-|>", `open(path)`, label-pos: 0, label-side: center),
     node((0,0), `reading`, radius: 2em),
-    edge((0,0), (0,0), `read()`, "--|>", bend: 130deg),
+    edge((0, 0), `read()`, "--|>", loop: top, size: 3em),
     pause,
     edge(`read()`, "-|>"),
     node((1,0), `eof`, radius: 2em),
@@ -115,7 +115,7 @@ CeTZで配列構文 `(anim-cmd(), )` を記述しなければならないのを�
 
 ```example
 #import "@preview/touying:0.8.0": *
-#import "@preview/cetz:0.5.2"
+#import "@preview/cetz:0.5.3"
 #import themes.simple: *
 #show: simple-theme.with(aspect-ratio: "16-9")
 
