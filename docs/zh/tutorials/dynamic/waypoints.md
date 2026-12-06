@@ -51,7 +51,7 @@ sidebar_position: 7
 ]
 ```
 
-这将产生 4 个 subslides：项目分别出现在 2、3、4（隐式 `<list>` 路标前进到 subslide 2），`<done>` 在 subslide 5 触发。
+这将产生 5 个 subslides：项目分别出现在 2、3、4（隐式 `<list>` 路标前进到 subslide 2），`<done>` 在 subslide 5 触发。
 
 > 注意：路标会捕获其后的所有 subslides 直到下一个路标出现。
 

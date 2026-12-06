@@ -42,7 +42,7 @@ A patch release with fixes and a few corrections to behaviour that 0.8.0 introdu
 
 - **Some config fields may only be set in the setup show rule**
 
-  `handout`, `export-mode`, `article-mode`, `article-theme`, `article`, `enable-pdfpc`, `enable-mark-warning`, `show-only-notes`, `show-notes-on-second-screen`, `show-bibliography-as-footnote`, `preamble`, `default-preamble` and the `init` method decide what the whole document is or are used once at its start. Setting one of them with `touying-set-config` or in the config of a slide had no sensible effect, and a slide with `handout: true` in a presentation broke the heading search of later slides. It is an error now: "config field `X` may only be set in the setup show rule". The list is `setup-only-config-keys` in the config.
+  `handout`, `export-mode`, `article-mode`, `article-theme`, `article`, `enable-pdfpc`, `enable-mark-warning`, `show-only-notes`, `show-notes-on-second-screen`, `show-bibliography-as-footnote`, `preamble`, `default-preamble` and the `init` method decide what the whole document is or are used once at its start. Setting one of them with `touying-set-config` or in the config of a slide had no sensible effect, and a slide with `handout: true` in a presentation broke the heading search of later slides. It is an error now: "config field `X` may only be set in the setup show rule".
 
   **Migration:** move the field into the `config-common` or `config-methods` of the setup show rule.
 
@@ -64,9 +64,19 @@ A patch release with fixes and a few corrections to behaviour that 0.8.0 introdu
 
   They were silently dropped in March 2026 and are called again. A slide now runs `preamble` at the start of the document, then the content a deferred config change collected in front of the slide, as in 0.8.0, then `slide-preamble` and then the subslide preamble. All of these run after the header is built, before any content other content in the slide body. Only `page-preamble` runs before it, as before.
 
+- **An outline in a slide lists the elements of an animated slide once**
+
+  A slide is laid out once per subslide, so an `outline(target: figure)` (or of tables, equations or theorems, also Theorion's lists) in a slide listed every element of an animated slide once per subslide. Now only the copy of the last subslide is listed, and the pages of `touying-recall` and all but the last page of a handout are copies too. `query` is not limited.
+
+  **Migration:** set `config-common(outline-only-on-last-subslide: false)` to list every copy again.
+
 ### Features
 
-- `config-common(outline-only-on-last-subslide: true)` keeps the copies of an animated slide's figures, tables, equations and theorems out of the outlines in slides, for any `target` (Theorion's lists too). It is off by default.
+- `#speaker-note[..]` now also stores the note's content as `body` in its `<pdfpc>` metadata (#462), next to the text in `v`. Tools that read notes with `query(<pdfpc>)` can typeset them, math included. The `.pdfpc` file is unchanged.
+
+- `touying-reduce` takes a function, such as a Theorion or ctheorems 2.x environment. After `#let theorem = touying-reduce.with(theorem)`, `#pause`, `#uncover` and `#only` work in the theorem body. See [Theorion](https://touying-typ.github.io/docs/integration/theorion) and [ctheorems](https://touying-typ.github.io/docs/integration/ctheorems).
+
+- A label after a `touying-fn-wrapper-raw` call, such as `#alert[..] <hint>`, goes on what the function returns; before, Typst dropped it with a warning. Unless the result is a figure or equation, the label is on every subslide. The call now returns a box around its mark, not the bare `metadata`.
 
 ### Fixes
 - Content in the body of a `touying-set-config` before the first heading, `#slide` or pagebreak is no longer dropped or merged into the wrong slide.
@@ -92,6 +102,7 @@ A patch release with fixes and a few corrections to behaviour that 0.8.0 introdu
 - The ctheorems 2.x states are frozen across subslides (#452, #454). Support for ctheorems 1.x is deprecated and will be removed in v0.9.0.
 - `breakable: false` with a ctheorems 2.x environment on a slide with `#pause` no longer ends with "document did not converge within five attempts". The overflow check reads the height of such a slide from the document and does not measure the width of its environments.
 - With `show-bibliography-as-footnote`, a citation whose footnote does not fit on the page together with it no longer fails with `citation could not be located` (#395).
+- With `show-bibliography-as-footnote`, the footnote of a citation is named after the slide and subslide it is on, so a key cited again on a later slide or subslide near a page break no longer keeps the document from converging (#395), and the layout of such a deck settles in fewer passes. A key cited again on the same page, in its header, footer or notes as well, still shares one footnote.
 - The documentation of `until-wp` and `from-wp` now says what they do: `until-wp` stops before the first subslide of the waypoint, `from-wp` includes it and runs to the end.
 - The API reference lists the functions of `src/core/*.typ` and `touying-slides`, and the documentation of each release is published by the new `docs-release` workflow.
 - Fixed an empty slide that a counter or state update, `#metadata` or `#pdfpc.config(..)` (for example theorion's `#set-inherited-levels(1)`) made when it stood in front of the first heading or slide, between two slides, or after the last one. Such content now runs at the start of the next slide.
@@ -383,7 +394,7 @@ Things to watch when upgrading: a `#pause` after `uncover`/`only`/`alternatives`
 
 - **feat: better covering, with `alpha-changing-cover` and `color-changing-cover` reworked** ([#112](https://github.com/touying-typ/touying/issues/112))
 
-  `utils.alpha-changing-cover` is now the recommended semi-transparent cover, replacing the deprecated `semi-transparent-cover` above. It governs every stylable colour, inherits the outer scope's colour when an element declares none, understands gradients and tilings, and converts spot colours to Oklch before opacifying. Its automatic fallback alpha depends on the lightness of the colour it is dimming, and the fallback path is used far more sparingly, so images and diagrams no longer turn into grey blocks. `utils.color-changing-cover` remains the compile-cheap alternative that flattens everything to one colour: it overwrites colours instead of reading them, so it makes no `context` call. Both walk the same tree, so they treat strokes, table cells and the bodies of `underline`, `highlight` and `strike` alike, and neither moves the content it covers. Where an element paints its own background, flattening it together with the content on top would leave that unreadable, so `color-changing-cover(hide-filled: true)` (the default) hands those to `fallback-hide`, which now defaults to `auto` and dims them to match the recoloured text. See [Cover Function](https://touying-typ.github.io/docs/tutorials/dynamic/cover).
+  `utils.alpha-changing-cover` is now the recommended semi-transparent cover, replacing the deprecated `semi-transparent-cover` above. It governs every stylable colour, inherits the outer scope's colour when an element declares none, understands gradients and tilings, and converts spot colours to Oklch before opacifying. Its automatic fallback alpha depends on the lightness of the colour it is dimming, and the fallback path is used far more sparingly, so images and diagrams no longer turn into grey blocks. `utils.color-changing-cover` remains the compile-cheap alternative that flattens everything to one colour: it overwrites colours instead of reading them, so it makes no `context` call. Both walk the same tree, so they treat strokes, table cells and the bodies of `underline`, `highlight` and `strike` alike, and neither moves the content it covers. Where an element paints its own background, flattening it together with the content on top would leave that unreadable, so `color-changing-cover(fallback-for-filled: true)` (the default) hands those to `fallback-hide`, which now defaults to `auto` and dims them to match the recoloured text. See [Cover Function](https://touying-typ.github.io/docs/tutorials/dynamic/cover).
 
 - **feat: `components.left-mid-right` places content in three columns** ([#397](https://github.com/touying-typ/touying/pull/397), thanks @thomas-saigre)
 

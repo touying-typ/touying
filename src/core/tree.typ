@@ -317,21 +317,32 @@
 ///
 /// A label sits on one element, so content that came apart into a sequence
 /// gets a block to hold it, and so does an element that already carries a
-/// label of its own: Typst allows only one per element.
+/// label of its own: Typst allows only one per element. With `inline` an
+/// invisible marker in front takes the label instead, which leaves the layout
+/// of a result that stands inside a line alone. Unlike `replace-label`, the
+/// result keeps its own label and never gets an unbreakable box.
 ///
 /// - cont (any): The rebuilt content.
 ///
 /// - lbl (label, none): The label to reattach, or `none` to do nothing.
 ///
+/// - inline (bool): Whether `cont` stands inside a line.
+///
 /// -> any
-#let relabel(cont, lbl) = {
+#let relabel(cont, lbl, inline: false) = {
   if lbl == none { return cont }
   let free = (
     type(cont) == content
       and not is-sequence(cont)
       and cont.at("label", default: none) == none
   )
-  label-it(if free { cont } else { block(cont) }, lbl)
+  if free {
+    label-it(cont, lbl)
+  } else if inline {
+    [#label-it(metadata(none), lbl)#cont]
+  } else {
+    label-it(block(cont), lbl)
+  }
 }
 
 
@@ -874,9 +885,9 @@
 ///
 /// -> content
 #let resolve-marks(it, kinds, resolve) = map-tree(it, node => {
-  // Only the recall mark rides in a box, so another box around a mark is the
-  // user's own.
-  let node = unwrap-labelled-mark(node, ("touying-slide-recaller",))
+  // Only the marks of `kinds` ride in a box, so another box around a mark is
+  // the user's own.
+  let node = unwrap-labelled-mark(node, kinds)
   if (
     is-metadata(node)
       and type(node.value) == dictionary

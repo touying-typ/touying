@@ -3,7 +3,8 @@
 //
 // A slide is laid out once per subslide, so `outline(target: figure)` lists a
 // figure once per subslide. With the option, an outline takes its elements from
-// the last subslide and from whatever is not a copy.
+// the last subslide and from whatever is not a copy. This is on by default, and
+// one slide below turns it off.
 //
 // What is counted is the elements that each outline selects, recorded by a
 // `show outline` rule outside of the slides.
@@ -21,7 +22,6 @@
   config-common(
     new-section-slide-fn: none,
     frozen-counters: (theorem-counter,),
-    outline-only-on-last-subslide: true,
   ),
 )
 #set math.equation(numbering: "(1)")
@@ -74,6 +74,11 @@ Both figures are shown, and @box-a still resolves.
 #pause
 
 #figure(table(columns: 1)[cell], caption: [Tab])
+
+// What a deferred config collects in front of the slide is hoisted into it,
+// which makes its recall a rendering of the slide of its own.
+#show: touying-set-config.with(config-common(), defer: true)
+#counter(figure).update(0)
 
 == Explicit arguments <explicit>
 

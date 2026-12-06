@@ -5,11 +5,12 @@
 // item has its own record group, so one wrong item does not move another, and
 // every record is made at the start of a slide, where every subslide has to
 // hold the value the slide began with. The slides differ in what else they
-// test: static slides first, a slide with four subslides, slides that freeze
-// less or nothing, slide preambles, recalled pages, and numbering set by a set
-// rule between slides, by `setting` and by a show-set rule. The document ends
-// with numbered headings and unnumbered equations, which is not what most
-// slides have, so a dry run that reads the numbering at its own place is wrong.
+// test: static slides first, a slide with several subslides, slides that freeze
+// less or nothing, slide preambles, recalled pages, list items that change a
+// counter around a pause, and numbering set by a set rule between slides, by
+// `setting` and by a show-set rule. The document ends with numbered headings and
+// unnumbered equations, which is not what most slides have, so a dry run that
+// reads the numbering at its own place is wrong.
 
 #import "/lib.typ": *
 #import themes.simple: *
@@ -25,12 +26,16 @@
 #let unseen = counter("unseen")
 #let frozen-steps = counter("frozen-preamble-steps")
 #let steps = counter("preamble-steps")
+#let hook = state("hook", x => x)
+#let table-hook = state("table-hook", (run: x => x, calls: 0))
+#let swap = state("swap", x => x)
+#let listed = counter("listed")
 
 #show: simple-theme.with(
   aspect-ratio: "16-9",
   config-common(
-    frozen-counters: (doubling, capped, formula, unseen, frozen-steps),
-    frozen-states: (log, entries, book, seen),
+    frozen-counters: (doubling, capped, formula, unseen, frozen-steps, listed),
+    frozen-states: (log, entries, book, seen, hook, table-hook, swap),
     reset-footnote-number-per-slide: false,
     show-bibliography-as-footnote: true,
   ),
@@ -44,7 +49,10 @@
 // works out what a subslide did can follow. A string and content have no
 // difference at all, a dictionary is built anew and gains a key, and a list
 // grows. The formula counter is changed inside equations, beside parts of them
-// that have nothing to do with it, by 1 and by 10.
+// that have nothing to do with it, by 1 and by 10. A state can hold a function.
+// A subslide has to start from the function the slide started with, never from
+// the result of calling it, so the function items are read through `view`, which
+// calls the function.
 #let custom-items = (
   doubling: (item: doubling, start: 0, change: n => n * 2 + 1),
   capped: (item: capped, start: 0, change: n => calc.min(2 * n + 1, 20)),
@@ -57,7 +65,28 @@
     change: book => (n: book.n + 1, ..(("k" + str(book.n)): true)),
   ),
   seen: (item: seen, start: (), change: list => list + (list.len(),)),
+  hook: (
+    item: hook,
+    start: x => x,
+    change: f => x => f(x) + 1,
+    view: f => f(0),
+  ),
+  table-hook: (
+    item: table-hook,
+    start: (run: x => x, calls: 0),
+    change: t => (run: x => (t.run)(x) + 10, calls: t.calls + 1),
+    view: t => ((t.run)(0), t.calls),
+  ),
+  swap: (
+    item: swap,
+    start: x => x,
+    change: _ => x => x * 100,
+    view: f => f(7),
+  ),
 )
+#let view-item(spec, value) = if "view" in spec { (spec.view)(value) } else {
+  value
+}
 
 #let read-item(item) = if type(item) == counter {
   item.get().first()
@@ -73,7 +102,7 @@
   if record {
     context {
       for (name, spec) in custom-items {
-        build-record(slide, read-item(spec.item), group: name)
+        build-record(slide, view-item(spec, read-item(spec.item)), group: name)
       }
       build-record(
         slide,
@@ -92,6 +121,7 @@
       )
       build-record(slide, counter(footnote).get().first(), group: "footnote")
       build-record(slide, unseen.get().first(), group: "unseen")
+      build-record(slide, listed.get().first(), group: "listed")
       build-record(
         slide,
         counter(heading).get().at(1, default: 0),
@@ -99,12 +129,9 @@
       )
     }
   }
-  doubling.update(custom-items.doubling.change)
-  capped.update(custom-items.capped.change)
-  log.update(custom-items.log.change)
-  entries.update(custom-items.entries.change)
-  book.update(custom-items.book.change)
-  seen.update(custom-items.seen.change)
+  for (name, spec) in custom-items {
+    if name != "formula" { spec.item.update(spec.change) }
+  }
   $ x^(#formula.update(n => n + 1) 2) $
   $ (#formula.update(n => n + 10) a) / #footnote[In math] $
   figure(kind: image, supplement: [Figure], rect(width: 3mm, height: 3mm))
@@ -157,10 +184,9 @@
   // covered parts and its heading too. A set rule numbers the headings from here
   // on.
   (2, 2, 6, 2, 2, 4, 2, 0),
-  // Two slides whose preamble has a numbered equation and a figure of a table.
+  // A slide whose preamble has a numbered equation and a figure of a table.
   (1, 1, 4, 1, 2, 2, 1, 1),
-  (1, 1, 4, 1, 2, 2, 1, 1),
-  // The last subslide of the second, recalled, without its preamble.
+  // The last subslide of that slide, recalled, without its preamble.
   (1, 1, 3, 1, 1, 2, 1, 0),
   // Equations are not numbered from here on, and a show-set rule takes the
   // numbering off the headings of this slide.
@@ -168,8 +194,8 @@
   // The last slide numbers its equations with `setting`.
   (1, 1, 3, 1, 1, 2, 1, 0),
 ).map(row => deck-columns.zip(row).to-dict())
-// The subslides of the slides with records: 0, 1, 2, 7, 10 and 11.
-#let recorded = (1, 2, 4, 2, 2, 2)
+// The subslides of the slides with records: 0, 1, 2, 9 and 10.
+#let recorded = (1, 2, 4, 2, 2)
 
 #let get-custom-before(name, slide) = {
   let spec = custom-items.at(name)
@@ -180,6 +206,10 @@
   }
   value
 }
+#let get-custom-viewed(name, slide) = view-item(
+  custom-items.at(name),
+  get-custom-before(name, slide),
+)
 // The heading of a slide and its preamble come before its records.
 #let count-at-record(name, slide) = {
   let part = deck.at(slide)
@@ -206,10 +236,6 @@
     )<preamble-marker>$ p $#figure(table[t])],
 )
 
-#let bib-data = bytes(
-  "@book{knuth, author={Knuth}, title={The Art}, publisher={P}, year={1968}}",
-)
-
 // The dry run starts at the first animated slide, as nothing before it is
 // rewound. So a change there that the dry run cannot see, as in a `context`, is
 // allowed, and the slides behind it start from it.
@@ -217,12 +243,20 @@
   == Static
   #deck-body(0, pauses: 0)
   #context unseen.step()
-  #bibliography(bib-data, title: none)
+  #bibliography(bib-knuth, title: none)
 ]
 
+// The list items change a counter around a pause. The changes that stand between
+// the items of a list are moved behind it by Typst, so the slide ends with the
+// value of the change in the middle.
 #slide(setting: numbered-equations)[
   == Numbered by setting
-  #deck-body(1, cite: true)
+  #deck-body(1, cite: true, pauses: 0)
+  - #listed.update(1)
+  #listed.update(7)
+  #pause
+  - #listed.step()
+  - #listed.update(4)
 ]
 
 #slide[
@@ -258,12 +292,7 @@
 
 #slide(config: preamble-config)[
   == Preamble
-  #deck-body(7)
-]
-
-#slide(config: preamble-config)[
-  == Preamble recalled
-  #deck-body(8, record: false)
+  #deck-body(7, record: false)
 ] <animated-recalled>
 
 // The recalled last subslide has no preamble, so the dry run must not repeat it.
@@ -281,7 +310,7 @@
 
 #slide(setting: unnumbered-headings)[
   == Show-set
-  #deck-body(10, cite: true)
+  #deck-body(9, cite: true)
 ]
 
 // The last slide has no slide behind it that reads its values, so only its own
@@ -291,20 +320,25 @@
 // counter or a state, like a total in a footer.
 #slide(setting: numbered-equations)[
   == Last
-  #deck-body(11)
+  #deck-body(10)
   #context {
     let names = custom-items.keys()
     let expected = (
       ..names
-        .map(name => (name, get-custom-before(name, deck.len())))
+        .map(name => (name, get-custom-viewed(name, deck.len())))
         .to-dict(),
       equation: deck.map(part => part.equation).sum(),
-      preamble-steps: 2,
-      frozen-steps: 2,
+      preamble-steps: 1,
+      frozen-steps: 1,
     )
     let ends-with = (
       ..names
-        .map(name => (name, read-item(custom-items.at(name).item)))
+        .map(name => (
+          name,
+          view-item(custom-items.at(name), read-item(
+            custom-items.at(name).item,
+          )),
+        ))
         .to-dict(),
       equation: counter(math.equation).get().first(),
       preamble-steps: steps.get().first(),
@@ -315,7 +349,13 @@
         .map(name => {
           let item = custom-items.at(name).item
           let value = item.final()
-          (name, if type(item) == counter { value.first() } else { value })
+          (
+            name,
+            view-item(
+              custom-items.at(name),
+              if type(item) == counter { value.first() } else { value },
+            ),
+          )
         })
         .to-dict(),
       equation: counter(math.equation).final().first(),
@@ -334,18 +374,23 @@
     )
     assert.eq(
       query(<preamble-marker>).len(),
-      2,
+      1,
       message: "the dry run must not repeat what the preamble leaves in the document",
     )
   }
   #for name in custom-items.keys() {
     check-records(
-      slide => get-custom-before(name, slide),
+      slide => get-custom-viewed(name, slide),
       recorded,
       group: name,
     )
   }
   #check-records(slide => int(slide > 0), recorded, group: "unseen")
+  #check-records(
+    slide => if slide >= 2 { 7 } else { 0 },
+    recorded,
+    group: "listed",
+  )
   #for name in ("equation", "image", "table", "footnote", "heading") {
     check-records(
       slide => count-at-record(name, slide),

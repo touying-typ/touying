@@ -51,7 +51,7 @@ The implicit waypoint is only registered once per label (the first occurrence wi
 ]
 ```
 
-This produces 4 subslides: items appear on 2, 3, 4 (the implicit `<list>` waypoint advances to subslide 2), and `<done>` fires on subslide 5. 
+This produces 5 subslides: items appear on 2, 3, 4 (the implicit `<list>` waypoint advances to subslide 2), and `<done>` fires on subslide 5. 
 
 > Note: Waypoints capture all subslides into their range until a new waypoint follows.
 

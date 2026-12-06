@@ -65,7 +65,7 @@ Hello, Touying!
 
 ## Multiple Sections
 
-Implementing multiple sections is also straightforward. You only need to create a `sections` directory and move the `content.typ` file to the `sections.typ` directory, for example:
+Implementing multiple sections is also straightforward. You only need to create a `sections` directory and move the `content.typ` file to that `sections` directory, for example:
 
 ```typst
 // main.typ

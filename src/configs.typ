@@ -5,7 +5,7 @@
 #import "core/parser.typ"
 #import "core/slides.typ": slide, touying-notes, touying-slide
 #import "core/animation.typ": touying-slide-wrapper
-#import "core/blocks.typ": touying-fn-wrapper-raw
+#import "core/blocks.typ": _raw-mark
 
 #let _default = metadata((kind: "touying-default"))
 
@@ -42,28 +42,6 @@
   return (store: args.named())
 }
 
-
-/// The config fields that may only be set in the setup show rule: what the whole
-/// document is, a presentation, a handout or an article, and what is done once at
-/// its start. A field of another category is given as `"category.field"`.
-/// `touying-set-config` and the config of a slide fail on them. The list is in the
-/// config as `setup-only-config-keys`, as the code that reads the configs of
-/// slides cannot import this file.
-#let _setup-only-config-keys = (
-  "handout",
-  "export-mode",
-  "article-mode",
-  "article-theme",
-  "article",
-  "enable-pdfpc",
-  "enable-mark-warning",
-  "show-only-notes",
-  "show-notes-on-second-screen",
-  "show-bibliography-as-footnote",
-  "preamble",
-  "default-preamble",
-  "methods.init",
-)
 
 #let _default-frozen-states = (
   // ctheorems 1.x: deprecated, supported until v0.9.0
@@ -235,7 +213,7 @@
 ///
 /// - label-only-on-last-subslide (array): Element functions whose label is attached only on a slide's last subslide. A slide body is parsed once per subslide, so without this a labelled element emits its label on every rendered page and `#ref` to it becomes ambiguous. Useful for referencing equations, figures, footnotes, code blocks and theorems that span several subslides. Default is `(figure, math.equation, heading, footnote)`. Wrap a figure around other content to also get the effect. (see https://typst.app/docs/reference/model/ref/ on why)
 ///
-/// - outline-only-on-last-subslide (bool): Whether an `outline` placed in a slide lists only the elements of an animated slide's last subslide. A slide is laid out once per subslide, so `outline(target: figure)` otherwise lists every figure, table, equation or theorem once per subslide. Works for any `target`, also in `components.adaptive-columns` and in Theorion's lists. The pages of `touying-recall` and all but the last page of a handout are copies too. Not limited: `query`, and outlines outside the slides such as one in a header. A `show outline` rule inside a slide that builds its own list from `query(it.target)` must come before the slides, and a rule that matches on `target` no longer matches. Default is `false`.
+/// - outline-only-on-last-subslide (bool): Whether an `outline` placed in a slide lists only the elements of an animated slide's last subslide. A slide is laid out once per subslide, so `outline(target: figure)` otherwise lists every figure, table, equation or theorem once per subslide. Works for any `target`, also in `components.adaptive-columns` and in Theorion's lists. The pages of `touying-recall` and all but the last page of a handout are copies too. Not limited: `query`, a `target` with a `.before` or `.after` of its own, and outlines outside the slides such as one in a header. A `show outline` rule inside a slide that builds its own list from `query(it.target)` must come before the slides, and a rule that matches on `target` no longer matches. Default is `true`.
 ///
 /// - preamble (function): The function (or content) to run once, before the first slide of the presentation. Default is `none`.
 ///
@@ -855,7 +833,7 @@
       heading,
       footnote,
     ),
-    outline-only-on-last-subslide: false,
+    outline-only-on-last-subslide: true,
     preamble: none,
     default-preamble: _default-preamble,
     slide-preamble: none,
@@ -948,7 +926,6 @@
     linearize: auto,
   ),
   config-store(),
-  (setup-only-config-keys: _setup-only-config-keys),
 )
 /// all the real config prefixes: `("methods", "info", "colors", "page", "article", "store")`
 #let _prefixes = ("methods", "info", "colors", "page", "article", "store")
@@ -1059,7 +1036,7 @@
       return defered
     } else {
       //when we reached a leaf value in the config, we evaluate it at context time via keychain.
-      return touying-fn-wrapper-raw((self: none) => {
+      let read-config = (self: none) => {
         let value = self
         for cur in keychain {
           if cur not in value.keys() and default != _default {
@@ -1068,7 +1045,8 @@
           value = value.at(cur)
         }
         return repr(value)
-      })
+      }
+      return _raw-mark(read-config)
     }
   }
 

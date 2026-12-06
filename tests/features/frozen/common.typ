@@ -66,3 +66,13 @@
     )
   }
 }
+
+/// A bibliography of one book, cited as `@knuth`.
+#let bib-knuth = bytes(
+  "@book{knuth, author={Knuth}, title={The Art}, publisher={P}, year={1968}}",
+)
+
+/// The same book, cited as `@k`.
+#let bib-k = bytes(
+  "@book{k, author={Knuth}, title={The Art}, publisher={P}, year={1968}}",
+)

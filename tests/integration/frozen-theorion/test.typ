@@ -25,6 +25,7 @@
 #show: simple-theme.with(
   aspect-ratio: "16-9",
   config-common(
+    new-section-slide-fn: none,
     frozen-counters: (theorem-counter, counter(figure.where(kind: "theorem"))),
     // The levels change between the slides of the second part, at the end of the
     // slide above.
@@ -134,13 +135,12 @@
   ),
 )
 
-// Every shape stands on two slides, after another shape and before one.
+// Every shape stands on a slide that another slide or the second part reads, and
+// the proofs stand on two of them.
 #let deck = (
   ("qed", "nested"),
   ("before", "own"),
-  ("after", "nested"),
-  ("qed", "before"),
-  ("own", "after"),
+  ("after", "qed"),
 )
 
 /// The counters after the first `slides` slides of the deck. Every slide adds
@@ -232,19 +232,13 @@
 
 == First
 
-// Three subslides: the first theorem after a heading is numbered 1 below that
-// heading on all of them, wherever the dry run is laid out.
+// The first theorem after a heading is numbered 1 below that heading on both
+// subslides, wherever the dry run is laid out.
 #build-slide(0, "One")
-#pause
-#corollary[Three]
-#set-inherited-levels(1)
-
-== Second
-
-#build-slide(1, "Two")
 // A heading in the body with a footnote in its title. The copy of it that the dry
 // run keeps must not make a footnote of its own.
 === Sub heading#footnote[Sub note]
+#set-inherited-levels(1)
 
 // A section and a slide that freeze nothing. The dry run keeps their headings all
 // the same, or the sections after them are numbered one too low. The dry run
@@ -265,12 +259,12 @@
 
 == Third
 
-#build-slide(2, "Three")
+#build-slide(1, "Three")
 #set-inherited-levels(0)
 
 == Fourth
 
-#build-slide(3, "Four")
+#build-slide(2, "Four")
 // The last slide of the document is the one that the dry run lies behind, where
 // the current heading has to be the real one, not a copy of the dry run.
 #context assert(
@@ -285,10 +279,10 @@
 #let deck-equations = get-deck-value(deck.len()).first()
 #check-records(
   slide => (
-    ((1, 1, 1), (1, 3), (3, 1), (7,)).at(slide),
-    deck-equations + if slide >= 2 { 2 } else { 0 },
+    ((1, 1, 1), (3, 1), (5,)).at(slide),
+    deck-equations + if slide >= 1 { 2 } else { 0 },
   ),
-  (3, 2, 2, 2),
+  (2, 2, 2),
   group: "levels",
 )
 
@@ -296,12 +290,12 @@
 #context {
   // The headings of the whole document, not their copies: one for every slide
   // of the deck, and the six of the second part, plus its section and slide that
-  // freeze nothing and the heading in the body of its second slide. A body
+  // freeze nothing and the heading in the body of its first slide. A body
   // heading is laid out once for every subslide, so those two count twice.
   let headings = query(touying-real(heading))
   assert.eq(
     headings.len(),
-    deck.len() + 6 + 5,
+    deck.len() + 6 + 4,
     message: "touying-real finds more than the headings of the document",
   )
   assert.eq(

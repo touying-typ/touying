@@ -67,7 +67,7 @@ Hello, Touying!
 
 ## 多章节
 
-要实现多章节也十分简单，只需要新建一个 `sections` 目录，并将上面的 `content.typ` 文件移动至 `sections.typ` 目录即可，例如
+要实现多章节也十分简单，只需要新建一个 `sections` 目录，并将上面的 `content.typ` 文件移动至该 `sections` 目录即可，例如
 
 ```typst
 // main.typ

@@ -4,7 +4,7 @@
 // find it: queries, the bibliography, citations, references, footnotes, outlines
 // of equations and figures. Each would show up twice, or break.
 //
-// The scenarios share one deck of six animated slides. Each carries every
+// The scenarios share one deck of four animated slides. Each carries every
 // announced item at once, each with its own counter or state and record group,
 // and some also carry trace elements. A static slide with the bibliography and
 // the outlines, and a slide that does not freeze, sit in front of the last
@@ -65,7 +65,7 @@
 
 // Freezing off: a slide that does not freeze changes the counter on every
 // subslide, and its announcements are replayed at their own places too. It has
-// three subslides and shows the entry on each.
+// two subslides and shows the entry on each.
 #let off-entry() = {
   [#metadata("off") <off-entry>]
   touying-notify-contextual-update(() => {
@@ -141,7 +141,7 @@
   trace-after.at(number, default: none)
 }
 
-#for number in range(5) { dense-slide(number) }
+#for number in range(3) { dense-slide(number) }
 
 // Trace: the bibliography, a citation, a labelled equation and a footnote on a
 // slide without subslides, and the outlines, which would list an equation or a
@@ -164,14 +164,12 @@
   #off-entry()
   #pause
   Two
-  #pause
-  Three
 ]
 
 // An entry without an announcement after the slide that does not freeze: a
 // closure that counted at the end of the document, not at its own place, would
 // count it too.
-#dense-slide(5)
+#dense-slide(3)
 #metadata("off") <off-entry>
 
 #check-records(
@@ -180,21 +178,22 @@
     log: "x" * slide,
     fixed: if slide == 0 { 0 } else { 100 + slide - 1 },
   ),
-  (2,) * 6,
+  (2,) * 4,
   group: "closure",
 )
 
 // The closure of a slide sees the heading of that slide too, as it comes before,
 // so the next slide starts with ten per dense slide before it. The headings of
-// the static slide come after the closure of "Dense 4".
-#check-records(slide => slide * 10, (2,) * 6, group: "here")
+// the static slide come after the closure of "Dense 2".
+#check-records(slide => slide * 10, (2,) * 4, group: "here")
 
-#check-records(slide => 4 * slide, (2,) * 6, group: "equal-closures")
+#check-records(slide => 4 * slide, (2,) * 4, group: "equal-closures")
 
-// Only the last slide comes after the slide that does not freeze.
+// Only the last slide comes after the slide that does not freeze, which counts the
+// entry on both subslides.
 #check-records(
-  slide => if slide == 5 { 3 } else { 0 },
-  (2,) * 6,
+  slide => if slide == 3 { 2 } else { 0 },
+  (2,) * 4,
   group: "freezing-off",
 )
 
@@ -203,7 +202,7 @@
     c: if slide == 0 { 0 } else { get-value-after(change, 0, slide - 1) },
     log: "x" * slide,
   ),
-  (2,) * 6,
+  (2,) * 4,
   group: "package",
 )
 

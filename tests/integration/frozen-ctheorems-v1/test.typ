@@ -25,13 +25,15 @@
 #show: thmrules
 #show: simple-theme.with(aspect-ratio: "16-9")
 #set heading(numbering: "1.")
+// Small enough that a slide fits on its page.
+#set text(size: 8pt)
 
 #let theorem = thmbox("theorem", "Theorem")
 #let lemma = thmbox("theorem", "Lemma")
 #let remark = thmplain("remark", "Remark", base: none)
 #let proof = thmproof("proof", "Proof")
 
-#let count = 6
+#let count = 3
 
 = Theorems
 

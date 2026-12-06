@@ -1,28 +1,38 @@
-// A Theorion counter that takes levels from the headings works its numbers out
-// from the headings before it. The dry run behind the frozen counters therefore
-// keeps a copy of every heading, with its title, which it never shows, and out
-// of every outline, and numbers it as the document did where the slide is: a
-// section whose numbering a set rule switched off has no number in the dry run
-// either, though the end of the document, where the dry run is laid out, numbers
-// its headings again.
+// A Theorion counter that takes its levels from the headings must give the same
+// numbers on every subslide, also when a section has no number and when the title
+// of a slide holds a numbered figure and a block equation, which must be counted
+// once for each place the title is drawn, not once for every subslide and not for
+// the copy of the title that the dry run makes. Every slide prints the equation
+// and figure counters where its body starts, behind its own title.
 //
-// The deck has a numbered section with an animated slide, an unnumbered section
-// with a slide, a second numbered section with an animated slide, and a slide
-// under a heading of its own. Every slide writes down the counter where it starts,
-// which is only right when the headings in the dry run were numbered as they were
-// in the document. The copies must not show up in an outline either. The test
-// runs under promoted warnings, as touying warns when a slide ends with another
-// value than its dry run has.
+// The checks are the asserts, which compare the theorem counter where every slide
+// starts with the numbers of plain Typst (a counter that restarts at every
+// heading of level 1, the inherited level, also at one without a number) and count
+// the headings of the outline, and touying's warning that a slide ends with
+// another value than its dry run has, which the test turns into an error under
+// promoted warnings. The printed numbers and the pages are for the owner to
+// inspect: the printed counters lag a layout pass, so they cannot be asserted
+// here.
 //
-// The slide Third ends with an outline of the figures, whose title heading
-// restarts the theorem counter of the section and is not in the content of the
-// slide.
-//
-// The title of the slide Second holds a figure and a block equation. A copy of
-// the heading has to leave them out, or the dry run counts them a second time and
-// the slide ends with another figure and equation number than its dry run, which
-// touying warns about. The deck needs all five layout passes, so it cannot also
-// write down the two counters, as its records would lag one pass behind.
+// Pages 1 and 2, slide "1.1 First", subslide 1 and 2: "equations 0, images 0";
+//   "Theorem 1.1 A" on both, and "Theorem 1.2 B" on page 2 only.
+// Pages 3 and 4, slide "Unnumbered slide" under the section without number: the
+//   theorem counter restarted, "Theorem 1.1 A" on page 3, plus "Theorem 1.2 B" on
+//   page 4; "equations 0, images 0".
+// Pages 5 and 6, slide "2.1 Second", an explicit slide whose title, with "Figure
+//   N: In the title" and the equation y (N), is drawn in the header and in the
+//   body, as "Figure 1" and (1) in the header and "Figure 2" and (2) in the body
+//   on both pages: "equations 2, images 2", "Theorem 2.1 A" on both and "Theorem
+//   2.2 B" on page 6 only.
+// Pages 7 and 8, slide "2.2 Third": "equations 2, images 2" (the same as after
+//   the title above, nothing is counted twice), "Theorem 2.3 A" on both, and
+//   "Theorem 2.4 B" on page 8 only: the theorems of the slide before are counted
+//   once, however many subslides it has.
+//   Page 8 ends with an outline of the figures, which lists the four figures of
+//   the titles of the two pages before, Figure 1 and Figure 2 twice, and no copy
+//   of the dry run. The title of the outline is a heading of its own, which does
+//   not restart the theorem counter of the slide, and the header of both pages
+//   shows it as "Contents".
 
 #import "/lib.typ": *
 #import themes.simple: *
@@ -33,23 +43,33 @@
 #show: show-theorion
 #show: simple-theme.with(
   aspect-ratio: "16-9",
-  config-common(frozen-counters: (theorem-counter,)),
+  config-common(
+    frozen-counters: (theorem-counter,),
+    new-section-slide-fn: none,
+  ),
 )
 #set heading(numbering: "1.1")
 #set math.equation(numbering: "(1)")
-#set-inherited-levels(1)
-#set text(size: 8pt)
+#set text(size: 16pt)
 
-#let records(slide) = context build-record(
-  slide,
-  (theorem-counter.get)(),
-)
+// The theorem counter where the slide starts is checked by the test itself, and
+// the headings of the dry run must not show up in an outline. The deck needs all
+// five layout passes, so it cannot also write down the two counters as records,
+// which lag one pass behind, and they are the printed ones.
+#let records(slide) = context build-record(slide, (theorem-counter.get)())
+
+#let counts = context [equations #counter(math.equation).get().first(), images #counter(figure.where(kind: image)).get().first()]
+
+#set-inherited-levels(1)
 
 = One
 
+// The title of an explicit slide is in the content of the slide, which the dry run
+// keeps a copy of.
 #slide[
   == First
   #records(0)
+  #counts
   #theorem[A] #pause #theorem[B]
 ]
 
@@ -59,6 +79,7 @@
 
 == Unnumbered slide
 #records(1)
+#counts
 #theorem[A] #pause #theorem[B]
 
 #set heading(numbering: "1.1")
@@ -66,19 +87,22 @@
 = Two
 
 #slide[
-  == Second #figure(rect(), caption: [In the title]) $ y $
+  == Second #figure(rect(width: 1cm, height: 3mm), caption: [In the title]) $ y $
   #records(2)
+  #counts
   #theorem[A] #pause #theorem[B]
 ]
 
 == Third
 #records(3)
+#counts
 #theorem[A] #pause #theorem[B]
-#outline(target: figure)
+#outline(target: figure.where(kind: image))
 
 // The headings of the outline that the deck has: three sections, the titles of
 // the two slides that are written out, which are laid out on both subslides, and
-// the titles of the other two, which are not.
+// the titles of the other two, which are not. The copies of the dry run are not
+// among them.
 #context {
   let titles = query(heading.where(outlined: true))
   assert.eq(titles.len(), 3 + 2 * 2 + 2)

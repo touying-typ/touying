@@ -178,7 +178,7 @@ Only this slide has a light purple background, but the next slide goes back bein
 
 ### Fields for the setup only
 
-Some fields decide what the whole document is, a presentation, a handout or an article, or are used once at its start. They can only be set in the setup show rule, and `touying-set-config` and the config of a slide fail on them with an error: `handout`, `export-mode`, `article-mode`, `article-theme`, `enable-pdfpc`, `enable-mark-warning`, `show-only-notes`, `show-notes-on-second-screen`, `show-bibliography-as-footnote`, `preamble`, `default-preamble`, the whole collection of `article` config and the `init` method. The list is in the config as `setup-only-config-keys`.
+Some fields decide what the whole document is, a presentation, a handout or an article, or are used once at its start. They can only be set in the setup show rule, and `touying-set-config` and the config of a slide fail on them with an error: `handout`, `export-mode`, `article-mode`, `article-theme`, `enable-pdfpc`, `enable-mark-warning`, `show-only-notes`, `show-notes-on-second-screen`, `show-bibliography-as-footnote`, `preamble`, `default-preamble`, the whole collection of `article` config and the `init` method.
 
 ## Deferred Config Show Rules
 You may even defer a config change to the beginning of the next slide.

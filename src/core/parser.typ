@@ -45,10 +45,10 @@
     (
       head
         + (
-          "Touying resolves its marks before layout and never reached this one: "
+          "Touying resolves its animation marks before layout and never reached this one: "
             + "it is nested inside something the walk does not enter, such as a "
             + "`context` block or a measured container. Move it to the top level "
-            + "of your document."
+            + "of your document or allow touying to look into the content first by wrapping it via a reducer."
         )
     )
   }
@@ -205,6 +205,45 @@
 /// Joins the target of an outline that `limit-outlines` has made again.
 #let _outline-limited = <touying-outline-limited>
 
+/// The show rule of `limit-outlines`: makes an outline list only the elements
+/// that are not copies. It is a function of its own, as a closure is charged for
+/// its whole body every time it is made, which is once for every page.
+///
+/// - it (content): An outline.
+///
+/// -> content
+#let _limit-outline(it) = {
+  // The re-made outline is an outline too: its target holds a label that
+  // nothing carries, which is how the rule recognises it.
+  let shape = repr(it.target)
+  if shape.contains(repr(_outline-limited)) { return it }
+  // A range of its own would be replaced by the ones made here.
+  if shape.contains(".after(") or shape.contains(".before(") { return it }
+  let target = selector(it.target)
+  let parts = ()
+  let previous-end = none
+  // A recalled slide carries its own marks, so they nest and the outermost
+  // pair counts.
+  let depth = 0
+  for mark in query(<touying-outline-copy>) {
+    depth += if mark.value { 1 } else { -1 }
+    if mark.value and depth == 1 {
+      let part = if previous-end == none { target } else {
+        target.after(previous-end)
+      }
+      parts.push(part.before(mark.location()))
+    } else if depth == 0 {
+      previous-end = mark.location()
+    }
+  }
+  if parts.len() == 0 { return it }
+  parts.push(target.after(previous-end))
+  let fields = it.fields()
+  // The label stays on the original, or a reference finds two.
+  let _ = fields.remove("label", default: none)
+  outline(..fields, target: selector.or(_outline-limited, ..parts))
+}
+
 /// Make the outlines in a page list only the elements that are not copies, if
 /// `outline-only-on-last-subslide` is on. Pages that are copies carry a pair of
 /// marks around their body.
@@ -218,34 +257,7 @@
   if not self.at("outline-only-on-last-subslide", default: false) {
     return body
   }
-  show outline: it => {
-    // The re-made outline is an outline too: its target holds a label that
-    // nothing carries, which is how the rule recognises it.
-    if repr(it.target).contains(repr(_outline-limited)) { return it }
-    let target = selector(it.target)
-    let parts = ()
-    let previous-end = none
-    // A recalled slide carries its own marks, so they nest and the outermost
-    // pair counts.
-    let depth = 0
-    for mark in query(<touying-outline-copy>) {
-      depth += if mark.value { 1 } else { -1 }
-      if mark.value and depth == 1 {
-        let part = if previous-end == none { target } else {
-          target.after(previous-end)
-        }
-        parts.push(part.before(mark.location()))
-      } else if depth == 0 {
-        previous-end = mark.location()
-      }
-    }
-    if parts.len() == 0 { return it }
-    parts.push(target.after(previous-end))
-    let fields = it.fields()
-    // The label stays on the original, or a reference finds two.
-    let _ = fields.remove("label", default: none)
-    outline(..fields, target: selector.or(_outline-limited, ..parts))
-  }
+  show outline: _limit-outline
   if is-copy [#metadata(true)<touying-outline-copy>]
   body
   if is-copy [#metadata(false)<touying-outline-copy>]
@@ -1531,6 +1543,30 @@
 }
 
 
+/// Call the function of a `touying-fn-wrapper-raw` and put the label written
+/// after the call on what it returns.
+///
+/// - self (dictionary): The presentation context.
+///
+/// - mark (dictionary): The value of the mark.
+///
+/// - bodies (array): The positional arguments, parsed for this subslide.
+///
+/// -> any
+#let _call-raw-wrapper(self, mark, bodies) = {
+  let rendered = (mark.fn)(self: self, ..bodies, ..mark.args.named())
+  if (
+    mark.at("new-label", default: none) != none
+      and type(rendered) == content
+      and label-on-this-subslide(self, rendered.func())
+  ) {
+    tree.relabel(rendered, mark.new-label, inline: true)
+  } else {
+    rendered
+  }
+}
+
+
 /// Resolve "passive" marks anywhere inside a content tree: a
 /// `touying-fn-wrapper-raw` (e.g. `#alert`) is called in place, a
 /// `touying-slide-recaller` is handed to `resolve-recall`. Passive marks have no
@@ -1548,10 +1584,10 @@
   body,
   ("touying-fn-wrapper-raw", "touying-slide-recaller"),
   v => if v.kind == "touying-fn-wrapper-raw" {
-    (v.fn)(
-      self: self,
-      ..v.args.pos().map(c => _resolve-passive-marks(c, self, resolve-recall)),
-      ..v.args.named(),
+    _call-raw-wrapper(
+      self,
+      v,
+      v.args.pos().map(c => _resolve-passive-marks(c, self, resolve-recall)),
     )
   } else {
     resolve-recall(v)
@@ -1938,6 +1974,40 @@
 
 
 
+/// The label that a recalled element carries, or none. A reducer and a raw
+/// wrapper keep it in the value of their mark, whose own label is the internal
+/// temporary mark; any other element carries it itself.
+///
+/// - child (any): An element of a slide.
+///
+/// -> label, none
+#let _get-recall-label(child) = {
+  if type(child) != content { return none }
+  let kind = if child.func() == metadata and type(child.value) == dictionary {
+    child.value.at("kind", default: none)
+  }
+  if kind == "touying-reducer" {
+    child.value.at("label", default: none)
+  } else if kind == "touying-fn-wrapper-raw" {
+    child.value.at("new-label", default: none)
+  } else if child.has("label") and child.label != <touying-temporary-mark> {
+    child.label
+  }
+}
+
+/// The element for the breadcrumb of a recalled one. A copy of a raw wrapper must
+/// not repeat the label of the original.
+///
+/// - child (any): An element of a slide.
+///
+/// -> any
+#let _strip-recall-label(child) = if tree.is-kind(
+  child,
+  "touying-fn-wrapper-raw",
+) {
+  [#metadata(child.value + (new-label: none))<touying-temporary-mark>]
+} else { child }
+
 ///
 /// This is the core parsing function that handles all types of content including
 /// animations, pauses, meanwhile markers, and various content types. It recursively
@@ -1971,20 +2041,7 @@
   // the original label keeps pointing at the original element, completely
   // unchanged, for the default (auto/none) case.
   let maybe-build-recall-breadcrumb(child) = {
-    // A touying-reducer stores its label inside the metadata dict (its own
-    // attached label is the internal <touying-temporary-mark>, unaffected);
-    // anything else uses its own directly-attached label.
-    let real-label = if tree.is-kind(child, "touying-reducer") {
-      child.value.at("label", default: none)
-    } else if (
-      type(child) == content
-        and child.has("label")
-        and child.label != <touying-temporary-mark>
-    ) {
-      child.label
-    } else {
-      none
-    }
+    let real-label = _get-recall-label(child)
     if (
       real-label == none
         or self.at("subslide", default: none)
@@ -2030,7 +2087,7 @@
     let breadcrumb-label = label(str(real-label) + ":touying-recall-breadcrumb")
     [#metadata((
         kind: "touying-recall-breadcrumb",
-        content: child,
+        content: _strip-recall-label(child),
       ))#breadcrumb-label]
   }
   // Resolve touying-recall's fallback (non-whole-slide) target: a labeled
@@ -2532,7 +2589,7 @@
     for _child_i in range(children.len()) {
       let child = tree.unwrap-labelled-mark(
         children.at(_child_i),
-        ("touying-slide-recaller",),
+        ("touying-slide-recaller", "touying-fn-wrapper-raw"),
       )
       let recall-breadcrumb = maybe-build-recall-breadcrumb(child)
       if recall-breadcrumb != none {
@@ -3117,19 +3174,11 @@
               show-delayed-wrapper: show-delayed-wrapper,
               ..raw-bodies,
             )
-            result.push((child.value.fn)(
-              self: self,
-              ..conts2,
-              ..child.value.args.named(),
-            ))
+            result.push(_call-raw-wrapper(self, child.value, conts2))
             has-fn-wrapper = true
             max-repetitions = calc.max(max-repetitions, inner-max-repetitions2)
           } else {
-            let rendered = (child.value.fn)(
-              self: self,
-              ..conts,
-              ..child.value.args.named(),
-            )
+            let rendered = _call-raw-wrapper(self, child.value, conts)
             if would-be-hidden {
               hidden-parts.push(rendered)
             } else {

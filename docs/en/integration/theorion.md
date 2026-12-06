@@ -83,6 +83,47 @@ If you also have figure counters that should be frozen:
 config-common(frozen-counters: (theorem-counter, counter(figure.where(kind: image))))
 ```
 
+## Inherited Levels Before the First Heading
+
+A counter that takes the levels of the headings, for example after `#set-inherited-levels(1)`, loses its count when it is set back if no heading with a number has been shown yet. The theorems then restart at 1 on a later subslide and touying warns that the counter ends with another value in the dry run. Add `#set-leading-zero(true)` to keep the count, or put a numbered heading in front of the first theorem.
+
+## Animations Inside a Theorem
+
+Theorion lays out the body of a theorem inside a `context`, where touying cannot see a `#pause`. So `#theorem[A. #pause B.]` errors with "Unsupported mark ...".
+
+Wrap each environment you animate once, and the body works like any other slide content:
+
+```example
+>>> #import "@preview/touying:0.8.0": *
+>>> #import themes.simple: *
+>>> #import "@preview/theorion:0.6.0": *
+>>> #import cosmos.clouds: *
+>>> #show: show-theorion
+>>> #show: simple-theme.with(
+>>>   aspect-ratio: "16-9",
+>>>   config-common(frozen-counters: (theorem-counter,)),
+>>> )
+#let theorem = touying-reduce.with(theorem)
+#let lemma = touying-reduce.with(lemma)
+#let proof = touying-reduce.with(proof)
+
+== Primes
+
+#theorem(title: "Euclid")[
+  There are infinitely many primes. #pause
+  #lemma[Every $n > 1$ has a prime factor.] <factor>
+]
+
+#proof[
+  Take $P = p_1 p_2 dots p_n + 1$. #pause
+  By @factor some prime divides $P$, but no $p_i$ does.
+]
+```
+
+The same works for `definition`, `corollary`, `example`, `solution` and the other environments, and of course for `#uncover`, `#only`, `#meanwhile`, etc. Touying cuts the body for every subslide and covers the hidden part with the cover method of the slide, so the box keeps its size. The counter freezing is unchanged compared to a not-animated environment and works as you would expect.
+
+Note that, if the last block equation of a proof is still covered, the QED symbol sits on a line of its own below it until the equation shows. A wrapped environment inside a `context` of your own is rejected with the "Unsupported mark" error, as a `#pause` there is. After a `#pause`, a wrapped environment that contains `#uncover` or `#only` shows its frame before its turn, with only the covered body inside.
+
 ## Cosmos Styles
 
 Theorion ships with several visual styles. The example above uses `cosmos.clouds`. Others include `cosmos.fancy`, `cosmos.aurora`, and more. See the [Theorion documentation](https://github.com/OrangeX4/typst-theorion) for details.

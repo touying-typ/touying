@@ -154,31 +154,39 @@
 #let part-last-subslide = 2
 #let _part-behind = 3
 
-/// Where the slides, their parts and the subslides are, from one walk through
-/// the marks of the document. A query between two places for every slide or page
+/// Where every slide, its parts and its subslides are, from one walk through the
+/// marks of the document. A query between two places for every slide or page
 /// would be kept by Typst for each of them, which grows with the square of the
 /// number of pages.
 ///
-/// The result has, by the position among the marks of their kind:
-/// - `slides`: the start of every slide, the start of its first page and the end
-///   of its preamble, none if no subslide follows it,
-/// - `last-subslides`: the start of the body of the last subslide of every slide,
-///   its header, from the start of its first page to the start of the body, and
-///   the number of pages that it runs over, up to the first page of the next slide,
-///   or up to its body if the dry run follows it, as Typst lays the header and the
-///   footer out on every one of them,
-/// - `last-ends`: where every last subslide ends, at the end of the footer of its
-///   last page, or with its body if the dry run follows it.
+/// The result has `slides`, one record for every slide, by its position among the
+/// marks of its kind. The functions that work on one slide are handed its record
+/// and not the whole map: a call takes time in proportion to what it is handed.
+/// A record has
+/// - `page-start`: the start of its first page,
+/// - `preamble`: from `start` to the end of its preamble, none if no subslide
+///   follows it,
+/// - `header`: from the start of the first page of the last subslide to the start
+///   of its body,
+/// - `pages`: how many pages the last subslide runs over, up to the first page of
+///   the next slide, or up to its body if the dry run follows it, as Typst lays
+///   the header and the footer out on every one of them,
+/// - `last`: from the start of the body of the last subslide to its end, at the
+///   end of the footer of its last page, or with its body if the dry run follows
+///   it, which is the case for the last slide of the document.
 ///
-/// With `change-labels`, every slide also holds `entries`: its headings and the
-/// changes with one of these labels, in the order of the document, each with the
-/// part of the slide it is in, see `part-last-subslide`. A speaker note and the
-/// dry run have none.
+/// `header`, `last` and `preamble` are none, and `pages` is 1, while the document
+/// does not have the marks of every slide yet.
+///
+/// With `change-labels`, the result also has `entries`, for every slide its
+/// headings and the changes with one of these labels, in the order of the
+/// document, each with the part of the slide it is in, see `part-last-subslide`.
+/// A speaker note and the dry run have none.
 ///
 /// Needs a `context`.
 ///
 /// - change-labels (array, none): The labels of the changes to find, none to
-///   leave out `entries`.
+///   find no `entries`.
 ///
 /// -> dictionary
 #let _get-document-map(change-labels: none) = {
@@ -209,6 +217,7 @@
       )),
     )
   }
+  let entries = ()
   let part = _part-behind
   let is-outside = false
   for it in query(target) {
@@ -219,9 +228,8 @@
         continue
       } else if it.func() == heading or label in change-labels {
         if not is-outside and part != _part-behind {
-          slides
+          entries
             .at(-1)
-            .entries
             .push(if it.func() == heading {
               (part: part, heading: it)
             } else {
@@ -255,8 +263,8 @@
         start: here,
         page-start: page-or-here,
         preamble-end: none,
-        entries: if is-finding-headings { () },
       ))
+      if is-finding-headings { entries.push(()) }
       is-preamble-open = true
     } else if label == _subslide-start-marker {
       if part == _part-preamble { part = part-earlier-subslides }
@@ -280,88 +288,38 @@
       is-end-open = true
     }
   }
-  (
-    slides: slides,
-    last-subslides: last-subslides,
-    last-ends: last-ends,
-  )
+  let is-complete = last-subslides.len() == last-ends.len()
+  let records = slides
+    .enumerate()
+    .map(((position, slide)) => {
+      let has-last = is-complete and position < last-subslides.len()
+      (
+        page-start: slide.page-start,
+        preamble: if has-last and slide.preamble-end != none {
+          (start: slide.start, end: slide.preamble-end)
+        },
+        header: if has-last { last-subslides.at(position).header },
+        pages: if has-last { last-subslides.at(position).pages } else { 1 },
+        last: if has-last {
+          (
+            start: last-subslides.at(position).start,
+            end: last-ends.at(position),
+          )
+        },
+      )
+    })
+  (slides: records, entries: entries)
 }
 
-/// Where the real last subslide of the slide with this ordinal begins, before
-/// its subslide preamble, and ends, behind the footer of its last page, or none
-/// while the document does not have the marks of every slide yet. The last slide
-/// of the document ends with its body, as the dry run follows it.
-///
-/// - ordinal (int): The position of the slide in the document, from 1.
-/// - map (dictionary): The marks of the document, see `_get-document-map`.
-///
-/// -> dictionary, none
-#let _find-last-subslide(ordinal, map) = {
-  let count = map.last-subslides.len()
-  if count != map.last-ends.len() or ordinal > count { return none }
-  (
-    start: map.last-subslides.at(ordinal - 1).start,
-    end: map.last-ends.at(ordinal - 1),
-  )
-}
-
-/// Where the real slide with this ordinal begins, at the start of its first
-/// page, and ends, with all its subslides, or none while the document does not
-/// have its marks yet.
-///
-/// - ordinal (int): The position of the slide in the document, from 1.
-/// - map (dictionary): The marks of the document, see `_get-document-map`.
-///
-/// -> dictionary, none
-#let _find-slide(ordinal, map) = {
-  let last-subslide = _find-last-subslide(ordinal, map)
-  let slides = map.slides
-  if last-subslide == none or ordinal > slides.len() { return none }
-  (start: slides.at(ordinal - 1).page-start, end: last-subslide.end)
-}
-
-/// Where the preamble of the slide with this ordinal is, from its start to the
-/// start of its first subslide, or none while the document does not have the marks
-/// yet.
-///
-/// - ordinal (int): The position of the slide in the document, from 1.
-/// - map (dictionary): The marks of the document, see `_get-document-map`.
-///
-/// -> dictionary, none
-#let _find-preamble(ordinal, map) = {
-  let last-subslide = _find-last-subslide(ordinal, map)
-  let slides = map.slides
-  if last-subslide == none or ordinal > slides.len() { return none }
-  let slide = slides.at(ordinal - 1)
-  if slide.preamble-end == none { return none }
-  (start: slide.start, end: slide.preamble-end)
-}
-
-/// Where the header of the first page of the last subslide of the slide with
-/// this ordinal is, from the start of the page to the start of the body, or none
-/// while the document does not have the marks yet.
-///
-/// - ordinal (int): The position of the slide in the document, from 1.
-/// - map (dictionary): The marks of the document, see `_get-document-map`.
-///
-/// -> dictionary, none
-#let _find-last-header(ordinal, map) = {
-  if _find-last-subslide(ordinal, map) == none { return none }
-  map.last-subslides.at(ordinal - 1).header
-}
-
-/// How many pages the real last subslide of the slide with this ordinal runs
-/// over, 1 while the document does not have the marks of every slide yet. Typst
-/// lays out the header and the footer on each of them, see `_get-document-map`.
-///
-/// - ordinal (int): The position of the slide in the document, from 1.
-/// - map (dictionary): The marks of the document, see `_get-document-map`.
-///
-/// -> int
-#let get-last-subslide-pages(ordinal, map) = {
-  if _find-last-subslide(ordinal, map) == none { return 1 }
-  map.last-subslides.at(ordinal - 1).pages
-}
+/// The record of a slide that the document has no marks of, see
+/// `_get-document-map`.
+#let _missing-slide-record = (
+  page-start: none,
+  preamble: none,
+  header: none,
+  pages: 1,
+  last: none,
+)
 
 /// Whether an item is one of Theorion's counters, which are dictionaries of
 /// functions.
@@ -493,6 +451,10 @@
 /// - counts-headings (bool): Whether a heading steps its counter from the
 ///   content, where the document does not hold the heading, see
 ///   `_build-heading-step`.
+/// - environments (dictionary, none): Where the document does not hold an
+///   environment of ctheorems 2.x, the `entries` that the environments of the
+///   document stored, by supplement, and the levels of the `heading` counter that the
+///   environments of the slide start from, see `_build-theorem-environment-2x`.
 ///
 /// The result also has `heading-copies`, see `build-heading-marks`.
 ///
@@ -504,6 +466,7 @@
   announced: (),
   keep-headings: false,
   counts-headings: false,
+  environments: none,
 ) = {
   let keys = ()
   let step-keys = ()
@@ -530,6 +493,7 @@
     announced: announced,
     keep-headings: keep-headings,
     counts-headings: counts-headings,
+    environments: environments,
     heading-copies: none,
   )
 }
@@ -656,23 +620,11 @@
   if marks.counts-headings { _build-heading-step(it) }
 }
 
-/// The headings of the slide with this ordinal in the document, in the order of
-/// the document, each with its part of the slide, see `_get-document-map`. None
-/// while the document does not have the slide yet.
-///
-/// - ordinal (int): The position of the slide in the document, from 1.
-/// - map (dictionary): The marks of the document, see `_get-document-map`.
-///
-/// -> array, none
-#let find-document-headings(ordinal, map) = {
-  map.slides.at(ordinal - 1, default: (entries: none)).entries
-}
-
 /// The copies of the headings of the document in the preamble of a slide, if the
 /// dry run keeps headings for the counter of headings.
 ///
 /// - marks (dictionary): See `get-update-marks`.
-/// - entries (array): See `find-document-headings`.
+/// - entries (array): The `entries` of the slide, see `_get-document-map`.
 ///
 /// -> content
 #let build-preamble-heading-copies(marks, entries) = {
@@ -688,7 +640,7 @@
 /// content.
 ///
 /// - marks (dictionary): See `get-update-marks`.
-/// - entries (array): See `find-document-headings`.
+/// - entries (array): The `entries` of the slide, see `_get-document-map`.
 /// - parts (array): The parts of the slide that the content holds, see
 ///   `part-last-subslide`.
 ///
@@ -759,7 +711,7 @@
 #let _theorem-store = state("thm-stored", ())
 
 /// The environments of ctheorems 2.x that the real last subslide of the slide
-/// with this ordinal has, whatever made them, each with what a repeat of its
+/// has, whatever made them, each with what a repeat of its
 /// change to `thm-counters` needs: the entry that it stored, which holds the
 /// counter, its base and the base level, and the levels of the heading counter
 /// where it is. Both are read at the metadata that the environment leaves, in
@@ -768,12 +720,11 @@
 ///
 /// Needs a `context`.
 ///
-/// - ordinal (int): The position of the slide in the document, from 1.
-/// - map (dictionary): The marks of the document, see `_get-document-map`.
+/// - slide-map (dictionary): The record of the slide, see `_get-document-map`.
 ///
 /// -> array
-#let _get-theorem-environments(ordinal, map) = {
-  let last-subslide = _find-last-subslide(ordinal, map)
+#let _get-theorem-environments(slide-map) = {
+  let last-subslide = slide-map.last
   if last-subslide == none { return () }
   query(
     selector(<meta:thm-env-counter>)
@@ -792,10 +743,15 @@
 /// The change that `thm-counter-step` of ctheorems 2.x makes to `thm-counters`
 /// for an environment: the copy of the heading counter, and the count of its own
 /// counter, which starts again where its base has moved on.
-#let _build-theorem-counter-step(environment) = {
-  let (counter: name, base: base, base-level: base-level) = environment.entry
+///
+/// - entry (dictionary): What `thm-stored` holds for the environment.
+/// - heading (array): The levels of the heading counter where it is.
+///
+/// -> function
+#let _build-theorem-counter-step(entry, heading) = {
+  let (counter: name, base: base, base-level: base-level) = entry
   counters => {
-    counters.insert("heading", environment.heading)
+    counters.insert("heading", heading)
     if name not in counters { counters.insert(name, (0,)) }
     let own = counters.at(name)
     if base == none {
@@ -817,6 +773,19 @@
   }
 }
 
+/// The step that an environment of ctheorems 2.x makes of `thm-counters`, none
+/// if it has no numbering.
+///
+/// - entry (dictionary): What `thm-stored` holds for the environment.
+/// - heading (array): The levels of the heading counter where it is.
+///
+/// -> content, none
+#let _build-theorem-environment-step(entry, heading) = {
+  if entry.numbering != none {
+    _theorem-counters.update(_build-theorem-counter-step(entry, heading))
+  }
+}
+
 /// What the environments of ctheorems 2.x in the last subslide of a slide do to
 /// `thm-counters`, again and in the order they were made. An environment with
 /// `numbering: none` does not step its counter. One with a `number:` of its own
@@ -830,16 +799,13 @@
 /// Needs a `context`.
 ///
 /// - marks (dictionary): See `get-update-marks`.
-/// - ordinal (int): The position of the slide in the document, from 1.
-/// - map (dictionary): The marks of the document, see `_get-document-map`.
+/// - slide-map (dictionary): The record of the slide, see `_get-document-map`.
 ///
 /// -> content
-#let build-theorem-environment-steps(marks, ordinal, map) = {
+#let build-theorem-environment-steps(marks, slide-map) = {
   if "thm-counters" not in marks.keys { return none }
-  for environment in _get-theorem-environments(ordinal, map) {
-    if environment.entry.numbering != none {
-      _theorem-counters.update(_build-theorem-counter-step(environment))
-    }
+  for environment in _get-theorem-environments(slide-map) {
+    _build-theorem-environment-step(environment.entry, environment.heading)
   }
 }
 
@@ -901,6 +867,26 @@
   )
 }
 
+/// The step of `thm-counters` that a figure of ctheorems 2.x makes, taken from the
+/// entry stored for its supplement, where the document does not hold the figure,
+/// see `get-update-marks`.
+///
+/// - marks (dictionary): See `get-update-marks`.
+/// - it (content): A piece of content.
+///
+/// -> content, none
+#let _build-theorem-environment-2x(marks, it) = {
+  if (
+    it.func() != figure
+      or it.at("kind", default: none) != "thm-env"
+      or marks.environments == none
+  ) { return none }
+  let entry = marks.environments.entries.at(repr(it.supplement), default: none)
+  if entry != none {
+    _build-theorem-environment-step(entry, marks.environments.heading)
+  }
+}
+
 /// The kind of the mark that `touying-notify-contextual-update` leaves.
 #let _contextual-update-kind = tree.passed-on-mark-kinds.contextual-update
 
@@ -922,16 +908,36 @@
   tree.children-of(it).any(_contains-context)
 }
 
+/// The texts in the `repr` of a piece of content that tell it holds a change of a
+/// counter or a state, or a metadata, which Theorion's counters leave.
+#let _update-needles = (
+  tree.typst-builtin-counter-update,
+  tree.typst-builtin-state-update,
+  metadata,
+).map(func => repr(func) + "(")
+
 /// What in `it` can change a frozen item where its content shows it: in
 /// `updated`, the keys of the counters and states it updates, the labels of its
 /// metadata, which Theorion's counters leave, and `auto` for an announced change,
 /// which can be of any item, and in `counted`, the keys of the counters that its
 /// elements count in. What a `context` makes is not seen.
 ///
+/// With `is-updates-only` it gives no `counted`, and it looks at the text that
+/// `repr` makes of `it` before it walks, and does not walk what has no change in
+/// it. The text shows every piece of content that the walk reaches, so a change
+/// cannot be missed.
+///
 /// - it (content, array): Content, or pieces of it.
+/// - is-updates-only (bool): Whether only `updated` is wanted.
 ///
 /// -> dictionary
-#let get-changes(it) = {
+#let get-changes(it, is-updates-only: false) = {
+  if is-updates-only {
+    let shown = repr(it)
+    if not _update-needles.any(needle => shown.contains(needle)) {
+      return (updated: (), counted: ())
+    }
+  }
   // One loop without a call for every piece, as Typst keeps the result of
   // every call, which costs more than the walk.
   let updates = (
@@ -968,22 +974,39 @@
       }
       continue
     }
-    if func == footnote {
-      if type(node.body) != label { counted.push(selector(footnote)) }
-    } else if func == math.equation {
-      if node.at("block", default: false) {
-        counted.push(selector(math.equation))
+    if not is-updates-only {
+      if func == footnote {
+        if type(node.body) != label { counted.push(selector(footnote)) }
+      } else if func == math.equation {
+        if node.at("block", default: false) {
+          counted.push(selector(math.equation))
+        }
+      } else if func == heading {
+        counted.push(selector(heading))
+      } else if func == figure {
+        counted.push(_get-figure-counter-key(node))
       }
-    } else if func == heading {
-      counted.push(selector(heading))
-    } else if func == figure {
-      counted.push(_get-figure-counter-key(node))
     }
     for value in node.fields().values() {
       if type(value) in (content, array) { pending.push(value) }
     }
   }
   (updated: updated.dedup(), counted: counted.dedup())
+}
+
+/// What the page and the content of a subslide change where their content shows
+/// it, for the rewind of the next subslide, see `get-changes`. The content is
+/// looked at apart from the page, as most of it makes no change and the page,
+/// with its marks, always does.
+///
+/// - page-parts (array): The header, the preambles and the footer of the page.
+/// - body (content): The content of the subslide.
+///
+/// -> dictionary
+#let get-subslide-changes(page-parts, body) = {
+  let in-page = get-changes(page-parts, is-updates-only: true)
+  let in-body = get-changes(body, is-updates-only: true)
+  (updated: (in-page.updated + in-body.updated).dedup())
 }
 
 /// Tells touying about a change to a frozen counter or state that needs a
@@ -1075,6 +1098,7 @@
   let changes = get-changes(it)
   let counted = marks.step-keys
   if "thm" in marks.keys { counted.push(figure.where(kind: "thmenv")) }
+  if marks.environments != none { counted.push(figure.where(kind: "thm-env")) }
   (
     changes.updated.any(key => key in marks.keys + marks.labels + (auto,))
       or changes.counted.any(key => key in counted)
@@ -1180,7 +1204,7 @@
   let (inner, met) = _filter-content(marks, tree.children-of(it), collected)
   let kept = _build-counting-step(marks, it) + inner
   let (before, after) = _build-theorem-environment-1x(marks, it)
-  kept = before + kept + after
+  kept = before + _build-theorem-environment-2x(marks, it) + kept + after
   // A style can change whether the kept elements count, so it stays around them.
   if kept != none and tree.shape-of(it) == "styled" {
     kept = tree.reconstruct-styled(it, kept)
@@ -1230,42 +1254,35 @@
 ///   handout does not show all of them, so that it needs the dry run.
 /// - starts-dry-run (bool): Whether the dry run starts here if there is one. A
 ///   handout starts it at its first slide.
-/// - build-dry-run (function): `(ordinal, items, keep-headings, is-last, map) =>
-///   content`, the slide as the dry run lays it out. `items` are those of all
-///   slides in the dry run, which it keeps the changes to. `keep-headings` says
-///   whether a heading stays in it, see `_build-heading-update`. `is-last` says
-///   whether it is the last slide, whose footer follows the dry run. `map` holds
-///   the marks of the document, see `_get-document-map`. It ends the slide's
-///   preamble with `mark-dry-run-slide-start`.
+/// - build-dry-run (function): `(ordinal, items, keep-headings, is-last,
+///   slide-map, headings) => content`, the slide as the dry run lays it out.
+///   `items` are those of all slides in the dry run, which it keeps the changes
+///   to. `keep-headings` says whether a heading stays in it, see
+///   `_build-heading-update`. `is-last` says whether it is the last slide, whose
+///   footer follows the dry run. `slide-map` is the record of the slide in the
+///   marks of the document, see `_get-document-map`. `headings` are the
+///   `entries` of the slide, see `_get-document-map`, none if it keeps no
+///   heading or the document does not have the slide yet. It ends the preamble
+///   of the slide with `mark-dry-run-slide-start`.
 ///
 /// -> content
 #let mark-slide-start(items, is-animated, starts-dry-run, build-dry-run) = {
   _slide-ordinal.step()
   // The dry run is laid out at the end of the document, where other numbering
-  // can be in force than at the slide, after a set rule between two slides.
+  // can be in force than at the slide, after a set rule between two slides. The
+  // marker carries the numbering, as a closure made around the dry run for every
+  // slide costs time.
   context {
-    let numbering = (
-      heading: heading.numbering,
-      equation: math.equation.numbering,
-      figure: figure.numbering,
-    )
-    let build-with-numbering(
-      ordinal,
-      all-items,
-      keep-headings,
-      is-last,
-      map,
-    ) = {
-      set heading(numbering: numbering.heading)
-      set math.equation(numbering: numbering.equation)
-      set figure(numbering: numbering.figure)
-      build-dry-run(ordinal, all-items, keep-headings, is-last, map)
-    }
     [#metadata((
         items: items,
         is-animated: is-animated,
         starts-dry-run: starts-dry-run,
-        build-dry-run: build-with-numbering,
+        build-dry-run: build-dry-run,
+        numbering: (
+          heading: heading.numbering,
+          equation: math.equation.numbering,
+          figure: figure.numbering,
+        ),
       ))#_slide-start-marker]
   }
 }
@@ -1504,6 +1521,44 @@
   )
 }
 
+/// The counters of elements among `items` that the document counts, which
+/// excludes the counter of headings where Theorion needs the headings in the dry
+/// run instead.
+///
+/// - items (array): The items that the content changes.
+/// - keep-headings (bool): See `get-update-marks`.
+///
+/// -> array
+#let _get-element-items(items, keep-headings) = (
+  items
+    .filter(is-element-counter)
+    .filter(item => not (keep-headings and is-heading-counter(item)))
+)
+
+/// The steps of the headings in the preamble of a slide, which the last subslide
+/// lacks. The document holds them, whether it holds the last subslide or not,
+/// as the first page that a handout shows has the preamble. They come before the
+/// value that the slide starts with.
+///
+/// Needs a `context`.
+///
+/// - items (array): The counters of elements, see `_get-element-items`.
+/// - preamble-range (dictionary, none): Where the preamble of the slide is.
+///
+/// -> content
+#let _build-preamble-heading-steps(items, preamble-range) = {
+  let steps = none
+  for item in items.filter(is-heading-counter) {
+    let found = _get-element-events(item, preamble-range)
+    steps += _build-replayed-events(
+      item,
+      found.filter(event => event != none),
+      (),
+    )
+  }
+  steps
+}
+
 /// How content is replayed in the dry run for the items that it changes, given
 /// the place in the real document that it was laid out at: the marks to filter it
 /// with, and the content for the counters of elements, to put behind it.
@@ -1528,22 +1583,8 @@
 ///
 /// -> dictionary
 #let _plan-replay(items, content, range, preamble-range, keep-headings) = {
-  // A heading stays in the dry run instead, where Theorion needs it.
-  let element-items = items
-    .filter(is-element-counter)
-    .filter(item => not (keep-headings and is-heading-counter(item)))
+  let element-items = _get-element-items(items, keep-headings)
   let events = element-items.map(item => _get-element-events(item, range))
-  // The headings of the slide are in its preamble, which the last subslide lacks.
-  // They come before the value that the slide starts with.
-  let preamble-steps = none
-  for item in element-items.filter(is-heading-counter) {
-    let found = _get-element-events(item, preamble-range)
-    preamble-steps += _build-replayed-events(
-      item,
-      found.filter(event => event != none),
-      (),
-    )
-  }
   let probe = get-update-marks(
     items,
     collected: element-items,
@@ -1574,7 +1615,37 @@
     announced: announced,
     keep-headings: keep-headings,
   )
-  (marks: marks, preamble-steps: preamble-steps, element-steps: replay)
+  (
+    marks: marks,
+    preamble-steps: _build-preamble-heading-steps(
+      element-items,
+      preamble-range,
+    ),
+    element-steps: replay,
+  )
+}
+
+/// What `_build-theorem-environment-2x` needs for a slide whose content the
+/// document does not hold: the last entry that the document stores for every
+/// supplement, by `repr` of it, and the heading counter behind the preamble of the
+/// slide. The heading counter is read here, because reading it in a `context` of
+/// the dry run would need one more layout pass. None while the document does not
+/// have the preamble yet.
+///
+/// Needs a `context`.
+///
+/// - preamble-range (dictionary, none): Where the preamble of the slide is.
+///
+/// -> dictionary, none
+#let _get-stored-environments(preamble-range) = {
+  if preamble-range == none { return none }
+  (
+    entries: _theorem-store
+      .final()
+      .map(entry => (repr([#entry.supplement]), entry))
+      .to-dict(),
+    heading: counter(heading).at(preamble-range.end),
+  )
 }
 
 /// Plans the replay of content that the document does not hold, as a handout
@@ -1583,30 +1654,37 @@
 /// cannot be seen, like the equation of a theorem that a package builds in one,
 /// unless its change is announced.
 ///
+/// Needs a `context`.
+///
 /// - items (array): The items that the content changes.
+/// - preamble-range (dictionary, none): Where the preamble of the slide is, which
+///   the document holds, for the headings.
 /// - keep-headings (bool): See `get-update-marks`.
 ///
 /// -> dictionary
-#let _plan-content-replay(items, keep-headings) = (
+#let _plan-content-replay(items, preamble-range, keep-headings) = (
   marks: get-update-marks(
     items,
     keep-headings: keep-headings,
     counts-headings: true,
+    environments: _get-stored-environments(preamble-range),
   ),
-  preamble-steps: none,
+  preamble-steps: _build-preamble-heading-steps(
+    _get-element-items(items, keep-headings),
+    preamble-range,
+  ),
   element-steps: none,
 )
 
-/// How the last subslide of the slide with this ordinal is replayed for the items
-/// that the slide freezes, see `_plan-replay`.
+/// How the last subslide of the slide is replayed for the items that the slide
+/// freezes, see `_plan-replay`.
 ///
 /// Needs a `context`.
 ///
 /// - items (array): The frozen items of the slide.
 /// - last-subslide (content): The last subslide as the dry run parses it.
-/// - ordinal (int): The position of the slide in the document, from 1.
 /// - keep-headings (bool): See `get-update-marks`.
-/// - map (dictionary): The marks of the document, see `_get-document-map`.
+/// - slide-map (dictionary): The record of the slide, see `_get-document-map`.
 /// - is-in-document (bool): Whether the document holds the last subslide, which
 ///   a handout does not if it does not show it. Then everything comes from the
 ///   content, see `_plan-content-replay`.
@@ -1615,20 +1693,19 @@
 #let plan-last-subslide-replay(
   items,
   last-subslide,
-  ordinal,
   keep-headings,
-  map,
+  slide-map,
   is-in-document: true,
 ) = if is-in-document {
   _plan-replay(
     items,
     last-subslide,
-    _find-last-subslide(ordinal, map),
-    _find-preamble(ordinal, map),
+    slide-map.last,
+    slide-map.preamble,
     keep-headings,
   )
 } else {
-  _plan-content-replay(items, keep-headings)
+  _plan-content-replay(items, slide-map.preamble, keep-headings)
 }
 
 /// The counter that every element steps that one of the counters of elements
@@ -1648,8 +1725,7 @@
   counter(selector.or(..keys))
 }
 
-/// The header of the last subslide of the slide with this ordinal as the dry run
-/// replays it for the items that the slide freezes, see `_plan-replay`. Typst
+/// The header of the last subslide of the slide as the dry run replays it for the items that the slide freezes, see `_plan-replay`. Typst
 /// lays the header out before the body, so it comes before the last subslide. A
 /// header that shows no change of an item and makes no element that steps one,
 /// like the title and the number of a slide, replays nothing. It is the header of
@@ -1659,9 +1735,8 @@
 ///
 /// - items (array): The frozen items of the slide.
 /// - header (content): The header as the dry run builds it.
-/// - ordinal (int): The position of the slide in the document, from 1.
 /// - keep-headings (bool): See `get-update-marks`.
-/// - map (dictionary): The marks of the document, see `_get-document-map`.
+/// - slide-map (dictionary): The record of the slide, see `_get-document-map`.
 /// - is-in-document (bool): Whether the document holds the header, see
 ///   `plan-last-subslide-replay`.
 ///
@@ -1669,18 +1744,17 @@
 #let build-header-replay(
   items,
   header,
-  ordinal,
   keep-headings,
-  map,
+  slide-map,
   is-in-document: true,
 ) = {
   if not is-in-document {
     return filter-to-item-updates(
-      _plan-content-replay(items, keep-headings).marks,
+      _plan-content-replay(items, none, keep-headings).marks,
       header,
     )
   }
-  let range = _find-last-header(ordinal, map)
+  let range = slide-map.header
   let elements = _find-element-counter(items)
   let is-showing-change = _contains-item-change(
     get-update-marks(items, keep-headings: keep-headings),
@@ -1701,17 +1775,16 @@
   plan.element-steps
 }
 
-/// How all subslides of the slide with this ordinal are replayed for the items
-/// that the slide does not freeze, which change on every subslide, see
+/// How all subslides of the slide are replayed for the items that the slide does
+/// not freeze, which change on every subslide, see
 /// `_plan-replay`.
 ///
 /// Needs a `context`.
 ///
 /// - items (array): The items that the slide does not freeze.
 /// - subslides (array): The subslides as the dry run parses them.
-/// - ordinal (int): The position of the slide in the document, from 1.
 /// - keep-headings (bool): See `get-update-marks`.
-/// - map (dictionary): The marks of the document, see `_get-document-map`.
+/// - slide-map (dictionary): The record of the slide, see `_get-document-map`.
 /// - is-in-document (bool): Whether the document holds all the subslides, see
 ///   `plan-last-subslide-replay`.
 ///
@@ -1719,20 +1792,21 @@
 #let plan-slide-replay(
   items,
   subslides,
-  ordinal,
   keep-headings,
-  map,
+  slide-map,
   is-in-document: true,
 ) = if is-in-document {
   _plan-replay(
     items,
     subslides,
-    _find-slide(ordinal, map),
+    if slide-map.last != none {
+      (start: slide-map.page-start, end: slide-map.last.end)
+    },
     none,
     keep-headings,
   )
 } else {
-  _plan-content-replay(items, keep-headings)
+  _plan-content-replay(items, none, keep-headings)
 }
 
 /// Marks, in the dry run, the values that the slide with this ordinal starts
@@ -1829,11 +1903,11 @@
 ///
 /// - ordinal (int): The position of the slide in the document, from 1.
 /// - items (array): The frozen items of the slide.
-/// - map (dictionary): The marks of the document, see `_get-document-map`.
+/// - slide-map (dictionary): The record of the slide, see `_get-document-map`.
 ///
 /// -> content
-#let _build-dry-run-mismatch-warnings(ordinal, items, map) = {
-  let last-subslide = _find-last-subslide(ordinal, map)
+#let _build-dry-run-mismatch-warnings(ordinal, items, slide-map) = {
+  let last-subslide = slide-map.last
   let dry-end = _build-dry-run-end-marker(ordinal)
   if last-subslide == none or query(dry-end).len() != 1 { return none }
   let real-end = last-subslide.end
@@ -1860,7 +1934,11 @@
           + repr(in-slide)
           + ", but the dry run has "
           + repr(in-dry-run)
-          + ". Announce changes in a context with touying-notify-contextual-update.",
+          + ". Announce changes in a context with touying-notify-contextual-update."
+          + if _is-theorion-counter(item)
+            and (item.get-inherited-levels)(real-end) > 0 {
+            " If the counter takes the levels of headings and no heading has a number yet, `set-leading-zero(true)` of Theorion keeps its count."
+          },
       )
     }
   }
@@ -2046,7 +2124,7 @@
   let markers = query(marker)
   assert(
     markers.len() <= 1,
-    message: "the dry run of the frozen items has a start of this slide more than once",
+    message: "a theme is applied more than once, so the slides are laid out twice. Apply one theme per document. If there is only one, this is a bug in touying, please report it.",
   )
   // Before the dry run is there, only the footnotes are taken back.
   let candidates = if markers.len() == 1 {
@@ -2144,18 +2222,28 @@
 /// show, so that the next slide starts with the values that the presentation has
 /// there: sets the items to what the dry run holds at the end of the slide, which
 /// is what the presentation leaves them with. The items in `except` are left
-/// alone, as the last page shown has already left them there.
+/// alone, as the last page shown has already left them there. It belongs to the
+/// end of the footer, behind everything that the page makes, as the dry run holds
+/// the footer of the slide too. The last slide has nothing behind it.
 ///
 /// - except (array): Items that the slide has already left as it should.
 ///
 /// -> content
 #let build-catch-up(except) = context {
-  let marker = _build-dry-run-end-marker(_slide-ordinal.get().first())
-  let dry-run = _get-dry-run-slides()
+  let ordinal = _slide-ordinal.get().first()
+  if ordinal == _slide-ordinal.final().first() { return }
+  // A footer lies on every page that the body runs over. Only the last of them
+  // is behind the end of the body.
+  if counter(_last-subslide-end-marker).get().first() < ordinal { return }
+  let marker = _build-dry-run-end-marker(ordinal)
   // Before the dry run is laid out, in the first layout pass, there is nothing to
-  // read.
-  if dry-run == none or query(marker).len() != 1 { return }
-  for item in dry-run.items {
+  // read. The items come from the one marker that starts the dry run: reading
+  // them from the start of every slide would give each page of the document a
+  // query result as long as the document.
+  if query(marker).len() != 1 { return }
+  let start = query(_dry-run-start-marker)
+  if start.len() != 1 { return }
+  for item in start.first().value.items {
     if item not in except and not _is-append-only(item) {
       _set-item(item, _read-at(item, marker))
     }
@@ -2189,13 +2277,13 @@
       )
       // The headings of the document are only looked for if one of the slides
       // needs them, as one walk through all of them costs time.
-      let map = _get-document-map(
+      let (slides: slide-maps, entries: all-entries) = _get-document-map(
         change-labels: if slide-keeps-headings.any(keep => keep) {
           get-update-marks(items).labels
         },
       )
-      let first-start = map.slides.at(first).page-start
-      [#metadata(none)#_dry-run-start-marker]
+      let first-start = slide-maps.at(first).page-start
+      [#metadata((items: items))#_dry-run-start-marker]
       place(hide({
         // Start from the values at the first animated slide, as the region lies
         // behind all the slides.
@@ -2203,19 +2291,27 @@
           _set-item(item, _read-at(item, first-start))
         }
         for (position, slide) in dry-run-slides.enumerate() {
+          let keep-headings = slide-keeps-headings.at(position)
+          let slide-numbering = slide.value.numbering
+          set heading(numbering: slide-numbering.heading)
+          set math.equation(numbering: slide-numbering.equation)
+          set figure(numbering: slide-numbering.figure)
           (slide.value.build-dry-run)(
             first + position + 1,
             items,
-            slide-keeps-headings.at(position),
+            keep-headings,
             position == dry-run-slides.len() - 1,
-            map,
+            slide-maps.at(first + position, default: _missing-slide-record),
+            if keep-headings {
+              all-entries.at(first + position, default: none)
+            },
           )
         }
         for (position, slide) in dry-run-slides.enumerate() {
           _build-dry-run-mismatch-warnings(
             first + position + 1,
             slide.value.items,
-            map,
+            slide-maps.at(first + position, default: _missing-slide-record),
           )
         }
       }))

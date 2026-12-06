@@ -7,6 +7,19 @@
 /// (speaker notes, alerts, animated equations/code/reducers)
 /// ------------------------------------------------
 
+/// The mark of `touying-fn-wrapper-raw` without the box around it, for a caller
+/// that reads its value and takes no label.
+///
+/// - fn (function): The function the mark calls.
+/// - args (arguments): The arguments for the function.
+///
+/// -> content
+#let _raw-mark(fn, args: arguments()) = [#metadata((
+  kind: "touying-fn-wrapper-raw",
+  fn: fn,
+  args: args,
+))<touying-temporary-mark>]
+
 /// A raw version of `touying-fn-wrapper` that does not support `last-subslide` or `repetitions`.
 /// It is for wrapping functions that should be affected by the repetition counter surrounding them.
 /// e.g. `utils.alert`
@@ -14,6 +27,11 @@
 /// Positional arguments are parsed like ordinary slide content, so `#pause`,
 /// `#meanwhile` and touying-fn-wrappers (`#only`, `#uncover`, `#effect`, ..) work
 /// inside them, as does nesting another `touying-fn-wrapper-raw`.
+///
+/// A label after the call goes on what the function returns. A sequence, or a
+/// result with a label of its own, gets an invisible marker in front that
+/// carries the label, so the layout is unchanged. The label is on every subslide
+/// unless the result's element function is in `label-only-on-last-subslide`.
 ///
 /// - fn (function): The function that will be called like `(self: none, ..args) => { .. }`.
 ///
@@ -24,11 +42,7 @@
 #let touying-fn-wrapper-raw(
   fn,
   ..args,
-) = [#metadata((
-  kind: "touying-fn-wrapper-raw",
-  fn: fn,
-  args: args,
-))<touying-temporary-mark>]
+) = box(_raw-mark(fn, args: args))
 
 
 /// Speaker notes are a way to add additional information to your slides that is not visible to the audience. This can be useful for providing additional context or reminders to yourself.
@@ -269,7 +283,35 @@
   ))<touying-temporary-mark>]
 }
 
-/// Automatically reduces the content with the given package and given or predefined bindings. Only works if the package exposes the bindings or its name and touying defines the bindings for the name.
+/// Builds the mark for `touying-reduce` given a function.
+///
+/// - environment (function): Called with the leading positional arguments, the
+///   named arguments and the body of the subslide last.
+/// - args (arguments): The leading positional arguments and the body last, and
+///   the named arguments.
+///
+/// -> content
+#let _reduce-environment(environment, ..args) = {
+  assert(
+    args.pos().len() > 0,
+    message: "`touying-reduce` with a function needs the body as the last positional argument.",
+  )
+  let (..leading, body) = args.pos()
+  touying-fn-wrapper-raw(
+    (self: none, body) => environment(..leading, ..args.named(), body),
+    body,
+  )
+}
+
+/// Automatically reduces the content with the given package via predefined bindings or supplied ones. Only works if the package exposes the bindings, or its name and touying defines the bindings given the name.
+///
+/// You may also supply a reduce function directly. In that case touying will use its default cover methods. This allows e.g. animated theorion theorems and proofs. The reduce function must receive the body to be reduced as its last positional argument. Its leading positional and its named arguments go to the function, and `bindings` is ignored.
+///
+/// ```typst
+/// #let theorem = touying-reduce.with(theorem)
+/// #let proof = touying-reduce.with(proof)
+/// #theorem(title: "Euclid")[There are infinitely many primes. #pause Really.]
+/// ```
 ///
 /// Usage:
 /// ```typst
@@ -286,14 +328,18 @@
 /// })
 /// ```
 ///
-/// - package (module): The external package to integrate with touying. It should expose its name for auto-binding to work (e.g. `cetz`).
-/// - bindings (dictionary): Optional explicit bindings for the reduce and cover functions. Should be a dictionary with keys `reduce` and `cover`, where each value is a closure taking in the module and returning the function you need: e.g. `mod=>mod.hide`. If any fields are `none`, it uses the package's own `touying-reducer-bindings` when they are usable (a dictionary whose `reduce` and `cover` are functions), and otherwise the predefined bindings in `extern.auto-reducer-bindings` for the package's name.
+/// - package (module, function): The external package to integrate with touying (see the param bindings for more details). Or a function whose last positional argument is a body of content.
+/// - bindings (dictionary): Optional explicit bindings for the reduce and cover functions. Should be a dictionary with keys `reduce` and `cover`, where each value is a closure taking in the module and returning the function you need: e.g. `mod=>mod.hide`. If any fields are `none`, it uses the package's own `touying-reducer-bindings` when they are usable (a dictionary whose `reduce` and `cover` are functions), and otherwise the predefined bindings in `extern.auto-reducer-bindings` given the package's name if the package exposes that.
 /// - args (arguments): The positional and named arguments passed to the reduce function.
 /// -> content
 #let touying-reduce(package, bindings: (reduce: none, cover: none), ..args) = {
+  if type(package) == function {
+    return _reduce-environment(package, ..args)
+  }
   assert(
     type(package) == module,
-    message: "Package for reduce() must be a module. Got: " + repr(package),
+    message: "Package for reduce() must be a module or a function. Got: "
+      + repr(package),
   )
   let pckg = dictionary(package)
 

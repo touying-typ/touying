@@ -12,14 +12,10 @@
 //   [2] Knuth ... and 3 "shown want 3", counter 3 (want 3).
 // Page 4, slide "After": marker 4 "after want 4", counter 4 (want 4). Every
 //   subslide of the slide before counted the two footnotes once.
-// Page 5: the bibliography slide, nothing else.
 
 #import "/lib.typ": *
 #import themes.simple: *
-
-#let bib-data = bytes(
-  "@book{k, author={Knuth}, title={The Art}, publisher={P}, year={1968}}",
-)
+#import "../../frozen/common.typ": *
 
 #show: simple-theme.with(
   aspect-ratio: "16-9",
@@ -36,11 +32,9 @@ Before#footnote[before, want 1]
 
 == Covered
 #uncover("2-")[See @k] Shown#footnote[shown, want 3] \
-#context [counter #counter(footnote).get().first(), want 3]
+#context [counter #counter(footnote).get().first(), want 3#assert.eq(counter(footnote).get(), (3,))]
 
 == After
 After#footnote[after, want 4] \
-#context [counter #counter(footnote).get().first(), want 4]
-
-== Bibliography
-#bibliography(bib-data, title: none)
+#context [counter #counter(footnote).get().first(), want 4#assert.eq(counter(footnote).get(), (4,))]
+#place(hide(bibliography(bib-k, title: none)))

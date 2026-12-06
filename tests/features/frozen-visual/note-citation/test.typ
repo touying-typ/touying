@@ -8,8 +8,7 @@
 //
 // Page 1, slide "Before": marker 1, entry "1 before, want 1".
 // Page 2, slide "Cited", subslide 1: "A citation" with marker 2 and the entry
-//   2 Knuth ...; the plain footnote is still covered, so no entry 3. The
-//   printed counter is 2 (want 2).
+//   2 Knuth ...; the plain footnote is still covered, so no entry 3.
 // Page 3, slide "Cited", subslide 2: marker 2 on the citation and marker 3 on
 //   "a plain footnote"; entries 2 Knuth ... and 3 "plain, want 3". Counter 3.
 //   KNOWN BUG: the entry 2 should be the same full note as on page 2, "Knuth,
@@ -18,14 +17,10 @@
 //   a repeated citation and prints the short form "Knuth, The Art.". The numbers
 //   are right.
 // Page 4, slide "Plain": marker 4 "later, want 4" and counter 4 (want 4).
-// Page 5: the bibliography slide.
 
 #import "/lib.typ": *
 #import themes.simple: *
-
-#let bib-data = bytes(
-  "@book{k, author={Knuth}, title={The Art}, publisher={P}, year={1968}}",
-)
+#import "../../frozen/common.typ": *
 
 #set cite(style: "chicago-notes")
 #show: simple-theme.with(
@@ -47,6 +42,4 @@ and a plain footnote#footnote[plain, want 3] \
 == Plain
 Later#footnote[later, want 4] \
 #context [counter #counter(footnote).get().first(), want 4]
-
-== Bibliography
-#bibliography(bib-data, title: none)
+#place(hide(bibliography(bib-k, title: none)))

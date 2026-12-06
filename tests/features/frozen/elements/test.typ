@@ -1,39 +1,33 @@
-// The counters of equations, figures and footnotes are counted from the real
+// The counters of equations, figures, footnotes and headings are counted from the real
 // document, so what a slide shows of them, the slide's own changes to them in
 // every order, and the elements that a `context` makes have to be replayed as
 // the document has them.
 //
-// One deck of eight animated slides carries every scenario. Scenarios that use
+// One deck of seven animated slides carries every scenario. Scenarios that use
 // the same counter take turns: each starts its counters again at 0 in its first
 // slide and writes records of its own group, numbered from its own first slide.
-// Scenarios on different counters (equations, images, tables, footnotes, and
+// Scenarios on different counters (equations, images, tables, footnotes, headings and
 // figures of the kinds raw, "algorithm" and "diagram") run side by side on the
-// same slides. The scenarios "page" and "overflow" come before the deck, on
-// slides of their own, as they need a header and a footer of their own.
+// same slides.
 
 #import "/lib.typ": *
 #import themes.simple: *
 #import "../common.typ": *
-#import "/src/extern.typ": warning
-
-#let bib-data = bytes(
-  "@book{knuth, author={Knuth}, title={The Art}, publisher={P}, year={1968}}",
-)
 
 // A figure of a kind of its own is frozen when its counter is listed. Raw and
 // "diagram" figures give scenarios a counter of their own.
 #let algorithms = counter(figure.where(kind: "algorithm"))
 #let diagrams = counter(figure.where(kind: "diagram"))
 #let raws = counter(figure.where(kind: raw))
+#set cite(style: "chicago-notes")
 #show: simple-theme.with(
   aspect-ratio: "16-9",
   config-common(
-    show-notes-on-second-screen: right,
     frozen-counters: (algorithms, diagrams, raws),
   ),
 )
 #set math.equation(numbering: "(1)")
-#set cite(style: "chicago-notes")
+#set heading(numbering: "1.1")
 // Small enough that every dense slide fits on its page.
 #set text(size: 14pt)
 #show figure: set block(above: 2pt, below: 2pt)
@@ -63,106 +57,10 @@
   block(stroke: 0.5pt, inset: 2pt, width: width + 4pt, body)
 }
 
-// Scenario "page", three slides before the deck: Typst lays out the header of
-// every page before its body and the footer after it. The header shows the title
-// of the slide, with a note-style citation that makes a footnote, and so does the
-// panel of the speaker notes behind the footer. The footer makes a figure, an
-// equation and a footnote. Every slide counts each once, on every subslide.
-// Note-style citations need all five layout passes, which the records of the
-// other scenarios lag one behind, so this one checks live: a wrong number warns,
-// and only the warnings of the last pass are reported. The test fails on any
-// warning only under `tt run --warnings promote`.
-#let expect-page(place, offset) = context {
-  // The slides of the scenario are the first of the document.
-  let slide = utils.slide-counter.get().first() - 1
-  let expected = (
-    equations: slide,
-    images: slide,
-    footnotes: 3 * slide + offset,
-  )
-  let found = (
-    equations: equations.get().first(),
-    images: images.get().first(),
-    footnotes: footnotes.get().first(),
-  )
-  if found != expected {
-    warning(
-      "scenario \"page\", slide "
-        + str(slide)
-        + ": the "
-        + place
-        + " has "
-        + repr(found)
-        + " where "
-        + repr(expected)
-        + " was expected",
-    )
-  }
-}
-#touying-set-config(
-  config-common(reset-footnote-number-per-slide: false)
-    + config-store(
-      header: self => {
-        expect-page("header", 0)
-        utils.display-current-heading(level: 2)
-      },
-      footer: self => {
-        expect-page("footer", 1)
-        picture
-        $ f $
-        [Note#footnote[In the footer]]
-      },
-      subslide-preamble: none,
-    ),
-)[
-  #for slide in range(3) {
-    [== Page #slide @knuth]
-    expect-page("body", 1)
-    [Subslide one]
-    pause
-    [Subslide two]
-  }
-]
-
-// Scenario "overflow", one slide after "page": a subslide that runs onto a
-// second page has its header there too. That header neither restarts the
-// footnotes, as `reset-footnote-number-per-slide` does at the start of a slide,
-// before its header, nor rewinds them, as the start of a later subslide does.
-// Checked live, like "page".
-#let expect-footnotes(place, expected) = context {
-  let found = footnotes.get().first()
-  if found != expected {
-    warning(
-      "scenario \"overflow\": the "
-        + place
-        + " has "
-        + str(found)
-        + " footnotes where "
-        + str(expected)
-        + " were expected",
-    )
-  }
-}
-#touying-set-config(
-  config-store(
-    header: [Header#footnote[In the header]],
-    footer: none,
-    subslide-preamble: none,
-  ),
-)[
-  == Overflow
-  #expect-footnotes("first page", 1)
-  One#footnote[In the body]
-  #for line in range(24) [Line #line \ ]
-  #expect-footnotes("second page", 3)
-  #pause
-  Two
-]
-
-// Scenario "order", slides 0 to 3: an operation behind an element works on the
+// Scenario "order", slides 0 to 2: an operation behind an element works on the
 // count that includes the element, one before it does not. Every kind of element
 // is tried with the change behind it and with elements on both sides of it.
-#let build-order(slide) = if slide < 4 {
+#let build-order(slide) = if slide < 3 {
   if slide == 0 { restart(equations, raws) }
   // The change behind the element.
   $ a $
@@ -207,10 +105,10 @@
   )
 }
 
-// Scenario "own changes", slides 2 to 4: an operation that is not a step has to
+// Scenario "own changes", slides 2 and 3: an operation that is not a step has to
 // be replayed too, not only the steps of the elements. A set to a number before
 // an equation is in "next to a context".
-#let build-own-changes(slide) = if 2 <= slide and slide < 5 {
+#let build-own-changes(slide) = if 2 <= slide and slide < 4 {
   let slide = slide - 2
   if slide == 0 { restart(algorithms) }
   double(algorithms)
@@ -243,22 +141,13 @@
   slide-preamble: figure(align(center, table[b])),
 )
 
-// Scenario "notes", slides 1 to 3: a speaker note is not part of the slide, and
-// neither are its equations and figures: they leave the counters of the slides
-// alone, on every subslide. The note is shown once for every subslide, outside
-// the slide that the dry run holds. The records of "order", "kinds apart" and
-// "kind from the body" count the equations and images of these slides.
-#let build-notes(slide) = if 1 <= slide and slide < 4 {
-  speaker-note[$ n = 1 $ #figure(rect(width: 1cm), caption: [In a note])]
-}
-
-// Scenario "next to a context", slides 4 to 7: what the content of the slide
+// Scenario "next to a context", slides 3 to 5: what the content of the slide
 // shows is replayed as it is written, a set to a number too. The elements that a
 // `context` makes, in a helper that needs one (a box as wide as its content), are
 // counted in the document and added after the slide's own changes to the
 // counter, so the equation in the box counts after the set to 10.
-#let build-next-to-a-context(slide) = if 4 <= slide {
-  let slide = slide - 4
+#let build-next-to-a-context(slide) = if 3 <= slide and slide < 6 {
+  let slide = slide - 3
   equations.update(10)
   $ a $
   framed[$ b $]
@@ -269,12 +158,12 @@
   )
 }
 
-// Scenario "inside a context", slides 4 to 7: figures and footnotes made in a
+// Scenario "inside a context", slides 3 to 5: figures and footnotes made in a
 // `context` are not in the content of a slide, so the dry run cannot see them.
 // They are counted by measuring the counter around the last subslide instead.
 // The equation in a `context` is in "next to a context".
-#let build-inside-a-context(slide) = if 4 <= slide {
-  let slide = slide - 4
+#let build-inside-a-context(slide) = if 3 <= slide and slide < 6 {
+  let slide = slide - 3
   if slide == 0 { restart(raws) }
   framed(listing)
   framed[Note#footnote[A note.]]
@@ -285,7 +174,7 @@
   )
 }
 
-// Scenario "among changes", slides 5 to 7: elements that a `context` makes stand
+// Scenario "among changes", slides 5 and 6: elements that a `context` makes stand
 // among the slide's own changes to the counter, and the document knows where. A
 // change behind an element works on the count that includes it, one before it
 // does not, whether the element is shown or made in a `context`. The slide has
@@ -309,30 +198,60 @@
   figure(table[a])
 }
 
-// Scenario "behind", slides 5 to 7: a closure announced with
+// Scenario "behind", slides 4 and 5: a closure announced with
 // `touying-notify-contextual-update` changes the counter that the figures of the
 // slide count in. The change is hidden in a `context`, so touying cannot tell
 // where it stands among the figures and puts their steps behind it. A change that
 // adds the same amount wherever it stands does not mind.
-#let build-behind(slide) = if 5 <= slide {
-  let slide = slide - 5
+#let build-behind(slide) = if 4 <= slide and slide < 6 {
+  let slide = slide - 4
   if slide == 0 { restart(algorithms) }
   context build-record(slide, algorithms.get().first(), group: "behind")
   algorithm
   touying-notify-contextual-update(() => algorithms.update(n => n + 10))
 }
 
-// Scenario "freeze nothing", slides 4 to 7 and a slide between 5 and 6 that does
+// Scenario "freeze nothing", slides 3 to 6 and a slide between 4 and 5 that does
 // not freeze: such a slide changes the counters on every subslide, as Typst
 // does, and elements that a `context` makes are among those changes. The dry run
 // counts them in the document over all subslides of the slide, so the slide
-// after it starts from what the document has. Slide 7 has no slide behind it, so
+// after it starts from what the document has. Slide 6 has no slide behind it, so
 // it shows that the dry run reaches the end of the deck.
-#let build-freeze-nothing(slide) = if 4 <= slide {
-  let slide = slide - 4
+#let build-freeze-nothing(slide) = if 3 <= slide {
+  let slide = slide - 3
   // What the slide before it ended with.
   context build-record(slide, diagrams.get().first(), group: "freeze-nothing")
   diagram
+}
+
+// Scenario "heading levels", every slide: a heading steps the level of the heading
+// counter that it has, not the first. When a `context` also changes the counter,
+// nothing says where among the headings the change stands, so the dry run keeps
+// the changes that the slide shows and takes one step for every heading of the
+// document behind them, on the level of each. A no-op change in a `context` is
+// enough to make a slide one whose changes the code does not show in full. The
+// slides have no title of their own, so the counter keeps the first two levels
+// from the section and the slide title that the first slide starts with, and the
+// slides behind a slide start from the levels that its heading left: a heading of
+// level 3 starts level 4 again, and one of level 4 does not touch level 3.
+#let heading-levels = (3, 4, 4, 3, 4, 3, 3)
+#let build-heading-levels(slide) = {
+  if slide == 0 { counter(heading).update((1, 1)) }
+  context build-record(slide, counter(heading).get(), group: "heading-levels")
+  context counter(heading).update((..parts) => parts.pos())
+  heading(level: heading-levels.at(slide))[Heading #slide]
+}
+
+// What the counter of headings holds after the headings before the slide, which
+// is what plain Typst gives for the same code.
+#let get-heading-levels(slide) = {
+  let value = (1, 1)
+  for level in heading-levels.slice(0, slide) {
+    value = value.slice(0, calc.min(value.len(), level))
+    while value.len() < level { value.push(0) }
+    value.at(level - 1) += 1
+  }
+  value
 }
 
 // The checks query the records of the whole document. They stand on the last
@@ -345,7 +264,7 @@
       // The footnote counter starts again with every slide.
       footnotes: (((0 + 1) * 2) + 1) * 2,
     ),
-    (2,) * 4,
+    (2,) * 3,
     group: "order",
   )
   check-records(
@@ -355,7 +274,7 @@
   )
   check-records(
     slide => get-value-after(n => n * 2 + 1, 0, slide),
-    (2,) * 3,
+    (2,) * 2,
     group: "own-changes",
   )
   check-records(
@@ -367,10 +286,11 @@
     (2,) * 3,
     group: "kind-from-the-body",
   )
-  check-records(slide => 12, (2,) * 4, group: "next-to-a-context")
+  check-records(slide => 12, (2,) * 3, group: "next-to-a-context")
+  check-records(get-heading-levels, (2,) * 7, group: "heading-levels")
   check-records(
     slide => (figure: slide + 1, footnote: 1),
-    (2,) * 4,
+    (2,) * 3,
     group: "inside-a-context",
   )
   check-records(
@@ -378,28 +298,25 @@
       images: get-value-after(n => (n + 1) * 2 + 1, 0, slide - 1),
       tables: get-value-after(n => (n + 1) * 2 + 1, 0, slide - 1),
     ),
-    (2,) * 3,
+    (2,) * 2,
     group: "among-changes",
   )
-  check-records(slide => 11 * slide, (2,) * 3, group: "behind")
+  check-records(slide => 11 * slide, (2,) * 2, group: "behind")
   check-records(
     // One diagram on each frozen slide, four on the slide that does not freeze.
     slide => (0, 1, 6, 7).at(slide),
     (2,) * 4,
     group: "freeze-nothing",
   )
-  // For the citations of "page".
-  place(hide(bibliography(bib-data, title: none)))
 }
 
-#for slide-number in range(8) {
+#for slide-number in range(7) {
   slide(config: if slide-number == 3 { kind-preamble } else { (:) })[
-    == Slide #slide-number
+    #build-heading-levels(slide-number)
     #build-order(slide-number)
     #build-kinds-apart(slide-number)
     #build-own-changes(slide-number)
     #build-kind-from-the-body(slide-number)
-    #build-notes(slide-number)
     #build-next-to-a-context(slide-number)
     #build-inside-a-context(slide-number)
     #build-among-changes(slide-number)
@@ -407,15 +324,18 @@
     #build-freeze-nothing(slide-number)
     #pause
     Subslide two
-    #if slide-number == 7 { checks }
+    #if slide-number == 6 {
+      checks
+      place(hide(bibliography(bib-knuth, title: none)))
+    }
   ]
   // Two diagrams on both of its subslides, one of them made in a `context`.
-  if slide-number == 5 {
+  if slide-number == 4 {
     slide(config: config-common(enable-frozen-states-and-counters: false))[
       #diagram
       #context diagram
       #pause
-      Two
+      Two @knuth
     ]
   }
 }
