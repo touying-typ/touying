@@ -1,14 +1,14 @@
 #import "../utils.typ"
 #import "../utils.typ": _normalize-effects, _with-base-placement
-#import "waypoints.typ": _waypoint-kinds, from-wp, get-first, get-last // needed to support alternatives repeat-last with waypoints
+#import "waypoints.typ": (
+  _resolve-waypoint-to-members, _waypoint-kinds, from-wp, get-first, get-last,
+) // needed to support alternatives repeat-last with waypoints
 #import "tree.typ"
 #import "subslides.typ": (
   _parse-subslide-indices, assert-no-negative-subslides, last-required-subslide,
   resolve-negative-subslides,
 )
-#import "parser.typ": (
-  _prepare-render-context, _render-at-subslide, _resolve-waypoint-to-members,
-)
+#import "parser.typ": _prepare-render-context, _render-at-subslide
 #import "blocks.typ": (
   alert, speaker-note, touying-equation, touying-fn-wrapper-raw, touying-mitex,
   touying-raw, touying-reducer,
@@ -328,7 +328,7 @@
 ///
 /// - uncover-cont (content): The content to display when visible.
 ///
-/// - cover-fn (function, auto): An optional cover function to use instead of the default cover method from the theme. Useful when using `uncover` inside external package integrations (e.g. `fletcher.hide` for fletcher diagrams).
+/// - cover-fn (function, auto): An optional cover function to use instead of the default cover method from the theme. Useful when using `uncover` inside external package integrations (e.g. `fletcher.cetz.draw.hide.with(bounds: true)` for fletcher diagrams).
 ///
 /// -> content
 #let uncover(visible-subslides, uncover-cont, cover-fn: auto) = {

@@ -2268,7 +2268,7 @@
 ///
 /// - uncover-cont (content): The content to display when visible.
 ///
-/// - cover-fn (function, auto): An optional cover function to use instead of the default cover method from the theme. Useful when using `uncover` inside external package integrations (e.g. `fletcher.hide` for fletcher diagrams).
+/// - cover-fn (function, auto): An optional cover function to use instead of the default cover method from the theme. Useful when using `uncover` inside external package integrations (e.g. `fletcher.cetz.draw.hide.with(bounds: true)` for fletcher diagrams).
 ///
 /// - resolved-subslides (int, array, str, label, dictionary, none): Optional, used internally by Touying for parsing the waypoints.
 ///

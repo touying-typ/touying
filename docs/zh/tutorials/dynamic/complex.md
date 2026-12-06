@@ -223,7 +223,7 @@ body 必须作为 `touying-fn-wrapper-raw` 的*位置*参数传入，这一点�
 
 ## touying-recall
 
-`touying-render` 接受的是你存在变量里的内容，而 `#touying-recall(<label>)` 接受的则是文档中已经存在于某处的内容。这个 label 必须挂在一个自身带有子幻灯片的对象上，比如一个内部含有 `#pause` 的带标签代码块，或者一个带标签的 `touying-reducer`：
+`touying-render` 接受的是你存在变量里的内容，而 `#touying-recall(<label>)` 接受的则是文档中已经存在于某处的内容。
 
 ```example
 >>> #import "@preview/touying:0.8.0": *
@@ -238,9 +238,13 @@ At its first stage that was #touying-recall(<fig>, subslides: 1).
 
 `subslides` 用来挑选阶段，`base:` 的含义与上文相同。这正是让一张带动画的图表可以在[文章模式](../../integration/article-mode)中派上用场的原因——否则在文章里就只会留下最后一帧。
 
-召回整张幻灯片时会再次输出这张幻灯片的标签，这会让标签出现两次。因此每个副本都会给标签加上编号：`<intro>` 的第一次 recall 带有 `<intro-1>`，其路标锚点为 `<intro-1.wp>`，第二次为 `<intro-2>`，依此类推，原幻灯片保留 `<intro>`。调用之后写一个标签则会用它来命名副本，`#touying-recall(<intro>)<intro-again>` 得到 `<intro-again>` 和 `<intro-again.wp>`。召回带标签的内容不会再次输出它的标签，但调用之后的标签会直接加在被召回的内容上，所以内容是图（figure）时，`#touying-recall(<fig>)<fig-again>` 可以用 `@fig-again` 引用。
+再次显示整张幻灯片会让它的标签第二次出现，而同一个标签在文档中只能出现一次。因此每个副本都会得到自己的名字。幻灯片 `<intro>` 第一次被再次显示时，副本被标记为 `<intro:touying-copy-1>`，第二次为 `<intro:touying-copy-2>`。幻灯片中其他所有带标签的内容在副本中也以同样的方式重命名：图 `<fig>` 变为 `<fig:touying-copy-1>`，副本中的 `@fig` 或 `#link(<fig>)` 也会被重定向，指向相应的元素。指向幻灯片之外的标签的引用保持不变。若想自己指定新标签，请在调用之后写一个标签：`#touying-recall(<intro>)<intro-again>`。
+
+这同样适用于普通内容，例如 `#touying-recall(<fig>)<fig-again>` 可以用 `@fig-again` 引用。
+
+与 render 不同，`touying-recall` 是回望过去：所有内容，即使是在 context 中计算出来的，都保持原样。**被冻结的**计数器和状态会进行时间旅行。之后编号会继续下去，就好像没有再次显示过任何东西一样。关于哪些内容会回到过去，请参阅[动画中的计数器与状态](freezing.md)。需要在新位置再次运行的代码请使用 `touying-render`。
 
 ## Callback-style variants
 
-当然，所有函数在 `utils` 中都有对应的回调风格版本。如果你无法使用或者不想使用这些自计数的动画函数，可以改用它们。
+所有动画函数在 `utils` 中都有对应的回调风格版本。如果你无法使用或者不想使用这些自计数的动画函数，可以改用它们。
 

@@ -2238,8 +2238,6 @@
 /// recalled copy of the slide goes back in time to.
 #let _recall-source-label(key) = label("touying-recall-source:" + key)
 
-/// The label of the mark that a recalled copy leaves where it starts, to which
-/// the copy goes back in time when it ends.
 /// Counts the recalled slides that a page is in, so that a page can tell whether
 /// it is in a copy. It is stepped on the first page of a copy and stepped back
 /// behind its last page. The slide counter cannot tell, as a copy has the number
@@ -2267,6 +2265,8 @@
 /// -> bool
 #let is-in-recalled-slide() = _recalled-flag.get().first() > 0
 
+/// The label of the mark that a recalled copy leaves where it starts, to which
+/// the copy goes back in time when it ends.
 #let _recall-start-label(copy) = label("touying-recall-start:" + copy)
 
 /// The marker in the dry run where the slide with this ordinal starts, before

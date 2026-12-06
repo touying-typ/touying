@@ -6,7 +6,7 @@
 
 #import "/lib.typ": *
 #import themes.simple: *
-#import "@preview/fletcher:0.5.8" as fletcher: edge, node
+#import "@preview/fletcher:0.6.0" as fletcher: edge, node
 
 #let fletcher-diagram = touying-reduce.with(fletcher)
 

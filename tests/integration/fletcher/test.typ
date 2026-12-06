@@ -1,6 +1,6 @@
 #import "/lib.typ": *
 #import themes.university: *
-#import "@preview/fletcher:0.5.8" as fletcher: edge, node
+#import "@preview/fletcher:0.6.0" as fletcher: edge, node
 
 // fletcher bindings for touying
 #let fletcher-diagram = touying-reduce.with(fletcher)
@@ -23,7 +23,7 @@
     spacing: 4em,
     edge((-1, 0), "r", "-|>", `open(path)`, label-pos: 0, label-side: center),
     node((0, 0), `reading`, radius: 2em),
-    edge((0, 0), (0, 0), `read()`, "--|>", bend: 130deg),
+    edge((0, 0), `read()`, "--|>", loop: top, size: 3em),
     pause,
     edge(`read()`, "-|>"),
     node((1, 0), `eof`, radius: 2em),
@@ -36,7 +36,7 @@
 
 == Fletcher with native uncover and only
 
-// Tests fn-wrappers inside the reducer: uncover uses fletcher.hide,
+// Tests fn-wrappers inside the reducer: uncover uses the hide of CeTZ,
 // only produces no output when hidden.
 #slide[
   #fletcher-diagram(

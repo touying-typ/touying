@@ -157,7 +157,11 @@
 ///
 /// - it (content): The citation.
 ///
-/// - per-page (bool): Whether a citation of a key that has a footnote on the same page refers to it. In article mode that is not stable.
+/// - per-page (bool): Whether a citation of a key that has a footnote on the same page refers to it. In article mode that is not stable. Default is `true`.
+///
+/// - numbering (str, function): The numbering of the footnote. Default is `"[1]"`.
+///
+/// - footnote-style (dictionary): The `typographic`, `baseline` and `size` of the footnote mark. Default is `(typographic: false, baseline: 0em, size: 1em)`.
 ///
 /// - slide-id (str, none): The slide and subslide that the citation is on, which touying sets. The footnotes of a subslide are labelled and deduplicated apart from those of every other one, so a label does not wait for the footnotes of the rest of the document. Without it the footnotes of a key are counted over the document.
 ///

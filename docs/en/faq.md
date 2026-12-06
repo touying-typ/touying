@@ -478,7 +478,7 @@ Use `touying-reduce` or the alias `touying-diagram` to wrap CeTZ canvas so Touyi
 >>> #import "@preview/touying:0.8.0": *
 >>> #import themes.simple: *
 >>> #show: simple-theme
-#import "@preview/cetz:0.5.2"
+#import "@preview/cetz:0.5.3"
 
 #let cetz-canvas = touying-reduce.with(cetz)
 
@@ -500,7 +500,7 @@ Use `touying-reduce` to wrap Fletcher diagrams so Touying can automatically find
 >>> #import "@preview/touying:0.8.0": *
 >>> #import themes.simple: *
 >>> #show: simple-theme
-#import "@preview/fletcher:0.5.8" as fletcher: diagram, node, edge
+#import "@preview/fletcher:0.6.0" as fletcher: diagram, node, edge
 
 #let fletcher-diagram = touying-reduce.with(fletcher)
 

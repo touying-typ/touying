@@ -222,7 +222,7 @@ A waypoint label in `subslides` names one of the rendered content's own waypoint
 
 ## touying-recall
 
-Where `touying-render` takes content you have in a variable, `#touying-recall(<label>)` takes content that is already somewhere in the document. The label has to sit on something that has subslides of its own, such as a labelled block containing a `#pause`, or a labelled `touying-reducer`:
+Where `touying-render` takes content you have in a variable, `#touying-recall(<label>)` takes content that is already somewhere in the document.
 
 ```example
 >>> #import "@preview/touying:0.8.0": *
@@ -237,12 +237,12 @@ At its first stage that was #touying-recall(<fig>, subslides: 1).
 
 `subslides` picks the stage, and `base:` has the same meaning as above. This is what makes an animated diagram usable in [Article Mode](../../integration/article-mode), where only the final frame would otherwise survive.
 
-Recalling a whole slide shows its labels a second time, and a label may only occur once in a document. So each copy gets its own names. The first recall of `<intro>` is called `<intro:touying-copy-1>`, the second `<intro:touying-copy-2>`, and the slide keeps `<intro>`. Everything else with a label in the slide is renamed in the copy in the same way: a figure `<fig>` becomes `<fig:touying-copy-1>`, and a `@fig` or `#link(<fig>)` in the copy points at the figure of the copy. References to labels outside of the slide stay as they are. To choose the name yourself, write a label after the call: `#touying-recall(<intro>)<intro-again>`.
+Recalling a whole slide shows its labels a second time, and a label may only occur once in a document. So each copy gets its own names. The first recall of slide `<intro>` is labelled `<intro:touying-copy-1>`, the second `<intro:touying-copy-2>`. Everything else with a label in the slide is renamed in the copy in the same way: a figure `<fig>` becomes `<fig:touying-copy-1>`, and a `@fig` or `#link(<fig>)` in the copy also get redirected to point at the respective elements. References to labels outside of the slide stay as they are. To choose the new label yourself, write one after the call: `#touying-recall(<intro>)<intro-again>`.
 
-Recalling other content does not repeat its label, but a label after the call goes onto the recalled content, so `#touying-recall(<fig>)<fig-again>` can be referenced as `@fig-again` where the content is a figure.
+This also works for content, e.g.`#touying-recall(<fig>)<fig-again>` can be referenced as `@fig-again`.
 
-A recall is a look into the past: the content looks the way it looked the first time, with the same numbers, and afterwards the numbering goes on as if nothing had been shown again. See [Counters and States in Animations](freezing.md) for what goes back in time. Code that has to run again at the new place is `touying-render`.
+A recall, in contrast to render, is a look into the past, all content, even if computed in context, stays the way it was. **Frozen** counters and states are time travelled. Afterwards the numbering goes on as if nothing had been shown again. See [Counters and States in Animations](freezing.md) for what goes back in time. Code that has to run again at the new place is `touying-render`.
 
 ## Callback-style variants
 
-All function of course have their callback counterpart in `utils`. Use those if you cannot or don't want to use the self-counting animation functions.
+All animation function have their callback counterpart in `utils`. Use those if you cannot or don't want to use the self-counting animation functions.

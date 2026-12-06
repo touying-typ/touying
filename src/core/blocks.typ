@@ -151,7 +151,7 @@
 /// `)
 /// ```
 ///
-/// - mitex (function): The mitex function. You can import it by code like `#import "@preview/mitex:0.2.6": mitex`.
+/// - mitex (function): The mitex function. You can import it by code like `#import "@preview/mitex:0.2.7": mitex`.
 ///
 /// - block (bool): Whether the equation is a block element. Default is `true`.
 ///
@@ -199,7 +199,7 @@
 ///
 /// - lang (auto, none, str): The language for syntax highlighting. Default is `auto`, which takes the language of the raw block body, or else leaves it to `set raw(lang: ..)`. `none` turns highlighting off.
 ///
-/// - fill-empty-lines (bool): Whether to replace hidden lines with a line that shows nothing, so that the block keeps its size and the visible lines keep their place, also where the last lines are hidden. The line holds a zero-width space, so a package that cuts empty lines at the end of a block, like Codly, keeps the room too. A package that numbers the lines shows the numbers of the hidden ones. Default is `true`.
+/// - fill-empty-lines (bool): Whether to replace hidden lines with layout preserving space. Default is `true`.
 ///
 /// - simple (bool): When `true`, use `#pause;` and `#meanwhile;` as direct split markers (similar to how `touying-mitex` uses `\pause`). Default is `false`.
 ///

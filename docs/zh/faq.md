@@ -20,7 +20,7 @@ Touying 提供多个内置主题，通过导入并应用主题函数即可切换
 
 == Slide
 
-Using the simple theme.
+This uses the simple theme.
 ```
 
 其他内置主题包括 `themes.default`、`themes.metropolis`、`themes.aqua`、`themes.dewdrop`、`themes.stargazer`、`themes.university` 等。
@@ -31,12 +31,14 @@ Using the simple theme.
 
 ```example
 #import "@preview/touying:0.8.0": *
-#import themes.metropolis: *
-#show: metropolis-theme.with(
+#import themes.simple: *
+
+#show: simple-theme.with(
   aspect-ratio: "16-9",
   config-colors(primary: rgb("#d94f00")),
   config-info(title: [Custom Color], author: [Author]),
 )
+
 = Section
 
 == Slide
@@ -469,7 +471,7 @@ This slide is in the appendix and does not increment the main counter.
 >>> #import "@preview/touying:0.8.0": *
 >>> #import themes.simple: *
 >>> #show: simple-theme
-#import "@preview/cetz:0.5.2"
+#import "@preview/cetz:0.5.3"
 
 #let cetz-canvas = touying-reduce.with(cetz)
 
@@ -491,7 +493,7 @@ This slide is in the appendix and does not increment the main counter.
 >>> #import "@preview/touying:0.8.0": *
 >>> #import themes.simple: *
 >>> #show: simple-theme
-#import "@preview/fletcher:0.5.8" as fletcher: diagram, node, edge
+#import "@preview/fletcher:0.6.0" as fletcher: diagram, node, edge
 
 #let fletcher-diagram = touying-reduce.with(fletcher)
 
@@ -740,7 +742,7 @@ Slide with a custom header and footer.
 配合使用的参数：
 
 - **`clip`**（默认 `false`）：设为 `true` 时，超出幻灯片高度的内容会被视觉截断。
-- **`detect-overflow`**（默认 `true`）：设为 `true` 时，会通过布局测量检测溢出，一旦内容高度超出幻灯片高度就会发出警告，便于及早发现问题（编译仍会继续）；设为 `false` 可避免额外的布局开销。
+- **`detect-overflow`**（默认 `auto`：`breakable` 为 `false` 时开启）：开启时，会通过布局测量检测溢出，一旦内容高度超出幻灯片高度就会发出警告，便于及早发现问题（编译仍会继续）；设为 `false` 可避免额外的布局开销。
 
 ```typst
 // Prevent overflow, warn on overflow (default behavior when breakable: false)
@@ -844,18 +846,23 @@ More content.
 ```example
 #import "@preview/touying:0.8.0": *
 #import themes.simple: *
-#show: simple-theme
-= Section
 
-== First Slide
+#show: simple-theme.with(
+  aspect-ratio: "16-9",
+  config-common(horizontal-line-to-pagebreak: true),
+)
+
+= First Section
+
+== Slide One
 
 Content here.
 
 ---
 
-== Second Slide
+== Slide Two
 
-Created by `---`.
+Separated by horizontal rule.
 ```
 
 ---

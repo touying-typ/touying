@@ -32,10 +32,7 @@ To show the series of a diagram one by one, make a reducer for `lq.diagram`. You
 )
 ```
 
-A reducer is needed because `lq.diagram` reads all its series at once, so a `pause` between them is not seen. The cover function removes what draws a series and its legend entry, and keeps what the axes need. Nothing has to be frozen, because a diagram has no counter. The options of `lq.diagram`, like `width`, go into the call.
 
 ## Good to know
 
-- `touying-reduce.with(lq.diagram)` fails with "Unexpected child". `touying-reduce(lq, ..)` fails with "not supported by `touying-reduce()`", because Lilaq does not tell touying how to reduce it. Use the reducer above. The minimal examples are in `local/integration/lilaq/`.
-- The cover above was checked with `lq.plot`, `lq.scatter`, `lq.bar`, `lq.stem`, `lq.hlines`, `lq.rect`, `lq.colormesh` and `lq.place`.
-- A `figure` keeps its caption after its body, so a `pause` in the body hides the caption until the body is complete. To show the caption from the first subslide, end the body with `#meanwhile`: `#figure(caption: [..])[ #lilaq-diagram(..) #meanwhile ]`.
+- A `figure` keeps its caption after its body, so a `pause` in the body hides the caption until the body is complete. To show the caption from the first subslide, start it with `#meanwhile`: `#figure(caption: [#meanwhile ..])[ #lilaq-diagram(..) ]`.

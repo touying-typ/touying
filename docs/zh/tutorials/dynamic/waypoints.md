@@ -53,7 +53,7 @@ sidebar_position: 7
 
 这将产生 5 个 subslides：项目分别出现在 2、3、4（隐式 `<list>` 路标前进到 subslide 2），`<done>` 在 subslide 5 触发。
 
-> 注意：路标会捕获其后的所有 subslides 直到下一个路标出现。
+> 注意：路标会捕获其后的所有 subslides 直到下一个路标出现。你可以把它们想象成带标题的小节。
 
 ## 非前向路标
 
@@ -78,9 +78,9 @@ sidebar_position: 7
   #waypoint(<part:main>)
   Main
 
-  #uncover(<part>)[从第一个 part: 路标开始显示]
+  #uncover(<part>)[Shown from the first part: waypoint on.]
 
-  #effect(text.with(fill: red), <part:main>)[只在 main 处高亮]
+  #effect(text.with(fill: red), <part:main>)[Highlighted only during main.]
 ]
 ```
 
@@ -150,7 +150,7 @@ sidebar_position: 7
 
 ## 显式路标起点
 
-你还可以为路标设置显式的起点值，既可以使用 subslide 索引，也可以使用其他路标：
+你还可以为路标设置显式的起点值，既可以使用 subslide 索引，也可以使用其他路标。`start` 属于 `#waypoint` 本身，`#uncover`、`#only` 等并不接受 `start` 参数，并且设置它会覆盖 `advance`，也会覆盖路标在内容中的位置。
 
 ```typst
 #slide(composer: (1fr, 1fr))[
@@ -161,7 +161,8 @@ sidebar_position: 7
   ]
   #pause
   Some remark.
-  #uncover(<done>, start: 4)[All done, even before the remark!]
+  #waypoint(<done>, start: 4)
+  #uncover(from-wp(<done>))[All done, even before the remark!]
 ][
   #waypoint(<parallel>, start: <done>)
   Explaining stuff.
@@ -170,9 +171,11 @@ sidebar_position: 7
 ]
 ```
 
+这里 `<done>` 被固定在 subslide 4，因此 "All done" 会比 subslide 5 上的备注提前一步显示，而第二栏中的 `<parallel>` 则从 `<done>` 所在的位置开始。
+
 ## 全局链接锚点
 
-路标还会在其捕获内容的末尾——也就是该路标最后一个 subslide 处——发出一个链接锚点。如果你的幻灯片标记为 `<myslide>`，路标标记为 `<first-wp>`，那么你就可以通过 `<myslide.first-wp>` 来引用它。幻灯片的标签可以是标题标签（`== Title <myslide>`），也可以是 `#slide[..]` 调用之后的标签（`#slide[..]<myslide>`），它同时也是该幻灯片第一个 subslide 上的锚点。被 recall 的幻灯片副本会把它们命名为 `<myslide-1>` 和 `<myslide-1.first-wp>`，下一个副本命名为 `<myslide-2>`，依此类推，因为同一个标签在文档中只能出现一次。
+路标还会在其捕获内容的末尾——也就是该路标最后一个 subslide 处——发出一个链接锚点。如果你的幻灯片标记为 `<myslide>`，路标标记为 `<first-wp>`，那么你就可以通过 `<myslide.first-wp>` 来引用它。幻灯片的标签可以是标题标签（`== Title <myslide>`），也可以是 `#slide[..]` 调用之后的标签（`#slide[..]<myslide>`），它同时也是该幻灯片第一个 subslide 上的锚点。被再次显示的幻灯片副本会把它们命名为 `<myslide:touying-copy-1>` 和 `<myslide:touying-copy-1.first-wp>`，下一个副本命名为 `<myslide:touying-copy-2>`，依此类推，因为同一个标签在文档中只能出现一次。
 
 ## 更多示例
 

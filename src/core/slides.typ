@@ -24,13 +24,13 @@
 #import "subslides.typ": check-visible, resolve-negative-subslides
 #import "waypoints.typ": (
   _compute-waypoint-ranges, _last-subslides-of-waypoints,
-  _resolve-waypoint-forest, _resolve-waypoints, _waypoint-kinds,
-  _waypoint-known,
+  _resolve-waypoint-forest, _resolve-waypoint-to-last, _resolve-waypoints,
+  _waypoint-kinds, _waypoint-known,
 )
 #import "parser.typ": (
   _collect-waypoints, _parse-content-into-results-and-repetitions,
-  _resolve-waypoint-to-last, check-current-mode-skip, expand-mode-marks,
-  limit-outlines, mark-visible-in-mode,
+  check-current-mode-skip, expand-mode-marks, limit-outlines,
+  mark-visible-in-mode,
 )
 #import "animation.typ": touying-slide-wrapper
 #import "article.typ": (
@@ -114,9 +114,9 @@
 /// If the label was registered as a whole-slide recall target — either a
 /// heading that auto-split into its own slide, or an explicit
 /// `#slide(...)[...]<label>` call — the entire slide is replayed. Otherwise,
-/// this falls back to a query-based lookup: it works for any labeled content (a table, image, or
+/// this falls back to a query/ref-based lookup for labeled content (a table, image, or
 /// a heading that sits *inside* an explicit slide without itself being a
-/// whole-slide target) and even `touying-reducer`.
+/// whole-slide target) and even `touying-reducer` and other animated content.
 /// For animated content/slide you may pass a subslide index to recall at a specific animation stage.
 ///
 /// Note: a whole-slide target must already have been processed (i.e. the
@@ -133,10 +133,9 @@
 /// So a recalled slide or labelled element goes back in time. The frozen counters
 /// and states, and the slide counter, are set to what they were where the original
 /// is, so the copy shows the numbers the original showed, and behind the copy they
-/// are set back to what they were in front of it. The copy does not count in the
-/// total of slides. Only what is frozen goes back in time, see `frozen-counters`
-/// and `frozen-states` of `config-common`: register a counter or state of your own
-/// that the recalled content changes or shows.
+/// are set back to what they were in front of it. A recalled slide does not count in the
+/// total of slides. Only what is frozen goes back in time, see docs on `frozen-counters`
+/// and `frozen-states`.
 ///
 /// A recalled whole slide emits its labels again, so a copy names its own label
 /// `<label:touying-copy-1>`, `<label:touying-copy-2>`, ... (and
@@ -215,14 +214,8 @@
 ///   value instead of by label).
 ///   The content itself doesn't have to be `touying-reducer` — any labeled
 ///   content that is animated can be recalled at specific subslide
-///   positions. Passing an explicit subslides value other than an `int` for
-///   content with no subslide dimension at all panics. Content that is animated
-///   inside, with a `#pause` or the like, has a label for every subslide of its
-///   slide: `<label:touying-subslide-N>` for the subslide N, and the label itself
-///   for the last one, so that a reference finds one element. An `int` picks the
-///   element the slide had on that subslide. Content that is not animated has no
-///   such label, which is an error, and so is a number that the content has no
-///   label for.
+///   positions. Passing an explicit `subslides` for content that is not animated
+///   panics.
 ///
 /// - base (auto, int): The subslide of its slide at which the recalled content
 ///   starts. The content only knows its own pauses, so the absolute numbers in it,

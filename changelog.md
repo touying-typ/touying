@@ -1,6 +1,134 @@
 # Changelog
 
-## v0.8.0 (unreleased)
+## v0.8.1
+
+A patch release with many fixes, a few corrections to behaviour that 0.8.0 introduced or were seen as necessary (semantic fixes) and a complete rework of the way freezing works.
+
+### Behaviour changes
+
+- **An em dash between inline content no longer splits slides**
+
+  A `—` or `---` with inline content on both sides, such as `Text — `code``, stays part of the sentence. Before, it was read as a horizontal line, which started a new slide and dropped the dash. Inline content is text, symbols such as `~`, raw, math, emphasis, links, references, citations, footnotes, boxes and similar. A dash next to a blank line, a heading, any other block or a touying marker or wrapper such as `#pause` or `#alert[..]` still splits slides.
+
+  Article mode follows the same rule: such a dash stays in its paragraph instead of being dropped, and a dash that is a horizontal line is still dropped.
+
+  **Migration:** where a break is wanted, put blank lines around `---`.
+
+- **A bare waypoint label picks its last subslide in three places**
+
+  A bare label in `handout-subslides` keeps the last subslide of the waypoint, as the label of `touying-recall` on labelled content does. `measure` takes the largest size over the waypoint's range. The range markers `from-wp`, `until-wp` and `not-wp` keep every subslide they span, so `not-wp(not-wp(<a>))` is exactly the range of `<a>`. `handout-subslides: "waypoints"` selects the last subslide of every waypoint.
+
+  **Migration:** where you need other subslides than the last one, use a range marker such as `from-wp`, `until-wp` or `not-wp`.
+
+- **Footnote numbering restarts per slide, not per page**
+
+  `reset-footnote-number-per-slide` now restarts the numbering only at the start of a new slide, and `counter(footnote)` is one of the default frozen counters, so the numbers stay the same on every subslide. Before, the counter was reset on every page. A breakable slide that overflowed onto a second page restarted at 1 there, and with `reset-footnote-number-per-slide: false` the numbers of a slide ran ahead from one subslide to the next. Now overflow pages keep counting, and with `false` the numbering continues across slides while staying identical across the subslides of one slide.
+
+- **Frozen counters and states are rewound from a dry run**
+
+  A later subslide starts from the value the slide began with, whatever the slide changes the item to. Touying now gets that value by laying out the slides once more, hidden, behind the last slide. A deck with animation now uses four layout passes however many slides there are, and a few combinations need a fifth. Typst stops after five, so a deck that needs more still does not converge, and Typst warns about it. See [Counters and States in Animations](https://touying-typ.github.io/docs/tutorials/dynamic/freezing) for what to do then. This fixes many bugs, especially around theorion and ctheorems, that kept slideshows from converging.
+  This should always work, even if you carefully write counter updates inside context, but more on what careful means below.
+
+  A frozen item is applied the change that happens to it on the last subslide. What the subslides before it do is dropped.
+
+  **Migration:** By switching to the dry-run approach touying now allows using arbitrary counter updates: absolute values, steps, multiplicative changes or much more complex functions. A change written inside a `context` block is generally not seen, but can be made to. Simple changes that equations, figures, footnotes, note-style citations cause, even changes caused by ctheorems or theorion are recognized correctly. Other custom counter updates are not, but you can allow touying to see them. You can announce the change you want to do to touying via `touying-notify-contextual-update(() => {...counter.update(..)})`. Your closure may not use context, instead touying provides it for you, the resulting content is emitted into the tree as you would expect it. If another package makes the change or you need the side effects of your own context call, use `touying-notify-contextual-update(package-call, mirror: () => ..)`. Touying warns when a frozen counter or state ends a slide with another value than in the dry run, which means a change that was not announced. As previously mentioned touying recognises the environments of Theorion and ctheorems itself, so they need no announcement. Equations, figures and footnotes are counted in the document, also those that a `context` or a note-style citation makes. A change that a show rule makes is not seen! For the Theorion counter that takes levels from the headings frozen, the dry run holds a copy of the headings of its slides, with `outlined: false`. To avoid querying those you may use the selector function `touying-select-real(selector)`, which only selects what is in the document and not in the dry run. With it you can write queries like `query(touying-select-real(heading))`. There is also `touying-here()`, which returns the place of the announcement and must be used instead of `here()` when querying inside the update announcement. See [Counters and States in Animations](https://touying-typ.github.io/docs/tutorials/dynamic/freezing).
+
+  Several of the following changelog entries are related.
+
+- **Handouts freeze counters and states as well**
+
+  A handout used to count every shown page on its own, so a slide with several handout pages numbered its equations once for every subslide, including the covered ones, and the slide behind it started from a drifted value. A handout is now the presentation with some pages taken out: every page shows what the same page of the presentation shows, for any `handout-subslides`. A slide whose last subslide is not shown catches the items up to the end of the slide in the dry run. The dry run replays such a subslide from its content only, so what a `context` makes in it is not counted unless it is announced with `touying-notify-contextual-update`.
+
+- **Some config fields may only be set in the setup show rule**
+
+  `handout`, `export-mode`, `article-mode`, `article-theme`, `article`, `enable-pdfpc`, `enable-mark-warning`, `show-only-notes`, `show-notes-on-second-screen`, `show-bibliography-as-footnote`, `preamble`, `default-preamble` and the `init` method decide what the whole document is or are used once at its start. Setting one of them with `touying-set-config` or in the config of a slide had no sensible effect, and a slide with `handout: true` in a presentation broke the heading search of later slides. It is an error now: "config field `X` may only be set in the setup show rule".
+
+  **Migration:** move the field into the `config-common` or `config-methods` of the setup show rule.
+
+- **Speaker notes do not number the slides**
+
+  The footnotes, equations and figures of a speaker note keep their numbers and are taken back where they stand, so they leave the counters of the slides alone. Headings in a note are not numbered. Before, they were counted once for every subslide that shows the note. A speaker note that changes a frozen counter or state, or announces a change with `touying-notify-contextual-update`, is an error now.
+
+  **Migration:** make the change in the slide, not in the note.
+
+- **Headers and footers are frozen too**
+
+  A footnote, figure or equation in the header, the footer or the speaker-note panel has the same number on every subslide, like a citation in a slide title that the theme shows in the header. `reset-footnote-number-per-slide` now restarts the footnotes before the header of the first page of a slide, not in `default-slide-preamble`, which is `none` by default now.
+
+- **`touying-reduce` works with alchemist 0.2.0**
+
+  A package's own `touying-reducer-bindings` are used when `reduce` and `cover` are both functions. Otherwise touying uses the bindings it has for the package's `name`.
+
+- **`slide-preamble` and `default-slide-preamble` run again**
+
+  They were silently dropped in March 2026 and are called again. A slide now runs `preamble` at the start of the document, then the content a deferred config change collected in front of the slide, as in 0.8.0, then `slide-preamble` and then the subslide preamble. All of these run after the header is built, before any content other content in the slide body. Only `page-preamble` runs before it, as before.
+
+- **An outline in a slide lists the elements of an animated slide once**
+
+  A slide is laid out once per subslide, so an `outline(target: figure)` (or of tables, equations or theorems, also Theorion's lists) in a slide listed every element of an animated slide once per subslide. Now only the copy of the last subslide is listed, and the pages of `touying-recall` and all but the last page of a handout are copies too. `query` is not limited.
+
+  **Migration:** set `config-common(outline-only-on-last-subslide: false)` to list every copy again.
+
+- **Animated labelled content can be recalled per subslide**
+
+  Content that is animated inside, a figure with a `#pause` in it, an equation, a raw block, a reducer or the result of a `touying-fn-wrapper-raw` function, now has its label on the last subslide only, whatever its element function is. Before, `label-only-on-last-subslide` decided that, and the label of what a raw wrapper returns or a reducer made was on every subslide. The subslides before the last carry `<label:touying-subslide-N>` for the subslide N, where the label used to be dropped. `touying-recall(<label>, subslides: N)` of such content shows what the slide had on that subslide, with the numbers it had there, and the last subslide gives the labelled element itself. A number counts the subslides of the slide. It used to fail with a message that the content has no subslide dimension. For content that is not animated it is an error. The option `label-only-on-last-subslide` keeps listing element functions and only holds for content that is not animated. Its default now has `context` too, which is what a reducer without a pause returns, so that its label is on the last subslide only, where it used to be on every one.
+
+- **A recalled slide goes back in time**
+
+  A recall is a look into the past: `touying-recall` shows what the content looked like when it was printed first. To run code again at a new place use `touying-render`. A recalled slide now shows its numbers from the first time. Its frozen counters and states, and the slide number, are set to what they were where the original slide started, and behind the recall they go back to where the slides in front of it left them. Before, a recalled slide counted on: its equations and footnotes got new numbers, a recalled Theorion theorem warned that its counter ends with another value than the dry run has, and the slides after the recall were numbered one higher for each recalled page. The slide number in a footer is the one of the original slide, and the total of slides no longer counts recalled pages. Recalled labelled content, such as a figure or a theorem, shows the number it has where it stands, like a reference to it.
+
+  **Migration:** only frozen items go back in time, see `frozen-counters` and `frozen-states`. Register a counter or state of your own that recalled content changes or shows. A recall of labelled content can cost one layout pass when counters are frozen, so a deck that already needs five may not converge: Typst then warns. In a handout, a recalled element only works if the page of its original is in the handout, use `touying-render` otherwise.
+
+### Features
+
+- `#speaker-note[..]` now also stores the note's content as `body` in its `<pdfpc>` metadata (#462), next to the text in `v`. Tools that read notes with `query(<pdfpc>)` can typeset them, math included. The `.pdfpc` file is unchanged.
+
+- `touying-reduce` takes a function, such as a Theorion or ctheorems 2.x environment. After `#let theorem = touying-reduce.with(theorem)`, `#pause`, `#uncover` and `#only` work in the theorem body. See [Theorion](https://touying-typ.github.io/docs/integration/theorion) and [ctheorems](https://touying-typ.github.io/docs/integration/ctheorems).
+
+- New integration pages for gentle-clues, great-theorems, note-me, showybox, algol-code, algorithmic, lovelace, zebraw, cetz-plot, lilaq, tblr and timeliney, and the page [Integrate Your Package](https://touying-typ.github.io/docs/integration/reducer-bindings) for packages of your own. There is one page for each package, in one alphabetical list. Each page says what the package needs for animation and freezing, and what does not work.
+
+- A label after a `touying-fn-wrapper-raw` call, such as `#alert[..] <hint>`, goes on what the function returns; before, Typst dropped it with a warning. Unless the result is a figure or equation, the label is on every subslide. The call now returns a box around its mark, not the bare `metadata`.
+
+### Fixes
+- Content in the body of a `touying-set-config` before the first heading, `#slide` or pagebreak is no longer dropped or merged into the wrong slide.
+- A label after a slide call (`#slide[..]<name>`) now labels the slide like a heading label does: `#link(<name>)` reaches its first subslide and the waypoint anchors `<name.waypoint>` exist, in presentation, handout and article mode. Waypoint anchors in article mode are no longer dropped when their waypoint does not end on the last subslide.
+- The header of a recalled slide shows the heading of the slide it copies, also when the recall starts at a later subslide, and the slide behind a recall in the middle of a heading shows the heading it is under again. Before, a recalled slide that did not start at its first subslide showed the heading of the slide that holds the recall, and the slide behind a recall showed the heading of the copy.
+- The hidden lines of `touying-raw` are filled with a zero-width space and not with empty lines, so a block keeps its size when its last lines are hidden. Codly 2 cuts the empty lines at the end of a block, so the block grew when they appeared. A package that numbers lines shows the numbers of hidden lines.
+- A label inside what a reducer reveals, like the label of a line of a list in `touying-reduce`, is on the last subslide only, and before it renamed to `<label:touying-subslide-N>`, so that a reference finds one element. Before, it failed with "label occurs multiple times". A label after the call of a reducer, like `#cetz-canvas(..)<diagram>`, or its `label:` argument goes directly on what the reducer returns, whatever element that is, and on the last subslide only. A single element, like the figure of an algorithm, takes it itself, so `@label` finds it. Before, the argument sat on a block and failed with "cannot reference block", and a label after the call was lost.
+- A recalled whole slide no longer emits its labels a second time: each copy names its slide label `<og-label:touying-copy-1>`, `<og-label:touying-copy-2>`, ... (and `<og-label:touying-copy-1.waypoint>`), and every other label of the slide gets `:touying-copy-N` at its end. A `@ref` or `#link` in the copy that points at a label of the slide follows it. You may specify a new label by writing `#touying-recall(<intro>)<intro-again>`. This also works for recalled content, thus a recalled figure, e.g. recalled at only one subslide, can be referenced. Recalling content without a new label simply emits it without one.
+- `#heading[..]` outside a slide call no longer fails with `field "depth" in heading is not known at this point` (#434, #437).
+- A `#figure` without a caption that is hidden by a `#pause` no longer fails with `field "caption" in figure is not known at this point` (#437).
+- `animate`, `animate-hidden`, `animate-removed` and `item-by-item-fn` are now listed in default methods through `self.methods` and `utils.methods(self)` just like `uncover` and `only`.
+- `config-methods` takes `item-by-item-fn`, `animate`, `animate-hidden` and `animate-removed`, which only the default config could set before.
+- `touying-select-real(selector)` selects only what is in the document and not in the hidden dry run of the frozen counters, for queries like `query(touying-select-real(heading))`. Touying's own search for the current heading uses it.
+- Footnote-style citations, like the CSL style `"chicago-notes"`, keep the footnote numbering across subslides. The footnote counter takes back the footnotes of the subslide before it, instead of being set to a value that only exists a few layout passes later.
+- `capitalize` and `titlecase` work on non-ASCII input (#436).
+- Reducers announce the inner minimum repetitions and function wrappers of their content (#431).
+- Aligned content no longer shifts when paused list items are revealed (#442).
+- `measure` of a list applies the row gap, so show-set rules take effect (#443).
+- Frozen counters and states are exact for every change, not only for changes that add the same amount each time. A counter changed by `n => n * 2 + 1` and a state that holds a string or content showed wrong values from the second slide on, and the document did not settle within Typst's five layout passes (#447).
+- The numbers of an enum with a `#pause` stay aligned: the covered and the visible part get the same number column width, so items no longer move sideways when the covered part is revealed (#438).
+- `touying-mitex` keeps the height of a line break that is still hidden, so the visible lines no longer move sideways when the next line is revealed.
+- A `#meanwhile` between list items after an earlier `#pause` no longer splits the list, so the rows no longer move when the next subslide is shown (#439).
+- Covering part of a list, enum or terms keeps the container together: items after a `#meanwhile`, and covered enum items after a blank line, keep their numbers, number column, tightness and row gaps, as they did before 0.7.0. Enums that `#pause` cuts keep `reversed`, `start` and explicit numbers, and a `show enum: set enum(numbering: ..)` or `number-align` rule still reaches the parts. A visible `separator` of `terms` no longer enlarges the reserved gap of a covered terms part.
+- `utils.color-changing-cover` no longer moves the content that follows a `state.update` or `counter.step` inside the covered part.
+- A `touying-set-config` before the first slide no longer drops the document `preamble`, which runs once, on the first slide that is made, also when configs written as calls make slides before the first heading. A `#pagebreak()` inside the body of a config that follows slide content starts a slide, as it does without the config.
+- The ctheorems 2.x states are frozen across subslides (#452, #454). Support for ctheorems 1.x is deprecated and will be removed in v0.9.0.
+- `breakable: false` with a ctheorems 2.x environment on a slide with `#pause` no longer ends with "document did not converge within five attempts". The overflow check reads the height of such a slide from the document and does not measure the width of its environments.
+- With `show-bibliography-as-footnote`, a citation whose footnote does not fit on the page together with it no longer fails with `citation could not be located` (#395).
+- With `show-bibliography-as-footnote`, the footnote of a citation is named after the slide and subslide it is on, so a key cited again on a later slide or subslide near a page break no longer keeps the document from converging (#395), and the layout of such a deck settles in fewer passes. A key cited again on the same page, in its header, footer or notes as well, still shares one footnote.
+- The documentation of `until-wp` and `from-wp` now says what they do: `until-wp` stops before the first subslide of the waypoint, `from-wp` includes it and runs to the end.
+- The API reference lists the functions of `src/core/*.typ` and `touying-slides`, and the documentation of each release is published by the new `docs-release` workflow.
+- Fixed an empty slide that a counter or state update, `#metadata` or `#pdfpc.config(..)` (for example theorion's `#set-inherited-levels(1)`) made when it stood in front of the first heading or slide, between two slides, or after the last one. Such content now runs at the start of the next slide.
+- A frozen Theorion counter that takes its levels from the headings now sees all headings of the document in the dry run, also those made by `outline`, `bibliography`, show rules or packages, and the sections labelled `<touying:hidden>` or `<touying:unnumbered>`; touying no longer warns that the counter ended with another value than the dry run.
+
+### Upcoming changes
+
+- **Better Integration of External Packages**
+
+  Preambles are hard to use from external packages, so a coming release is likely to rework them and other parts that allow better third-party package integration. `touying-reducer-bindings` will stay and more hooks will be added next to it so packages announce what the need from touying to work and the end user does not have to write this stuff themselves. The `default-*-preamble` keys only exist to keep touying's own setup alive when a theme or user sets some custom preamble, and may be deprecated. 0.8.1 changes nothing beyond the fix above.
+
+## v0.8.0
 
 A big release, and the first that requires **Typst 0.15**.
 

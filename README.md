@@ -125,7 +125,7 @@ For a comprehensive example showcasing university theme, theorems, CeTZ/Fletcher
 ```typst
 #import "@preview/touying:0.8.0": *
 #import themes.university: *
-#import "@preview/cetz:0.5.2"
+#import "@preview/cetz:0.5.3"
 #import "@preview/fletcher:0.5.8" as fletcher: node, edge
 #import "@preview/numbly:0.1.0": numbly
 #import "@preview/theorion:0.6.0": *

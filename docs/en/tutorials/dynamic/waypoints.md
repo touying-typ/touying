@@ -53,7 +53,7 @@ The implicit waypoint is only registered once per label (the first occurrence wi
 
 This produces 5 subslides: items appear on 2, 3, 4 (the implicit `<list>` waypoint advances to subslide 2), and `<done>` fires on subslide 5. 
 
-> Note: Waypoints capture all subslides into their range until a new waypoint follows.
+> Note: Waypoints capture all subslides into their range until a new waypoint follows. You can think of them like sections with headings.
 
 ## Non-advancing Waypoints
 
@@ -93,7 +93,7 @@ For more control, use waypoint markers (`wp-m`) to reference specific parts of a
 | Marker | Meaning |
 |---|---|
 | `from-wp(<label>)` | From the first subslide of the waypoint to the end of the slide. |
-| `until-wp(<label>)` | All subslides up to, but exlcuding, the first subslide of the waypoint. |
+| `until-wp(<label>)` | All subslides up to, but excluding, the first subslide of the waypoint. |
 | `get-first(<label>)` | The first subslide of the waypoint's range. |
 | `get-last(<label>)` | The last subslide of the waypoint's range. |
 | `prev-wp(<label>)` | The previous waypoint to the given one. |
@@ -174,7 +174,7 @@ Here `<done>` is pinned to subslide 4, so "All done" is revealed one step ahead 
 
 ## Global Link Anchors
 
-A waypoint also emits a link anchor at the end of its captured content, meaning also at the last subslide of the waypoint. If your slide is labelled `<myslide>` and the waypoint `<first-wp>` then you can refer to it via `<myslide.first-wp>`. The slide's label is either the heading label (`== Title <myslide>`) of the heading that belongs to the slide or the label after a `#slide[..]` call (`#slide[..]<myslide>`), and it is an anchor on the first subslide of the slide as well. A recalled copy of the slide names these `<myslide:touying-copy-1>` and `<myslide:touying-copy-1.first-wp>`, the next copy `<myslide:touying-copy-2>`, and so on, because a label should occur once in a document.
+A waypoint also emits a link anchor at the end of its captured content, meaning also at the last subslide of the waypoint. If your slide is labelled `<myslide>` and the waypoint `<first-wp>` then you can link to it via `<myslide.first-wp>`. The slide's label is either the heading label (`== Title <myslide>`) of the heading that belongs to the slide or the label after a `#slide[..]` call (`#slide[..]<myslide>`), and it is itself an anchor on the first subslide of the slide as well. A recalled copy of the slide names these `<myslide:touying-copy-1>` and `<myslide:touying-copy-1.first-wp>`, the next copy `<myslide:touying-copy-2>`, and so on, because a label should occur once in a document.
 
 
 ## More Examples

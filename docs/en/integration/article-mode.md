@@ -53,7 +53,7 @@ Touying ships a plain article theme and uses it by default. Any theme that takes
 ```example
 #import "@preview/touying:0.8.0": *
 #import themes.simple: *
-#import "@preview/arkheion:0.1.0": arkheion
+#import "@preview/arkheion:0.1.3": arkheion
 
 #show: simple-theme.with(
   config-common(export-mode: "article", article-theme: arkheion),
@@ -92,7 +92,7 @@ An article theme usually wants a title and an author of its own. `config-article
 ```example
 #import "@preview/touying:0.8.0": *
 #import themes.simple: *
-#import "@preview/arkheion:0.1.0": arkheion
+#import "@preview/arkheion:0.1.3": arkheion
 
 #show: simple-theme.with(
   config-info(title: [Projection], author: [A. Author]),
@@ -150,7 +150,7 @@ An animated diagram is one slide with several subslides, and the article renders
 #import "@preview/touying:0.8.0": *
 #import themes.simple: *
 #show: simple-theme.with(config-common(export-mode: "article"))
-#import "@preview/cetz:0.4.2"
+#import "@preview/cetz:0.5.3"
 #let canvas = touying-reducer.with(
   reduce: cetz.canvas,
   cover: cetz.draw.hide.with(bounds: true),
@@ -266,7 +266,7 @@ Note that the predicate sees the content tree, where a figure's `kind` is still 
 A graphic drawn by a package such as [cetz](https://typst.app/universe/package/cetz) or [fletcher](https://typst.app/universe/package/fletcher) is context content by the time the article collects its floats. `touying-reducer` therefore marks its own output with the function that drew it (e.g. `cetz.canvas`), and `graphic-marker-of` builds the matching predicate:
 
 ```typst
-#import "@preview/cetz:0.4.2"
+#import "@preview/cetz:0.5.3"
 
 config-article(wrap: (
   overrides: (

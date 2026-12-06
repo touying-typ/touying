@@ -127,6 +127,7 @@ jobs:
               ("core/animation.typ", "Animation", "Animation functions: pause, uncover, only, animate and friends."),
               ("core/blocks.typ", "Blocks", "Content blocks with their own animation behaviour."),
               ("core/waypoints.typ", "Waypoints", "Named positions in a slide's animation timeline."),
+              ("core/frozen.typ", "Frozen", "Counters and states that stay in step between subslides, and announcing changes to them."),
               ("core/article.typ", "Article", "Article mode functions."),
               ("components.typ", "Components", "Reusable UI components for slides."),
               ("utils.typ", "Utils", "Utility functions used throughout Touying."),

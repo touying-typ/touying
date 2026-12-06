@@ -43,7 +43,16 @@
   //fletcher does not expose its name, so we detect via repr, see touying-reduce
   "fletcher": (
     "reduce": module => module.diagram,
-    "cover": module => module.hide,
+    "cover": module => {
+      //fletcher v0.6 no longer exports hide, thus just use cetz' one if it is not there
+      let m = dictionary(module)
+      let hide = m.at("hide", default: none)
+      if hide == none {
+        module.cetz.draw.hide.with(bounds: true)
+      } else {
+        hide
+      }
+    },
   ),
   "alchemist": (
     "reduce": module => module.skeletize,

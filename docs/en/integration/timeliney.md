@@ -13,11 +13,10 @@ To show the tasks one by one, make a reducer for `timeliney.timeline`. The comma
 #import themes.simple: *
 #import "@preview/timeliney:0.4.0"
 
-#let hide-task(task) = task + (name: hide(task.name), lines: ())
-
 #let timeliney-timeline = touying-reducer.with(
   reduce: timeliney.timeline,
   cover: item => {
+    let hide-task(task) = task + (name: hide(task.name), lines: ())
     let command = item.first()
     (if command.type == "task" {
       hide-task(command)
@@ -47,10 +46,7 @@ To show the tasks one by one, make a reducer for `timeliney.timeline`. The comma
 })
 ```
 
-A reducer is needed because `timeline` reads all its commands at once, so a `pause` between them is not seen. The cover function changes the commands, because Timeliney draws them itself and has no way to hide one. Nothing has to be frozen, because a chart has no counter or state. The options of `timeline`, like `show-grid`, go into the call.
+The options of `timeline`, like `show-grid`, go into the call. You cannot animate taskgroups itself yet, support is planned via nested reducers.
 
 ## Good to know
-
-- `touying-reduce.with(timeliney.timeline)` fails with "metadata does not have field type". Use the reducer above. The minimal example is in `local/integration/timeliney/`.
-- A `pause` has to stand between the commands you give to the reducer. Inside a `taskgroup` it fails with `metadata does not have field "lines"`.
 - The cover function leaves the header line alone, so it shows from the start, also when it comes after a `pause`.

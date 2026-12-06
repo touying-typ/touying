@@ -11,7 +11,7 @@ To show the series of a plot one by one, make a reducer that draws a canvas with
 ```example
 #import "@preview/touying:0.8.0": *
 #import themes.simple: *
-#import "@preview/cetz:0.5.2"
+#import "@preview/cetz:0.5.3"
 #import "@preview/cetz-plot:0.1.4": plot
 
 #let cetz-plot-plot = touying-reducer.with(
@@ -34,12 +34,10 @@ To show the series of a plot one by one, make a reducer that draws a canvas with
 })
 ```
 
-A reducer is needed because `plot.plot` reads all its series at once, so a `pause` between them is not seen. The cover function empties what draws a series and its legend entry. Nothing has to be frozen, because a plot has no counter. The options of `plot.plot`, like `size`, go into the call.
+The cover function empties what draws a series and its legend entry. The options of `plot.plot`, like `size`, go into the call.
 
 ## Good to know
 
-- To reveal whole plots, or other canvas commands next to a plot, you do not need this reducer. Use `touying-reduce.with(cetz)` and put a `(pause,)` between the commands, as on the [CeTZ](./cetz.md) page.
-- A `pause` between the `plot.add(..)` calls inside `plot.plot` in such a canvas fails with "Expected plot sub-command in plot body". `touying-reduce.with(plot.plot)` fails with "Incorrect type for body". The minimal examples are in `local/integration/cetz-plot/`.
+- To reveal whole plots, or other canvas commands next to a plot, you do not need this reducer. Use `touying-reduce.with(cetz)` and put a `(pause,)` between the commands, as on the [CeTZ](./cetz.md) page. This is only needed if you want to animate a cetz-plot. Note that nesting an animated cetz-plot inside an animated cetz graphic is not yet supported.
 - The cover above works for `plot.add`, `plot.add-bar`, `plot.add-hline` and `plot.add-fill-between`. A `plot.annotate(..)` is not hidden by it and shows from the start.
-- cetz-plot needs cetz 0.5.0 or later for `touying-reduce.with(cetz)`. An older cetz does not tell touying its name.
-- A `figure` keeps its caption after its body, so a `pause` in the body hides the caption until the body is complete. To show the caption from the first subslide, end the body with `#meanwhile`: `#figure(caption: [..])[ #cetz-plot-plot(..) #meanwhile ]`.
+- A `figure` keeps its caption after its body, so a `pause` in the body hides the caption until the body is complete. To show the caption earlier, start the caption with a jump, e.g.: `#figure(caption: [#meanwhile ..])[ #cetz-plot-plot(..) ]`.

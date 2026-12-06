@@ -40,10 +40,9 @@ sidebar_position: 9
 See @primes.
 ```
 
-Without the freeze, the numbers jump on every `#pause`: Theorem 1 becomes Theorem 3, then Theorem 5. Great Theorems steps the counter in plain view, so touying sees it and the freeze is all it takes. A `#pause`, `#uncover` and `#only` work inside the body of a block as they are, and a label with a reference works as well.
+Without the freeze, the numbers jump on every `#pause`: Theorem 1 becomes Theorem 3, then Theorem 5.  A `#pause`, `#uncover` and `#only` work inside the body of a block as they are, and a label with a reference works as well.
 
 ## Good to know
 
-- Freeze every counter you pass to `mathblock`, for example one for theorems and one for lemmas: `frozen-counters: (thm-counter, lemma-counter)`. This also holds for a counter you use with [headcount](https://typst.app/universe/package/headcount/): freeze the counter object you pass in. With `numbering: dependent-numbering("1.1")` the theorems were numbered 1.1, 1.2, 1.3 on every subslide.
-- Wrapping a block with `touying-reduce.with(theorem)` is not needed here, because the body is not built in a `context`. It does no harm, but it does not replace the freeze.
+- Freeze every counter you pass to `mathblock`, for example one for theorems and one for lemmas: `frozen-counters: (thm-counter, lemma-counter)`. This also holds for a counter you use with [headcount](https://typst.app/universe/package/headcount/): freeze the counter object you pass in. Without freezing, `numbering: dependent-numbering("1.1")` numbers the same theorem 1.1, 1.2, 1.3 on successive subslides.
 - The QED sign of a proof shows only on the last subslide of the proof.

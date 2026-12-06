@@ -4,33 +4,33 @@ sidebar_position: 3
 
 # CeTZ
 
-Touying 提供了 `touying-diagram`/`touying-reduce` 函数（同义），它们可以为 CeTZ 添加 `pause`、`meanwhile` 及其他动画。
+[CeTZ](https://github.com/cetz-package/cetz) 通过绘图命令绘制图表。用 `touying-reduce` 把它的画布绑定一次，你就可以用 `pause`、`meanwhile`、`uncover` 以及所有其他动画函数为它添加动画。
 
-另外也有 `touying-reducer`，但你需要自行指定绑定。
+```typst
+#let cetz-canvas = touying-reduce.with(cetz)
+```
 
-## 简单动画
+`touying-diagram` 是同一个函数的另一个名字。如果你想自己提供绑定，请使用 `touying-reducer`，参见[集成你自己的包](./reducer-bindings.md)。
 
-一个例子：
+## 用 `pause` 逐步显示
+
+把命令包在花括号中。把 `pause` 放进数组 `(pause,)`，这样它就能与绘图命令产生的数组连接起来：
 
 ```example
 #import "@preview/touying:0.8.0": *
 #import themes.metropolis: *
-#import "@preview/cetz:0.5.2"
-#import "@preview/fletcher:0.5.8" as fletcher: node, edge
+#import "@preview/cetz:0.5.3"
 
-// cetz and fletcher bindings for touying
-#let cetz-canvas = touying-reduce.with(cetz) // 对于暴露了包名的包可使用的新语法
-#let fletcher-diagram = touying-reduce.with(fletcher)
+#let cetz-canvas = touying-reduce.with(cetz)
 
 #show: metropolis-theme.with(aspect-ratio: "16-9")
 
-// cetz animation
 #slide[
   Cetz in Touying:
 
   #cetz-canvas({
     import cetz.draw: *
-    
+
     rect((0,0), (5,5))
 
     (pause,)
@@ -44,50 +44,27 @@ Touying 提供了 `touying-diagram`/`touying-reduce` 函数（同义），它们
     line((0,0), (2.5, 2.5), name: "line")
   })
 ]
-
-// fletcher animation
-#slide[
-  Fletcher in Touying:
-
-  #fletcher-diagram(
-    node-stroke: .1em,
-    node-fill: gradient.radial(blue.lighten(80%), blue, center: (30%, 20%), radius: 80%),
-    spacing: 4em,
-    edge((-1,0), "r", "-|>", `open(path)`, label-pos: 0, label-side: center),
-    node((0,0), `reading`, radius: 2em),
-    edge((0,0), (0,0), `read()`, "--|>", bend: 130deg),
-    pause,
-    edge(`read()`, "-|>"),
-    node((1,0), `eof`, radius: 2em),
-    pause,
-    edge(`close()`, "-|>"),
-    node((2,0), `closed`, radius: 2em, extrude: (-2.5, 0)),
-    edge((0,0), (2,0), `close()`, "-|>", bend: -40deg),
-  )
-]
 ```
 
+## `only` 与 `uncover`
 
-## only 与 uncover
-
-同样，我们也可以使用 `only` 和 `uncover`。注意：在 Cetz 中，你需要将 Touying 的智能动画命令包裹在数组中，如 `(only(...),)`，而在 Fletcher 中则可以直接原生书写。
+`only` 和 `uncover` 的用法相同。同样需要把它们包在数组中，即 `(only(..),)`：
 
 ```example
 #import "@preview/touying:0.8.0": *
-#import "@preview/cetz:0.5.2"
 #import themes.simple: *
 #show: simple-theme.with(aspect-ratio: "16-9")
+#import "@preview/cetz:0.5.3"
 
-// cetz bindings for touying
-#let cetz-canvas = touying-diagram.with(cetz) // 对于暴露了包名的包可使用的新语法
+#let cetz-canvas = touying-diagram.with(cetz)
 
-== Cetz 中的 Only 与 Uncover
+== Only and Uncover in Cetz
 
 Cetz in Touying in subslide #touying-get-config("subslide")
 
 #cetz-canvas({
   import cetz.draw: *
-  
+
   rect((0,0), (5,5))
 
   (uncover("2-3", {
@@ -98,18 +75,17 @@ Cetz in Touying in subslide #touying-get-config("subslide")
 
   (only(3, line((0,0), (2.5, 2.5), name: "line")),)
 })
-
 ```
 
-## 使用 slide self 的 only 与 uncover
+## 使用 slide 的 `self`
 
-我们也可以传入 slide 的 self，然后使用 utils 方法。无需将这些包裹在数组中。注意：你必须为此正确计算子幻灯片数量，并传入正确的 `repeat` 数量。
+你也可以从 utils 中取得动画函数。此时无需把它们包在数组中，但你必须自己计算子幻灯片的数量，并把正确的 `repeat` 传给 slide 调用：
 
 ```example
 #import "@preview/touying:0.8.0": *
-#import "@preview/cetz:0.5.2"
 #import themes.simple: *
 #show: simple-theme.with(aspect-ratio: "16-9")
+#import "@preview/cetz:0.5.3"
 
 #slide(repeat: 3, self => [
   #let (uncover, only, alternatives) = utils.methods(self)
@@ -118,8 +94,9 @@ Cetz in Touying in subslide #touying-get-config("subslide")
 
   #cetz.canvas({
     import cetz.draw: *
-    let uncover = uncover.with(cover-fn: hide.with(bounds: true)) //使用 cetz 的 hide 函数进行遮盖
-    
+    // 使用 cetz 的 hide 函数进行遮盖
+    let uncover = uncover.with(cover-fn: hide.with(bounds: true))
+
     rect((0,0), (5,5))
 
     uncover("2-3", {
@@ -132,3 +109,7 @@ Cetz in Touying in subslide #touying-get-config("subslide")
   })
 ])
 ```
+
+## 注意事项
+
+- 关于画布中的函数图，请参阅 [CeTZ Plot](./cetz-plot.md)。

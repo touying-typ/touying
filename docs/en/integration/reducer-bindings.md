@@ -4,14 +4,15 @@ sidebar_position: 22
 
 # Integrate Your Package
 
-Touying has to know two things about a package: how to show its content piece by piece, and which of its counters and states must stay the same on every subslide. A package that draws one finished thing, and counts nothing, needs nothing. Look at what yours gives you:
+Touying has to know two things about a package, depending on what it does: how to show its content piece by piece, and which of its counters and states must stay the same on every subslide. A package that is only meant to draw one finished thing, and counts nothing, needs nothing. Look at what yours gives you:
 
 | The package ... | What you need |
 | --- | --- |
 | counts things with its own counters or states, like theorems, tasks or algorithms | [frozen counters or states](#numbers-that-must-not-jump) |
 | has a function with a body of content, like a theorem, a box or a clue, and you want `#pause` inside the body | [`touying-reduce` of the function](#a-function-with-a-body) |
 | draws from a list of elements, like a diagram, a plot, a table or pseudocode, and you want to reveal the elements | [a reducer](#reveal-piece-by-piece) |
-| shows code, and you want to reveal the lines | [`touying-raw`](#reveal-code-line-by-line) |
+| shows code, and you want to reveal the lines | [`touying-raw`](#reveal-raw-line-by-line) |
+| **EXTRA** updates states inside context | users need to copy that and announce it |
 
 The pages of the packages in this folder show each of these for one package.
 
@@ -44,14 +45,13 @@ A slide with a `#pause` is laid out once for every subslide, so a package that c
 #theorem[Two.]
 ```
 
-To find the counter of a package, look at its source for `counter(..)` and `state(..)`, or watch the numbers: put the package element on a slide with two `#pause` and look at the third subslide. If the numbers have moved, the package counts. Some packages count with a figure of their own kind, like the algorithms of [Algorithmic](./algorithmic.md). Its counter is `counter(figure.where(kind: "algorithm"))`.
 
 ### When touying warns
 
-Some packages step their counter inside their own `context`, where touying cannot see it. Then the numbers are still wrong after freezing, and touying warns that the counter ends with another value than its dry run has. Wrap the function and tell touying what the hidden change is. This is how gentle-clues gets its task numbers right:
+Some packages step their counter inside `context`, where touying cannot easily reproduce it. Then the numbers are still wrong after freezing, and touying warns that the counter ends with another value than expected. Wrap the function and tell touying what the hidden change is. This is how gentle-clues gets its task numbers right:
 
 ```typst
-#import "@preview/gentle-clues:1.3.1" as gc
+#import "@preview/gentle-clues:1.3.3" as gc
 
 #let task(..args) = touying-notify-contextual-update(
   gc.task(..args),
@@ -62,11 +62,11 @@ Some packages step their counter inside their own `context`, where touying canno
 // config-common(frozen-counters: (gc.gc-task-counter,))
 ```
 
-`touying-notify-contextual-update` takes the content of the package and a `mirror`, a function without arguments that makes the same change. See [Counters and States in Animations](../tutorials/dynamic/freezing.md) for the details. If the function also needs a `#pause` in its body, hand this function to `touying-reduce`, as the [Gentle Clues](./gentle-clues.md) page does. The announcement goes inside, because `touying-notify-contextual-update` only takes content with a `context` in it, and `touying-reduce` gives none.
+`touying-notify-contextual-update` takes the content of the package and a function `mirror` that makes the same state and counter updates. `mirror` gets no arguments, so if it needs to access content, it has to query for it. See [Counters and States in Animations](../tutorials/dynamic/freezing.md) for more details. If the function also needs a `#pause` in its body, hand this function to `touying-reduce`, as the [Gentle Clues](./gentle-clues.md) page does. The announcement goes inside, because `touying-notify-contextual-update` only takes content with a `context` in it, and `touying-reduce` gives none.
 
 ## A function with a body
 
-A function like a theorem environment builds its body in a `context`, where a `#pause` fails with `Unsupported mark`. `touying-reduce` of the function fixes that, and `#pause`, `#uncover` and `#only` work in its body:
+A function like a theorem environment builds its body in a `context`, where a `#pause` cannot be discovered. `touying-reduce` of the function fixes that, and `#pause`, `#uncover` and `#only` work in its body. The configured cover function is used to cover hidden content when reducing content this way.
 
 ```example
 #import "@preview/touying:0.8.0": *
@@ -90,11 +90,11 @@ A function like a theorem environment builds its body in a `context`, where a `#
 ]
 ```
 
-The body has to be the last positional argument. The arguments before it and the named arguments go to the function as they are, so `#theorem(title: "Euclid")[..]` works. This works for the environments of [Theorion](./theorion.md) and [ctheorems](./ctheorems.md) 2.x, for the boxes of [Showybox](./showybox.md) and for the clues of [Gentle Clues](./gentle-clues.md). Keep the numbers right with `frozen-counters` as above.
+The body has to be the last positional argument. The arguments before it and the named arguments go to the function as they are, so `#theorem(title: "Euclid")[..]` works. This works for the environments of [Theorion](./theorion.md) and [ctheorems](./ctheorems.md) 2.x, for the boxes of [Showybox](./showybox.md) and for the clues of [Gentle Clues](./gentle-clues.md). 
 
 Try the function without the wrapper first. A package that does not build its body in a `context`, like [Great Theorems](./great-theorems.md) and [Note-me](./note-me.md), takes a `#pause` in its body as it is.
 
-The wrapper cannot help when the function reads its content as a list of its own. [Lovelace](./lovelace.md) and [Algol-code](./algol-code.md) read a list, and with the wrapper their lines are lost or misplaced. [Tblr](./tblr.md), [Lilaq](./lilaq.md), [Timeliney](./timeliney.md) and [Algorithmic](./algorithmic.md) take their pieces as separate arguments, which the wrapper does not cut. Use a reducer for these.
+This simple wrapper cannot help when the function reads arguments, arrays or lists. [Lovelace](./lovelace.md) and [Algol-code](./algol-code.md) read a list, and with the wrapper their lines are lost or misplaced. [Tblr](./tblr.md), [Lilaq](./lilaq.md), [Timeliney](./timeliney.md) and [Algorithmic](./algorithmic.md) take their pieces as separate arguments. Use a reducer for these.
 
 ## Reveal piece by piece
 
@@ -103,7 +103,7 @@ A package that draws from a list of elements takes them all and draws them at on
 1. `reduce`: the function users call, like `cetz.canvas`. It gets your named arguments, and the visible elements as positional arguments. An element that is written as a `{..}` block arrives as one array.
 2. `cover`: a function that gets one hidden element and returns something of the same kind that draws nothing and keeps its room, like `cetz.draw.hide.with(bounds: true)`.
 
-If the package is known to touying, or exposes its bindings, `touying-reduce` does the rest. [CeTZ](./cetz.md) and [Fletcher](./fletcher.md) work like that:
+If the package is known to touying, or exposes its bindings as `touying-reducer-bindings`, `touying-reduce` does the rest automatically. [CeTZ](./cetz.md) and [Fletcher](./fletcher.md) work like that:
 
 ```typst
 #let cetz-canvas = touying-reduce.with(cetz)
@@ -124,7 +124,7 @@ Any other package can be bound by hand with `touying-reducer`. Where a package r
 ]
 ```
 
-For a package that takes its elements as separate arguments, `hide` is the cover when they are content. The whole reducer for [Tblr](./tblr.md) is one line:
+For a package that takes its elements as separate arguments, `hide` is the cover when they are content. The whole reducer for [Tblr](./tblr.md) can be one line, because its elements are separate content.
 
 ```typst
 #let tblr-tblr = touying-reducer.with(reduce: tblr, cover: hide)
@@ -132,9 +132,45 @@ For a package that takes its elements as separate arguments, `hide` is the cover
 #tblr-tblr(columns: 2, [A], [B], pause, [1], [2])
 ```
 
-The cover decides what the hidden part looks like. `hide` keeps the room. `_ => none` leaves the part out, so the content grows when it comes, which is the better choice where `hide` confuses the package, as it does for Lovelace. Check the first line on every subslide: it must not move.
+The reducer can also be made to cut content and cover the necessary parts. Internally the parser of the reducer tries to find animation marks in arguments, arrays and content at any depth and passes the pure value after the cover method got applied back the way it came to be parsed by the supplied reduce function.
 
-When the elements are not content but dictionaries or arrays, like those of [Lilaq](./lilaq.md), [CeTZ Plot](./cetz-plot.md), [Timeliney](./timeliney.md) and [Algorithmic](./algorithmic.md), `hide` does not work, and the cover returns a changed copy of the element, or `()` to leave it out. Print the element, look for the field that draws it, and replace that field. For Lilaq it is one line:
+```typst
+let space = [ ].func()
+let text = [A].func()
+
+#let tblr-tblr = touying-reducer.with(
+  reduce: (..args) => {
+    //flatten the content tree into a nice array of single content blobs
+    //while removing spaces and splitting on commas and cleaning up in the end
+    let parts = args.pos().first().children
+      .filter(it=>it.func()!=space)
+      .map(it=>{
+        if it.func()==text {
+          it.text.split(", ")
+        } else {it}
+      })
+      .flatten()
+      .filter(it=>it!="")
+      .map(it => {
+        if type(it)==str {it.trim(",")}
+        else {it}
+      })
+
+    tblr(..args.named(), ..parts)
+  }, 
+  cover: (it)=>{
+    if it.func() == space { return none }
+    it.text.split(", ").map(hide).join(", ")
+  }
+)
+
+#tblr-tblr(columns: 2, [A, B, #pause 1, 2])
+```
+
+
+The cover decides what the hidden part looks like. `hide` keeps the room. `_ => none` leaves the part out, which usually means layout shifts throughout the animation. What cover method is applicable depends on the package.
+
+When the elements are not content but dictionaries or arrays, like those of [Lilaq](./lilaq.md), [CeTZ Plot](./cetz-plot.md), [Timeliney](./timeliney.md) and [Algorithmic](./algorithmic.md), `hide` usually does not work. The cover needs to return a changed copy of the element (or an empty array to leave it out). 
 
 ```typst
 #let lilaq-diagram = touying-reducer.with(
@@ -154,16 +190,9 @@ If you write a package, expose a dictionary `touying-reducer-bindings` at the to
 )
 ```
 
-Users then write `touying-reduce.with(your-package)`. This hook is the way for package authors to make their package known. Touying does not plan to add built-in bindings for more packages, so do not send a pull request for that. Only CeTZ, Fletcher and Alchemist are known to touying by name.
+Users then simply write `touying-reduce.with(your-package)`. 
 
-## Reveal code line by line
+## Reveal raw line by line
 
-A `#pause` cannot be written inside a code block. Use `touying-raw` and a comment `// pause` between the lines. A code package like [Codly](./codly.md) or [Zebraw](./zebraw.md) styles the block as usual.
+A `#pause` cannot be written inside a raw block. Use `touying-raw` and a comment `// pause` between the lines. A code package like [Codly](./codly.md) or [Zebraw](./zebraw.md) styles the block as usual.
 
-## Good to know
-
-- Check the numbers on every subslide of a slide with two pauses. They have to stay the same.
-- A hidden part has to keep its room, or the slide jumps. A package that draws with its own `layout` or `measure` can cover a hidden part wrongly, so check this.
-- A label on something inside a revealed element, like a line of pseudocode, is on the last subslide, and before it touying renames it to `<label:touying-subslide-N>` for the subslide N. So `@label` finds the element on the last subslide. A label that a package keeps in a value of its own, like `line-label` of Lovelace, cannot be seen by touying and needs a small function of your own, see the Lovelace page. A label after the call of a reducer, `#cetz-canvas(..)<diagram>`, goes on what the reducer returns, whatever element that is, and the same holds for its `label:` argument. It is on the last subslide only, and before it renamed as above. A reference with `@` needs an element that can be referenced, so put the reducer in a figure and label the figure, as in [Referencing animated content](../tutorials/dynamic/equation.md#referencing-animated-content). A label on a package element that is a figure already, like an algorithm of Algorithmic, works directly.
-- A `figure` keeps its caption after its body, so a `pause` in the body hides the caption until the body is complete. To show the caption from the first subslide, end the body with `#meanwhile`: `#figure(caption: [..])[ #your-reducer(..) #meanwhile ]`.
-- A wrong result from `touying-reduce` of a function does not always come with an error. If the content is missing or misplaced on the subslides before the last one, use a reducer.

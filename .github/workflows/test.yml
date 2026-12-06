@@ -41,8 +41,7 @@ jobs:
         # the counter its dry run has, and Typst's "did not converge". Those only
         # fail under promoted warnings. These tests are free of any other warning.
         # The `frozen-visual` tests assert their numbers too, except `note-citation`,
-        # whose note-style citation lags a pass: it only compiles, and fails here on
-        # a warning.
+        # which only checks that the document converges.
         run: >-
           tt run --warnings promote
           features/frozen/items features/frozen/elements features/frozen/dry-run

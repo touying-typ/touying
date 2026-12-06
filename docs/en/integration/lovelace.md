@@ -34,12 +34,12 @@ To show the lines one by one, give `pseudocode-list` to a reducer. Then you writ
 ]
 ```
 
-A reducer is needed because `pseudocode-list` reads a whole list at once, so a `#pause` inside the list is not seen. Nothing has to be frozen. Every list is numbered from 1, so the numbers are right on every subslide and on the next slide. The list grows downward as lines come, and the first line does not move. Options of `pseudocode-list`, like `line-numbering`, go into the call.
+The list grows downward as lines come, and the first line does not move. Options of `pseudocode-list`, like `line-numbering`, go into the call.
 
 ## Good to know
 
 - `#pseudocode-list[ + a #pause + b ]` fails with `Unsupported mark`.
-- `touying-reduce.with(pseudocode-list)` does not work. It compiles, but the list is empty on every subslide before the last one. The cause is that `touying-reduce` hands the function the body after cutting and covering it. Before the last subslide that body is no longer a plain list, because the covered part sits in a `context`, and `pseudocode-list` silently draws nothing for a body that is not a plain list. Use the reducer above. The minimal examples are in `local/integration/lovelace/`.
+- `touying-reduce.with(pseudocode-list)` does not work. It compiles, but the list is empty on every subslide before the last one. The cause is that `touying-reduce` hands the function the body after cutting and covering it. Before the last subslide that body is no longer a plain list, because the covered part sits in a `context`, and `pseudocode-list` silently draws nothing for a body that is not a plain list. Use the reducer above.
 - Do not use `cover: hide` here, although it is the first thing to try. Lovelace then counts the hidden part as one numbered line, the numbers of the hidden lines show, and the whole list moves down the page until the last subslide.
 - A label on a line, made with `line-label`, fails with "label occurs multiple times", because every subslide draws the line again. Lovelace keeps the label in a value of its own, which touying cannot rename. See "Reference a line" below.
 

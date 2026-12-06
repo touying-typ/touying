@@ -2,10 +2,11 @@
 #import "../extern.typ"
 #import "tree.typ"
 #import "frozen.typ": build-copy-of-content
-#import "subslides.typ": check-visible, resolve-negative-subslides
+#import "subslides.typ": _members-in-range, resolve-negative-subslides
 #import "waypoints.typ": (
-  _compute-waypoint-ranges, _resolve-waypoint-forest, _resolve-waypoints,
-  _waypoint-kinds, _waypoint-known,
+  _compute-waypoint-ranges, _resolve-waypoint-forest, _resolve-waypoint-to-int,
+  _resolve-waypoint-to-last, _resolve-waypoint-to-members, _waypoint-kinds,
+  _waypoint-known,
 )
 
 /// The diagnostic for a touying mark that was never consumed.
@@ -433,7 +434,7 @@
   let cover = reducer.cover
   // Build a modified self whose cover method uses the reducer's cover function,
   // so that fn-wrappers (uncover, only, etc.) cover items correctly for the
-  // external package (e.g. fletcher.hide instead of the global hide).
+  // external package (e.g. the hide of CeTZ instead of the global hide).
   let reducer-self = utils.merge-dicts(
     self,
     (
@@ -567,7 +568,7 @@
           // function sees the same flat items as it would in the callback
           // pathway.
           if fn-result != none {
-            if type(fn-result) == array {
+            if type(fn-result) == array and wrap-leaf {
               out += fn-result
             } else if (
               type(fn-result) == content and tree.is-sequence(fn-result)
@@ -621,11 +622,15 @@
         last-subslide = ls
         min-repetitions = inner-min
         has-fn-wrapper = inner-fn-wrapper
-        out.push(tree.rebuild(
-          child,
-          items,
-          labeled: get-rebuilt-label(self, child),
-        ))
+        if tree.is-sequence(child) and not child.has("label") {
+          out += items
+        } else {
+          out.push(tree.rebuild(
+            child,
+            items,
+            labeled: get-rebuilt-label(self, child),
+          ))
+        }
       } else if repetitions <= index or not need-cover {
         out.push(child)
       } else if wrap-leaf {
@@ -1813,70 +1818,6 @@
   not in-slides and not in-article
 }
 
-#let _resolve-waypoint-to-int(self, spec) = {
-  let resolved = _resolve-waypoints(self, spec)
-  if type(resolved) == int {
-    resolved
-  } else if type(resolved) == dictionary {
-    resolved.at("beginning", default: resolved.at("first", default: 1))
-  } else {
-    panic("unexpected resolved waypoint type: " + repr(resolved))
-  }
-}
-
-// Like `_resolve-waypoint-to-int`, but a range yields its last subslide. That is
-// the one to pick when a single subslide is chosen to *show* a waypoint: its
-// content is fully revealed there, while the first is only where it begins. A
-// range without an end (`from-wp`, `not-wp`) ends at `end`, the last subslide.
-#let _resolve-waypoint-to-last(self, spec, end: none) = {
-  let resolved = _resolve-waypoints(self, spec)
-  if type(resolved) == int {
-    resolved
-  } else if type(resolved) == dictionary {
-    let first = resolved.at("beginning", default: resolved.at(
-      "first",
-      default: 1,
-    ))
-    let fallback = if end != none { end } else { first }
-    resolved.at("until", default: resolved.at("last", default: fallback))
-  } else {
-    panic("unexpected resolved waypoint type: " + repr(resolved))
-  }
-}
-
-/// Every subslide index in `[lo, hi]` that `check-visible` accepts
-/// `spec` for. `check-visible` already understands every dict/string shape
-/// `subslides:` can resolve to (`(beginning:, until:)`, `(kind: "not",
-/// inner:)`, `"2-4"`, `"!2-4"`, ...), so this is the one shared primitive
-/// both waypoint- and string-based member resolution below build on.
-///
-/// -> array (sorted, ascending)
-#let _members-in-range(spec, lo, hi) = (
-  range(lo, hi + 1).filter(idx => check-visible(idx, spec))
-)
-
-/// Resolve a waypoint label or dictionary marker to the full, sorted set of
-/// subslide indices it captures — unlike `_resolve-waypoint-to-int`, which
-/// collapses a range down to its first ("beginning") value alone. A
-/// single-subslide marker (`get-first`, `get-last`, ...) still comes back
-/// as a one-element list, so callers never need to special-case cardinality.
-///
-/// - self (dictionary): carries the `waypoints` map `spec` is resolved against.
-/// - spec (label, dictionary): the waypoint reference to resolve.
-/// - bound (int): Upper bound used to enumerate the members of a negated
-///   (`not-wp`) marker, whose own range is unbounded above.
-/// - base (int): Lower bound, for content whose own numbering starts above 1.
-///
-/// -> array (sorted, ascending, non-empty)
-#let _resolve-waypoint-to-members(self, spec, bound, base: 1) = {
-  let resolved = _resolve-waypoints(self, spec)
-  if type(resolved) == int {
-    (resolved,)
-  } else {
-    _members-in-range(resolved, base, bound)
-  }
-}
-
 /// Resolve a string `subslides:` spec (`"2-4"`, `"!2-4"`, ...) to the
 /// sorted, ascending list of absolute subslide indices it captures within
 /// `[lo, hi]`.
@@ -2498,7 +2439,7 @@
             "touying-recall: label "
               + repr(raw-label)
               + " refers to content with no subslide dimension, but "
-              + "subslide: "
+              + "subslides: "
               + repr(recall-subslide)
               + " was given. Only content that is animated has a subslide "
               + "to recall.",

@@ -24,6 +24,3 @@ It needs no wrapper and no frozen counter. Its body is ordinary content, so `#pa
 #warning[Careful here.]
 ```
 
-## Good to know
-
-- Wrapping an alert with `touying-reduce.with(note)` works too, but it does nothing that is not already there.

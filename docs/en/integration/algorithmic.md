@@ -52,13 +52,12 @@ Every algorithm is a figure of the kind `"algorithm"`, and touying does not free
 
 ## Good to know
 
-- The `pause` has to stand between the lines you give to the reducer. A `pause` inside a block, like the body of `While`, `If` or `Procedure`, fails with `Unsupported mark`.
-- A `pause` inside a plain `algorithm-figure` fails with "cannot join array with content", and `touying-reduce.with(algorithm-figure)` fails with `Unsupported mark`. The minimal examples are in `local/integration/algorithmic/`.
-- To reference a revealed algorithm, give the reducer a label: `algorithmic-algorithm-figure(label: "alg:search", ..)`. Then `@alg:search` finds the algorithm on the last subslide. A label written after the call, `#algorithmic-algorithm-figure(..)<alg:search>`, works the same.
+- Animation functions only work around the commands of algorithmic, not inside. This means you cannot animate a while block right now. Support is planned.
+- To reference a revealed algorithm, give the reducer a label: `#algorithmic-algorithm-figure(..)<alg:search>`. Then `@alg:search` finds the algorithm on the last subslide.
 
 ## Keep the room of a hidden line
 
-With `cover: _ => ()` the figure grows, and a slide with more content below it moves. To keep the room, hide the lines instead of dropping them. Their line numbers then show. This cover hides a line, and all the lines inside an `If` or a `While`:
+With `cover: _ => ()` covered lines get removed, which means the layout shifts. To keep the room, hide the lines instead of dropping them. This cover hides a line, and all the lines inside an `If` or a `While`. Line numbers still show.
 
 ```typst
 #let hide-lines(item) = if type(item) == array {

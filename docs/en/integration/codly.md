@@ -34,13 +34,11 @@ print(greet("World"))
 
 ## Good to know
 
-- A line that is hidden keeps its room, also at the end of the block, so the block does not grow when the line appears. Codly numbers the hidden lines too, so their numbers show before the lines do.
-- A show rule that only wraps one `touying-raw`, like `#[ #show: codly.number-set_(numbering: "<1>") #touying-raw(..) ]`, fails with `Unsupported mark touying-raw`. Put the settings at the top of the document. For a plain code block, such a scoped rule works. The minimal example is in `local/integration/codly/`.
-- The settings were checked on the first and on later slides, after a `#pause`, after a `#pagebreak()`, after a section slide, inside `touying-raw` and with `handout: true`.
+- A show rule that only wraps one `touying-raw`, like `#[ #show: codly.number-set_(numbering: "<1>") #touying-raw(..) ]`, errors. Put the settings at the top of the document.
 
 ## Codly 1.x
 
-Codly 1.x keeps its settings in states and has `codly-init` and `codly(..)`, which Codly 2 does not have. Put them at the top of the document, before the theme. The `preamble` of touying is not needed:
+Codly 1.x keeps its settings in states and has `codly-init` and `codly(..)`, which Codly 2 does not have. Put them at the top of the document, before the theme.
 
 ```typst
 #import "@preview/codly:1.3.0": *
@@ -48,7 +46,3 @@ Codly 1.x keeps its settings in states and has `codly-init` and `codly(..)`, whi
 #show: codly-init.with()
 #codly(languages: codly-languages)
 ```
-
-This was checked for the first and later slides, after a `#pagebreak()`, after a section slide, inside `touying-raw`, with `handout: true`, and with `codly-offset`, `codly-reset`, `codly-range` and `local(..)`. A preamble with the same settings gave the same pages. Everything above about `touying-raw` and empty lines at the end of a block holds for 1.x as well.
-
-One case goes wrong. A settings call after a code block, on a slide with a `#pause`, like `#codly(number-format: none)`, leaks into the earlier blocks of the same slide on the later subslides: they show the new setting. A preamble does not help. Write the call before the first block, or at the top of the document, or use `local(..)[..]` for one block. The minimal example is in `local/integration/codly/`.

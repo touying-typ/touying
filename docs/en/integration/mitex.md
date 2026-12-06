@@ -4,10 +4,10 @@ sidebar_position: 13
 
 # MiTeX
 
-[MiTeX](https://github.com/mitex-rs/mitex) turns LaTeX math into Typst math. It is useful when you already have a LaTeX equation that you want to paste into a slide without writing it again. Nothing special is needed for a whole equation:
+[MiTeX](https://github.com/mitex-rs/mitex) turns LaTeX math into Typst math. It is useful when you already have a LaTeX equation that you want to paste into a slide without writing it again. This can look something like this:
 
 ```example
-#import "@preview/mitex:0.2.6": *
+#import "@preview/mitex:0.2.7": *
 
 Write inline equations like #mi("x") or #mi[y].
 
@@ -29,7 +29,7 @@ Touying has `touying-mitex` for that. Pass it the `mitex` function and the LaTeX
 #import "@preview/touying:0.8.0": *
 #import themes.simple: *
 #show: simple-theme
-#import "@preview/mitex:0.2.6": *
+#import "@preview/mitex:0.2.7": *
 
 #touying-mitex(mitex, `
   f(x) &= \pause x^2 + 2x + 1  \\
@@ -37,6 +37,3 @@ Touying has `touying-mitex` for that. Pass it the `mitex` function and the LaTeX
 `)
 ```
 
-## Good to know
-
-- `\pause` is only understood by `touying-mitex`. In a plain `mitex` call it is not a command.

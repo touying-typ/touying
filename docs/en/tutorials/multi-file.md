@@ -63,7 +63,7 @@ Hello, Touying!
 ]
 ```
 
-## Multiple Sections
+## Multiple Sections in Multiple Files
 
 Implementing multiple sections is also straightforward. You only need to create a `sections` directory and move the `content.typ` file to that `sections` directory, for example:
 
@@ -105,4 +105,4 @@ Hello, Touying!
 ]
 ```
 
-Now, you have learned how to use Touying to achieve a multi-file architecture for large-scale slides.
+Now, you have learned how to use Touying to achieve a multi-file architecture for large-scale slide projects.

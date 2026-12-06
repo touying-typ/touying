@@ -24,7 +24,7 @@ config-methods(cover: utils.hiding-cover)
 
 方法来设置您自己的 `cover` 函数。
 
-关于自己编写的方法需要满足什么，请参阅下方的[编写你自己的 Cover 函数](#编写你自己的-cover-函数)。
+关于自己编写的方法需要满足什么，请参阅下方的[编写你自己的 Cover 函数](#writing-your-own-cover-function)。
 
 
 ## Alpha 与颜色变化 Cover 函数

@@ -4,7 +4,7 @@ sidebar_position: 18
 
 # Theorion
 
-[Theorion](https://github.com/OrangeX4/typst-theorion) makes theorems, definitions, proofs and other environments with numbers. Touying works with it. Tell touying about the counter of its theorems, so that the numbers stay the same on every subslide:
+[Theorion](https://github.com/OrangeX4/typst-theorion) makes theorems, definitions, proofs and other environments with numbers. Tell touying about the counter of its theorems, so that the numbers stay the same on every subslide:
 
 ```typst
 config-common(frozen-counters: (theorem-counter,))
@@ -16,7 +16,7 @@ You can use `#set heading(numbering: "1.1")` to number sections and subsections,
 #import "@preview/touying:0.8.0": *
 #import themes.university: *
 #import "@preview/numbly:0.1.0": numbly
-#import "@preview/theorion:0.6.0": *
+#import "@preview/theorion:0.6.0": * //imports also the theorem-counter into scope
 #import cosmos.clouds: *
 #show: show-theorion
 
@@ -105,19 +105,10 @@ Theorion builds the body of a theorem in a `context`, where touying cannot see a
 ]
 ```
 
-The same works for `definition`, `corollary`, `example`, `solution` and the other environments, and for `#uncover`, `#only`, `#meanwhile` and so on. Touying cuts the body for every subslide and covers the hidden part, so the box keeps its size.
+The same works for `definition`, `corollary`, `example`, `solution` and the other environments, and for `#uncover`, `#only`, `#meanwhile` and so on.
 
 ## Good to know
 
-- Without `frozen-counters`, the counter of the theorems would count again on every subslide, and the numbers jump: Theorem 1, then Theorem 3, then Theorem 5.
-- If you have more counters that should stay the same, list them too, for example a counter for figures:
-
-  ```typst
-  config-common(frozen-counters: (theorem-counter, counter(figure.where(kind: image))))
-  ```
-
-- A counter that takes the levels of the headings, for example after `#set-inherited-levels(1)`, loses its count when it is set back, if no heading with a number has been shown yet. The theorems then restart at 1 on a later subslide, and touying warns that the counter ends with another value in the dry run. Add `#set-leading-zero(true)` to keep the count, or put a numbered heading in front of the first theorem.
+- A counter that takes the levels of the headings, for example after `#set-inherited-levels(1)`, loses its count when it is set back, if no heading with a number has been shown yet. The theorems then restart at 1 on a later subslide, and touying warns that the counter ends with an unexpected value. Add `#set-leading-zero(true)` to keep the count, or put a numbered heading in front of the first theorem.
 - If the last block equation of a proof is still covered, the QED symbol sits on a line of its own below it until the equation shows.
-- A wrapped environment inside a `context` of your own is rejected with the "Unsupported mark" error, as a `#pause` there is.
-- After a `#pause`, a wrapped environment that contains `#uncover` or `#only` shows its frame before its turn, with only the covered body inside.
 - Theorion has several visual styles. The example above uses `cosmos.clouds`. Others include `cosmos.fancy`, `cosmos.aurora` and more, see the [Theorion documentation](https://github.com/OrangeX4/typst-theorion).

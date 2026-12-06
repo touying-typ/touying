@@ -4,73 +4,20 @@ sidebar_position: 5
 
 # Codly
 
-[Codly](https://github.com/Dherse/codly) 是一个 Typst 包，提供带有语言图标、行号和语法高亮的精美代码块。
+[Codly](https://github.com/Dherse/codly) 用于制作带行号、语言名称和图标的代码块。本页介绍的是 Codly 2.x。Codly 1.x 的工作方式不同，参见页面末尾的 [Codly 1.x](#codly-1x)。
 
-## 设置
+若要逐行显示代码，请使用 `touying-raw`，并在代码行之间用单独一行的注释 `// pause` 来分隔。Codly 照常为代码块设置样式：
 
-由于 Touying 在每个子幻灯片上都会重新渲染内容，`codly` 的每页状态必须在每张幻灯片绘制前恢复。将 codly 的初始化作为 `preamble` 传入：
-
-```example
+````example
 #import "@preview/touying:0.8.0": *
 #import themes.simple: *
-#import "@preview/codly:1.3.0": *
-#import "@preview/codly-languages:0.1.10": *
+#import "@preview/codly:2.0.0" as codly
+#import "@preview/codly-languages:0.1.10": codly-languages
 
-#show: codly-init.with()
-
-#show: simple-theme.with(
-  aspect-ratio: "16-9",
-  config-common(preamble: {
-    codly(languages: codly-languages)
-  }),
-)
-
-== First Slide
-
-#raw(lang: "rust", block: true,
-`pub fn main() {
-  println!("Hello, world!");
-}`.text)
-```
-
-## 动画代码块
-
-你可以使用 `#pause` 或 `#only` 逐行展示代码。但请注意，`#pause` 无法直接在 `raw` 块内使用——请使用 `touying-raw` 实现动画代码：
-
-```example
-#import "@preview/touying:0.8.0": *
-#import themes.simple: *
+#show: codly.lang-set_(languages: codly-languages)
+#show raw.where(block: true): codly.new
 
 #show: simple-theme.with(aspect-ratio: "16-9")
-
-== Animated Raw Block
-
-#touying-raw(lang: "python", ```
-print("Step 1")
-// pause
-print("Step 2")
-// pause
-print("Step 3")
-```)
-```
-
-:::tip
-
-`touying-raw` 使用特殊注释标记（`// pause`、`// meanwhile`）触发动画步骤，使源码保持可读性。
-
-:::
-
-## Codly + 动画
-
-若要将完整 codly 样式的代码块与动画相结合，可将 `touying-raw` 与 `config-common(preamble: ...)` 搭配使用：
-
-```typst
-#show: simple-theme.with(
-  aspect-ratio: "16-9",
-  config-common(preamble: {
-    codly(languages: codly-languages)
-  }),
-)
 
 == Animated Code
 
@@ -81,4 +28,21 @@ def greet(name):
 // pause
 print(greet("World"))
 ```)
+````
+
+`// meanwhile` 同样可用。无需冻结任何东西，设置也放在没有 touying 时你会放的地方：文档顶部、主题之前。Codly 2 把它的设置保存在 show 规则中，这些规则对每张幻灯片都有效。Codly 2 需要 Typst 0.15，而 touying 同样需要它。
+
+## 注意事项
+
+- 只包裹某一个 `touying-raw` 的 show 规则，如 `#[ #show: codly.number-set_(numbering: "<1>") #touying-raw(..) ]`，会报错。请把设置放在文档顶部。
+
+## Codly 1.x
+
+Codly 1.x 把它的设置保存在 state 中，并提供 `codly-init` 和 `codly(..)`，而 Codly 2 没有这两者。请把它们放在文档顶部、主题之前。
+
+```typst
+#import "@preview/codly:1.3.0": *
+#import "@preview/codly-languages:0.1.10": *
+#show: codly-init.with()
+#codly(languages: codly-languages)
 ```

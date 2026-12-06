@@ -6,7 +6,7 @@ sidebar_position: 4
 
 ## 基础概念
 
-要想使用 Typst 制作一个样式美观的 slides，正确理解 Typst 的页面模型是必须的，如果你不关心自定义页面样式，你可以选择跳过这部分，否则还是推荐看一遍这部分。
+要想使用 Typst 制作一个样式美观的 slides，正确理解 Typst 的页面模型是必须的。
 
 下面我们通过一个具体的例子来说明 Typst 的默认页面模型。
 
@@ -34,7 +34,7 @@ sidebar_position: 4
 我们需要区分以下概念：
 
 1. **Model:** Typst 拥有与 CSS Box Model 类似的模型，分为 Margin、Padding 和 Content，但其中 padding 并非 `set page(..)` 的属性，而是我们手动添加 `#pad(..)` 得到的。
-2. **Margin:** 页边距，分为上下左右四个方向，是 Typst 页面模型的核心，其他属性都会受到页边距的影响，尤其是 Header 和 Footer。Header 和 Footer 实际上是位于 Margin 内部。
+2. **Margin:** 页边距，分为上下左右四个方向，是 Typst 页面模型的核心，其他属性都会受到页边距的影响，尤其是 Header 和 Footer。Header 和 Footer 实际上是位于普通的页边距内部。
 4. **Header:** Header 是页面顶部的内容，又分为 container 和 innerbox。我们可以注意到 header container 和 padding 的边缘并不贴合，而是也有一定的空隙，这个空隙实际上就是 `header-ascent: 30%`，而这里的百分比是相对于 margin-top 而言的。并且，我们注意到 header innerbox 实际上位于 header container 左下角，也即 innerbox 实际上默认有属性 `#set align(left + bottom)`。
 5. **Footer:** Footer 是页面底部的内容，与 Header 类似，只不过方向相反。
 6. **Place:** `place` 函数可以实现绝对定位，在不影响父容器内其他元素的情况下，相对于父容器来定位，并且可以传入 `alignment`、`dx` 和 `dy`，很适合用来放置一些修饰元素，例如 Logo 之类的图片。
@@ -238,7 +238,7 @@ config-page(footer: [Custom Footer])
 配合使用的参数：
 
 - **`clip`**（默认 `false`）：设为 `true` 时，超出幻灯片高度的内容会被视觉截断。
-- **`detect-overflow`**（默认 `true`）：设为 `true` 时，会通过布局测量检测溢出。一旦内容高度超出可用高度，就会发出**警告**，并指明页码、幻灯片与子幻灯片编号；编译不会中断，文档仍会正常生成，因此既能及早发现问题，又不会让构建失败。设为 `false` 可避免额外的布局开销。
+- **`detect-overflow`**（默认 `auto`：`breakable` 为 `false` 时开启）：开启时，会通过布局测量检测溢出。一旦内容高度超出可用高度，就会发出**警告**，并指明页码、幻灯片与子幻灯片编号；编译不会中断，文档仍会正常生成，因此既能及早发现问题，又不会让构建失败。设为 `false` 可避免额外的布局开销。对于带有 ctheorems 2.x 环境的幻灯片，不会测量该环境的宽度。
 
 :::note[注意]
 

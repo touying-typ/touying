@@ -25,10 +25,6 @@ To use `#pause`, `#uncover` and `#only` inside the body of a box, wrap `showybox
 ]
 ```
 
-Showybox measures its body in a `context`, where touying cannot see a `#pause`. The wrapper cuts the body for every subslide and covers the hidden part, so the box keeps its size. Nothing has to be frozen.
-
 ## Good to know
-
-- Without the wrapper, a `#pause` in the body fails with `Unsupported mark`. A whole box is fine inside `#pause`, `#uncover` and `#only` without the wrapper.
-- Do not freeze `counter("showybox-id")`, which Showybox counts its boxes with. It changes nothing and costs one more layout pass.
+- Do not freeze `counter("showybox-id")`, which Showybox counts its boxes with. It changes nothing visible and costs one more layout pass.
 - The title, the footer and the other options go into the call as usual.

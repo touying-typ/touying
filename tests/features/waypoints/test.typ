@@ -1,7 +1,7 @@
 #import "/lib.typ": *
 #import themes.simple: *
 #import "@preview/cetz:0.5.2"
-#import "@preview/fletcher:0.5.8" as fletcher: edge, node
+#import "@preview/fletcher:0.6.0" as fletcher: edge, node
 
 #let cetz-canvas = touying-reduce.with(cetz)
 

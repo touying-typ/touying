@@ -4,11 +4,11 @@ sidebar_position: 6
 
 # ctheorems
 
-[ctheorems](https://typst.app/universe/package/ctheorems) makes theorems, lemmas and proofs with numbers. Touying works with it. A theorem keeps its number on every subslide, and the next slide continues from the last number. Touying freezes the states of ctheorems itself, so nothing needs to be configured for the numbers.
+[ctheorems](https://typst.app/universe/package/ctheorems) makes theorems, lemmas and proofs with numbers. Touying freezes the states of ctheorems automatically, so nothing needs to be configured for the numbers. They stay consistent throughout animation in and around.
 
 ## Animation inside a theorem
 
-ctheorems 2.x builds the body of an environment in a `context`, where touying cannot see a `#pause`. So `#theorem[A. #pause B.]` fails with "Unsupported mark ...". Wrap each environment that you animate once with `touying-reduce`, and the body works like any other slide content, `#uncover`, `#only` and a label after the call included:
+ctheorems 2.x builds the body of an environment in a `context`, where touying cannot see a `#pause`. Wrap each environment that you animate once with `touying-reduce`, and the body works like any other slide content, `#uncover`, `#only`, ..., and a label after the call included:
 
 ```example
 #import "@preview/touying:0.8.0": *
@@ -32,5 +32,4 @@ ctheorems 2.x builds the body of an environment in a `context`, where touying ca
 
 ## Good to know
 
-- ctheorems 1.x (deprecated) builds the body in place, so `#pause` works in it without the wrapper.
-- The limits of the [Theorion](./theorion.md) page apply here as well: a wrapped environment inside a `context` of your own is rejected, and after a `#pause` a wrapped environment with `#uncover` or `#only` shows its frame before its turn.
+- ctheorems 1.x support is deprecated and will be removed in v0.9.0, but for now it builds the body in place, so `#pause` works in it without the wrapper.

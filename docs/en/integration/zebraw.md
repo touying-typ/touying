@@ -27,10 +27,8 @@ print(greet("World"))
 ```)
 ````
 
-`// meanwhile` works too. Nothing has to be frozen, because Zebraw reads its settings and does not count anything. A hidden line keeps its row, so the block does not grow, and the highlighted line keeps its background.
+`// meanwhile` works too.
 
 ## Good to know
 
-- Put the settings of Zebraw into a `#show: zebraw.with(..)` at the top of the document, as above. Around one `touying-raw` only, `#[ #show: zebraw.with(..) #touying-raw(..) ]` fails with `Unsupported mark touying-raw`. The minimal example is in `local/integration/zebraw/`.
-- Plain code blocks need no `touying-raw`. They show as a whole, also with `#pause` before and after them.
-- For code with language icons, see [Codly](./codly.md).
+- Put the settings of Zebraw into a `#show: zebraw.with(..)` at the top of the document, as above. Around one `touying-raw` only, `#[ #show: zebraw.with(..) #touying-raw(..) ]` fails to compile.

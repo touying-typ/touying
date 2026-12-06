@@ -5,6 +5,8 @@
 /// (by Zral0kh)
 /// ------------------------------------------------
 
+#import "subslides.typ": _members-in-range
+
 /// the different metadata kinds used for waypoints and waypoint markers.
 #let _waypoint-kinds = (
   "waypoint",
@@ -779,5 +781,58 @@
     // --- pass-through (int, str, etc.) ----------------------------------
   } else {
     visible-subslides
+  }
+}
+
+#let _resolve-waypoint-to-int(self, spec) = {
+  let resolved = _resolve-waypoints(self, spec)
+  if type(resolved) == int {
+    resolved
+  } else if type(resolved) == dictionary {
+    resolved.at("beginning", default: resolved.at("first", default: 1))
+  } else {
+    panic("unexpected resolved waypoint type: " + repr(resolved))
+  }
+}
+
+// Like `_resolve-waypoint-to-int`, but a range yields its last subslide. That is
+// the one to pick when a single subslide is chosen to *show* a waypoint: its
+// content is fully revealed there, while the first is only where it begins. A
+// range without an end (`from-wp`, `not-wp`) ends at `end`, the last subslide.
+#let _resolve-waypoint-to-last(self, spec, end: none) = {
+  let resolved = _resolve-waypoints(self, spec)
+  if type(resolved) == int {
+    resolved
+  } else if type(resolved) == dictionary {
+    let first = resolved.at("beginning", default: resolved.at(
+      "first",
+      default: 1,
+    ))
+    let fallback = if end != none { end } else { first }
+    resolved.at("until", default: resolved.at("last", default: fallback))
+  } else {
+    panic("unexpected resolved waypoint type: " + repr(resolved))
+  }
+}
+
+/// Resolve a waypoint label or dictionary marker to the full, sorted set of
+/// subslide indices it captures, unlike `_resolve-waypoint-to-int`, which
+/// collapses a range down to its first ("beginning") value alone. A
+/// single-subslide marker (`get-first`, `get-last`, ...) still comes back
+/// as a one-element list, so callers never need to special-case cardinality.
+///
+/// - self (dictionary): carries the `waypoints` map `spec` is resolved against.
+/// - spec (label, dictionary): the waypoint reference to resolve.
+/// - bound (int): Upper bound used to enumerate the members of a negated
+///   (`not-wp`) marker, whose own range is unbounded above.
+/// - base (int): Lower bound, for content whose own numbering starts above 1.
+///
+/// -> array (sorted, ascending, non-empty)
+#let _resolve-waypoint-to-members(self, spec, bound, base: 1) = {
+  let resolved = _resolve-waypoints(self, spec)
+  if type(resolved) == int {
+    (resolved,)
+  } else {
+    _members-in-range(resolved, base, bound)
   }
 }
