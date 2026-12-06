@@ -2240,6 +2240,33 @@
 
 /// The label of the mark that a recalled copy leaves where it starts, to which
 /// the copy goes back in time when it ends.
+/// Counts the recalled slides that a page is in, so that a page can tell whether
+/// it is in a copy. It is stepped on the first page of a copy and stepped back
+/// behind its last page. The slide counter cannot tell, as a copy has the number
+/// of the slide it copies.
+#let _recalled-flag = counter("touying-recalled-slide")
+
+/// The hanging indent that the invisible headings of a copy carry. It changes
+/// nothing for a heading that is not drawn, and lets `utils.current-heading` tell
+/// them from the headings of the document without a query of its own.
+#let recalled-heading-indent = 0.0173pt
+
+/// Whether `it`, a heading, is one that a copy of a slide printed.
+///
+/// - it (content): A heading.
+///
+/// -> bool
+#let is-recalled-heading(it) = (
+  it.at("hanging-indent", default: auto) == recalled-heading-indent
+)
+
+/// Whether the page is in a recalled slide.
+///
+/// Needs a `context`.
+///
+/// -> bool
+#let is-in-recalled-slide() = _recalled-flag.get().first() > 0
+
 #let _recall-start-label(copy) = label("touying-recall-start:" + copy)
 
 /// The marker in the dry run where the slide with this ordinal starts, before
@@ -2376,6 +2403,7 @@
 #let build-recall-page-start(recall, subslide, reset) = {
   if recall.at("is-first", default: false) {
     [#metadata(none)#_recall-start-label(recall.copy)]
+    _recalled-flag.step()
   }
   context {
     let count = counter(_subslide-marks).get().first()
@@ -2394,9 +2422,23 @@
       let shift = _get-slide-counter-shift(recall, source.location)
       recall.slide-counter.update(n => n + shift)
     }
+    // A first page that is not the first subslide prints the headings of the
+    // slide, as the original does on its first subslide, so the heading counter
+    // comes from where the slide starts and the headings step it to the number
+    // that the page has.
+    let heading-source = if (
+      recall.at("is-first", default: false) and subslide != 1
+    ) {
+      _find-recall-source(recall, 1)
+    }
     if source.dry-marker != none {
       for item in recall.dry {
-        _set-item(item, _read-for-recall(item, source.dry-marker))
+        let from = if (
+          heading-source != none
+            and heading-source.dry-marker != none
+            and is-heading-counter(item)
+        ) { heading-source } else { source }
+        _set-item(item, _read-for-recall(item, from.dry-marker))
       }
     }
     // What the slide does not freeze is what its previous subslide leaves it,
@@ -2435,6 +2477,7 @@
   ) {
     return
   }
+  _recalled-flag.update(n => calc.max(0, n - 1))
   let starts = query(_recall-start-label(recall.copy))
   if starts.len() == 0 { return }
   let source = _find-recall-source(recall, recall.first-subslide)

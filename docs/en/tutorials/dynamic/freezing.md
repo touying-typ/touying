@@ -32,6 +32,8 @@ By default touying freezes the counters of headings, equations, image and table 
 ))
 ```
 
+For a package of your own choice, find out which counters and states it uses, and list those. If the numbers of its theorems, tasks or algorithms jump on the subslides, a counter is missing from the list. Some packages step their counter inside their own `context`. Touying then warns, and you announce the change as described [below](#when-you-have-to-announce-a-change). The [integration pages](../../integration/reducer-bindings.md) show this for several packages.
+
 The header and the footer of a page belong to its slide, and so does the panel of the speaker notes. A theme that shows the title of the slide in the header, with a citation in it, makes a footnote there, and that footnote has the same number on every subslide. `reset-footnote-number-per-slide` restarts the footnotes before the header of the first page of a slide, so a footnote in the header is the first of the slide. A slide that runs onto a second page keeps counting there. One difference remains: the headings of a slide come after the header of its first subslide but before the header of the later ones, so a header that reads `counter(heading)` itself shows the number of the slide's heading only from the second subslide on. `utils.display-current-heading` reads the number at the heading and shows the same on every subslide.
 
 On a slide with `enable-frozen-states-and-counters: false` nothing is frozen. There the counters count once per subslide, as in plain Typst.
@@ -49,6 +51,36 @@ A slide recalled with other subslides than the handout shows keeps the right val
 A handout starts the dry run at its first slide, so that all its values come from it, and a slide whose last subslide is not shown costs one more layout pass for the catch-up. Typst stops after five, so a deck that needs all five in a presentation, like one with note-style citations, can need more as a handout and then does not converge.
 
 **Theorion Specifics:** Theorion works a number out from the headings before it, when its counter takes levels from them. Then the dry-run copy holds a copy of every heading of its slides, with `outlined: false`, so that Theorion finds them. An outline or a theme that reads the outlined headings does not see them, but a plain `query(heading)` does. Write `query(touying-select-real(heading))` instead: it selects only what comes before the dry-run, and in a deck without one it selects the same as `heading`. With theorion's `set-inherited-levels(0)` there are no copies and thus no headings copied into the dry-run. Set `set-inherited-levels` once for the document or between slides. Changing it inside a slide is not supported.
+
+## Showing a slide or an element again
+
+`touying-recall` shows something again that you showed before: a whole slide, a figure, a table. It is a look into the past. The slide looks the way it looked the first time, with the same numbers, and when it is over, the numbering goes on as if nothing had been shown again.
+
+```example
+>>> #import "@preview/touying:0.8.0": *
+>>> #import themes.simple: *
+>>> #set math.equation(numbering: "(1)")
+>>> #show: simple-theme
+#slide[
+  $ a = b $
+  #pause
+  $ c = d $
+] <first>
+
+#slide[Another slide: $ e = f $]
+
+#touying-recall(<first>)
+
+#slide[Back to normal: $ g = h $]
+```
+
+The recalled slide shows (1) and (2) again, and the last slide has (4), as if the recall had not happened. The slide number in the footer is the number of the original slide, and the recalled pages are not counted in the total.
+
+Only frozen counters and states go back in time. If recalled content shows a counter or a state of your own, list it in `frozen-counters` or `frozen-states` as described above.
+
+A recall shows what was printed. It does not run the code again. If you want content to be made again at a new place, with new numbers, use `touying-render`.
+
+In a handout, a recalled slide works as in the presentation. A recalled figure or other element only works if the page of the original is in the handout. Otherwise use `touying-render`.
 
 ## What you do not have to think about
 
@@ -84,7 +116,7 @@ What the subslides before the last one do is dropped on purpose. On a slide with
 
 ## Equations, figures and footnotes, also inside a context
 
-Normal usage of equations, figures and footnotes work, also inside a `context`, like the body of a theorem or a box that is as wide as its content. Touying counts them in the real document, each one as a single step.
+Normal usage of equations, figures and footnotes works, also inside a `context`, like the body of a theorem or a box that is as wide as its content. Touying counts them in the real document, each one as a single step.
 
 Every element steps its counter where it stands, so a reset or a set to a number before or after it works as written, whether the slide shows the element or a `context` makes it.
 
@@ -92,7 +124,7 @@ Equations, figures and footnotes in a speaker note do not change the numbers of 
 
 ## When you have to announce a change
 
-Touying cannot generally not look inside a `context` block, thus not all counter changes can be observed. A change to a frozen counter or state that you write inside one is not seen, and the next slide starts from the wrong number.
+Touying cannot look inside a `context` block, so not all counter changes can be observed. A change to a frozen counter or state that you write inside one is not seen, and the next slide starts from the wrong number.
 
 ### Try keeping the change outside of the context
 
@@ -144,7 +176,7 @@ But you MUST read what you need outside of `points.update(..)`, as Typst calls i
 
 ### Ask for the place of the announcement with touying-here
 
-The change can also depend on where the closure stands in the document. Use `touying-here()` where you would use `here()`. The closure runs once in the slide and once in the dry run, and since the dry-run is at the end of the document ,`here()` would be the end of the document, so a query for the headings before it would find all of them. `touying-here()` is `here()` in the slide, and in the dry run it is the place of the announcement in the slide, so both runs find the same. Use it in `.before(..)` and `.after(..)`, and when you read with `counter.at(..)` or `state.at(..)`:
+The change can also depend on where the closure stands in the document. Use `touying-here()` where you would use `here()`. The closure runs once in the slide and once in the dry run, and since the dry run is at the end of the document, `here()` would be the end of the document, so a query for the headings before it would find all of them. `touying-here()` is `here()` in the slide, and in the dry run it is the place of the announcement in the slide, so both runs find the same. Use it in `.before(..)` and `.after(..)`, and when you read with `counter.at(..)` or `state.at(..)`:
 
 ```example
 >>> #import "@preview/touying:0.8.0": *
@@ -172,7 +204,7 @@ More text.
 More text.
 ```
 
-With a plain `here()` this example would warn that the counter ends with another value in the dry run. Generally you should know that a query finds one copy of every element for each subslide that it was laid out in, so an element in the slide body counts once per subslide. Heading are special, touying makes them once per slide.
+With a plain `here()` this example would warn that the counter ends with another value in the dry run. Generally you should know that a query finds one copy of every element for each subslide that it was laid out in, so an element in the slide body counts once per subslide. Headings are special, touying makes them once per slide.
 
 ### Announce content that shows something or comes from a package
 

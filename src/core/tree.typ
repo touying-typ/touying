@@ -807,6 +807,17 @@
     }
     let kept = _pick-label(lbl, labeled)
     if kept != none { [#result#kept] } else { result }
+  } else if type(it) == content and it.func() == text and it.has("label") {
+    // The label of a line written as `+ words <label>` sits on the text, a leaf
+    // with no children, so it has to be rebuilt from its string to be dropped or
+    // replaced. What else the text was given stays.
+    let fields = it.fields()
+    let _ = fields.remove("label", default: none)
+    let words = fields.remove("text")
+    let kept = _pick-label(it.label, labeled)
+    if kept != none { [#text(..fields, words)#kept] } else {
+      text(..fields, words)
+    }
   } else {
     it
   }

@@ -3,7 +3,8 @@
 #import "extern.typ": warning
 #import "core/tree.typ"
 #import "core/frozen.typ": (
-  assert-note-keeps-frozen-items, build-outside-slide, touying-select-real,
+  assert-note-keeps-frozen-items, build-outside-slide, is-in-recalled-slide,
+  is-recalled-heading, touying-select-real,
 )
 #import "core/waypoints.typ": _resolve-waypoints
 #import "core/subslides.typ": (
@@ -395,16 +396,21 @@
     here(),
   ))
   let current-page = here().page()
+  // The headings that the copy of a slide printed are not the current ones
+  // behind the copy, but they are on its pages.
+  let keeps-copies = is-in-recalled-slide()
+  let is-current(h) = keeps-copies or not is-recalled-heading(h)
   if not hierachical and level != auto {
     let headings = query(heading-selector).filter(h => (
       h.location().page() <= current-page
         and h.level <= depth
         and h.level == level
+        and is-current(h)
     ))
     return headings.at(-1, default: none)
   }
   let headings = query(heading-selector).filter(h => (
-    h.location().page() <= current-page and h.level <= depth
+    h.location().page() <= current-page and h.level <= depth and is-current(h)
   ))
   if headings == () {
     return

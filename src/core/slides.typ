@@ -19,7 +19,7 @@
   mark-dry-run-slide-end, mark-dry-run-slide-origin, mark-dry-run-slide-start,
   mark-last-subslide, mark-page, mark-slide-start, mark-subslide-start,
   part-earlier-subslides, part-last-subslide, plan-last-subslide-replay,
-  plan-slide-replay,
+  plan-slide-replay, recalled-heading-indent,
 )
 #import "subslides.typ": check-visible, resolve-negative-subslides
 #import "waypoints.typ": (
@@ -1974,12 +1974,41 @@
 
 #let print-invisible-headings(self) = {
   if self.at("headings", default: ()) != () {
+    let is-copy = "_recall" in self
     let headings = self
       .at("headings", default: ())
       .map(it => {
         set heading(offset: 0)
         show heading: none
-        if it.has("label") {
+        if is-copy and it.func() == heading {
+          // The heading of a copy carries a mark that `current-heading` knows.
+          let overrides = if (
+            it.has("label")
+              and str(it.label)
+                in (
+                  "touying:hidden",
+                  "touying:unnumbered",
+                  "touying:unoutlined",
+                  "touying:unbookmarked",
+                )
+          ) {
+            if str(it.label) == "touying:hidden" {
+              (numbering: none, outlined: false, bookmarked: false)
+            } else if str(it.label) == "touying:unnumbered" {
+              (numbering: none)
+            } else if str(it.label) == "touying:unoutlined" {
+              (outlined: false)
+            } else {
+              (bookmarked: false)
+            }
+          } else { (:) }
+          tree.reconstruct-heading(
+            it,
+            it.body,
+            hanging-indent: recalled-heading-indent,
+            ..overrides,
+          )
+        } else if it.has("label") {
           if (
             str(it.label)
               in (
@@ -2487,6 +2516,12 @@
     }
     if is-preamble-page(self) {
       slide-preamble(self)
+    } else if (
+      "_recall" in self and self._recall.at("is-first", default: false)
+    ) {
+      // The first page of a copy that is not the first subslide has no preamble,
+      // but its header needs the headings of the slide.
+      print-invisible-headings(self)
     }
     [#metadata((kind: "touying-new-subslide")) <touying-metadata>]
     mark-subslide-start(self.subslide, is-first-page)

@@ -48,6 +48,23 @@
   )
 ]
 
+// A label inside what a reducer reveals, like the label of a line of a list, is on
+// the last subslide, and before it renamed as the labels of animated content are.
+#slide[
+  #touying-reducer(
+    reduce: (..items) => block(items.pos().join()),
+    cover: it => hide(it),
+    [One <line-one>],
+    pause,
+    [Two <line-two>],
+  )<after-call>
+  #touying-reducer(
+    reduce: (..items) => block(items.pos().join()),
+    cover: it => hide(it),
+    [Still],
+  )<static-after-call>
+]
+
 // A slide with references to what it holds and to what it does not hold. Its
 // copy has every label of the slide again, with the name of the copy at the end, and
 // the references in the copy follow its own labels and leave the others.
@@ -89,6 +106,14 @@
         message: name,
       )
       assert.eq(count(name + ":touying-subslide-1"), 0, message: name)
+    }
+    // A label after the call of a reducer is on what it returns.
+    assert.eq(count("after-call"), 1)
+    assert.eq(count("after-call:touying-subslide-1"), 1)
+    assert.eq(count("static-after-call"), 1)
+    for name in ("line-one", "line-two") {
+      assert.eq(count(name), 1, message: name)
+      assert.eq(count(name + ":touying-subslide-1"), 1, message: name + " 1")
     }
     // The labels of a recalled slide, once for the slide and once for the copy.
     for name in ("own-fig", "own-other") {

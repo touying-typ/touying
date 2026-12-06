@@ -1,12 +1,10 @@
 ---
-sidebar_position: 1
+sidebar_position: 16
 ---
 
 # Pinit
 
-[Pinit](https://github.com/OrangeX4/typst-pinit/) package provides the ability to perform absolute positioning based on the page and relative positioning based on "pins," making it convenient to implement arrow pointing and explanatory effects for slides.
-
-## Simple Example
+[Pinit](https://github.com/OrangeX4/typst-pinit/) places things by absolute position on the page and relative to "pins" in the text. It is a convenient way to make arrows and explanations on slides. Nothing special is needed: `#pause`, `#uncover` and `#only` work with its pins and commands, as the longer example below shows.
 
 ```example
 #import "@preview/pinit:0.2.2": *
@@ -24,10 +22,9 @@ Another [example](https://github.com/OrangeX4/typst-pinit/blob/main/examples/equ
 
 ![image](https://github.com/touying-typ/touying/assets/34951714/9b4a6b50-fcfd-497d-9649-ae1f7762ee3f)
 
+## With animation
 
-## Complex Example
-
-An example of shared usage with Touying:
+A longer slide in which every `#pause` brings the next pin, highlight or arrow:
 
 ```example
 #import "@preview/touying:0.8.0": *

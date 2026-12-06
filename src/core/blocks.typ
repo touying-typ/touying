@@ -256,7 +256,7 @@
 ///
 /// - cover (function): Called with a drawing command when that command should be hidden on the current subslide. Should produce invisible but space-preserving content (e.g. `cetz.draw.hide.with(bounds: true)` or `fletcher.hide`).
 ///
-/// - label (none, str, label): An optional label to identify the graphic for later recall via `touying-recall`. A string is converted to a label automatically.
+/// - label (none, str, label): An optional label to identify the graphic for later recall via `touying-recall`. A string is converted to a label automatically. A label written after the call does the same: `#cetz-canvas(..)<diagram>`. It goes on what the reducer returns, whatever element that is, and on the last subslide only, where the subslides before it get `<diagram:touying-subslide-N>`.
 ///
 /// - args (arguments): The positional and named arguments passed to the `reduce` function.
 ///
@@ -269,22 +269,21 @@
 ) = {
   // std.label: the `label` parameter shadows Typst's own `label()` constructor.
   //
-  // Note: this must stay a single metadata node, not a sequence of two — a
-  // sequence here would nest one level deeper than the parser's dispatch
-  // loop flattens, so neither node would ever be individually recognized.
-  // The label-only-on-last-subslide breadcrumb for touying-recall is
-  // instead emitted by the parser's own "touying-reducer" dispatch case
-  // (src/core/parser.typ), alongside the rendered content, at the point
-  // where a single "child" is already being pushed to the result array.
+  // The mark stays a single metadata node, which the parser's dispatch loop
+  // recognizes. It rides in a box, so that a label written after the call has an
+  // element to sit on: the parser takes the box off and puts that label on what
+  // the reducer returns, see `expand-mode-marks`. The label of the breadcrumb for
+  // touying-recall is emitted by the parser's own "touying-reducer" dispatch
+  // case (src/core/parser.typ), alongside the rendered content.
   let real-label = if type(label) == str { std.label(label) } else { label }
-  [#metadata((
+  box([#metadata((
     kind: "touying-reducer",
     reduce: reduce,
     cover: cover,
     kwargs: args.named(),
     args: args.pos(),
     label: real-label,
-  ))<touying-temporary-mark>]
+  ))<touying-temporary-mark>])
 }
 
 /// Builds the mark for `touying-reduce` given a function.

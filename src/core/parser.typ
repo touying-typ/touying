@@ -84,6 +84,27 @@
 }
 
 
+/// The mark of a reducer without the box that it is called in. A label that was
+/// written after the call becomes the `label` of the mark.
+///
+/// - it (any): A piece of content.
+///
+/// -> any
+#let _bare-reducer(it) = {
+  let bare = tree.unwrap-labelled-mark(it, ("touying-reducer",))
+  if (
+    type(bare) == content
+      and bare.func() == metadata
+      and type(bare.value) == dictionary
+      and bare.value.at("kind", default: none) == "touying-reducer"
+      and bare.value.at("new-label", default: none) != none
+  ) {
+    [#metadata(
+      bare.value + (label: bare.value.new-label, new-label: none),
+    )<touying-temporary-mark>]
+  } else { bare }
+}
+
 /// Splice in the bodies of the mode markers that belong in this output, and
 /// drop the ones that do not.
 ///
@@ -99,6 +120,16 @@
 ///
 /// -> content
 #let expand-mode-marks(self, body) = tree.map-tree(body, node => {
+  // The box around the mark of a reducer is there for the label written after
+  // the call. It is taken off here, so every later pass finds the bare mark, and
+  // the label is the `label` of the mark, as if it were given as the argument.
+  if (
+    type(node) == content
+      and node.func() == box
+      and tree.is-kind(node.at("body", default: none), "touying-reducer")
+  ) {
+    return _bare-reducer(node)
+  }
   // #article-linearize, #article-keep-layout and #graphic-marker each wrap
   // their body in a block tagged by an invisible metadata child. Only article
   // mode reads those tags, and neither the block nor the tag should reach a
@@ -327,6 +358,46 @@
   if is-copy [#metadata(true)<touying-outline-copy>]
   body
   if is-copy [#metadata(false)<touying-outline-copy>]
+}
+
+
+/// The labels inside what a reducer reveals, renamed on every subslide before the
+/// last.
+///
+/// A reducer draws what it was handed on every subslide, so a label inside it,
+/// like the `<line:first>` of an algol-code line, would occur once per
+/// subslide. Whatever element carries it, the label becomes
+/// `<label:touying-subslide-N>` before the last subslide and stays as written
+/// on the last, which is the one a reference finds. Only labels that Typst
+/// sees are renamed: a package that keeps its labels in a value of its own, as
+/// lovelace's `line-label` does, is out of reach.
+///
+/// - self (dictionary): The presentation context.
+/// - nodes (array): The arguments of the reducer.
+///
+/// -> array
+#let _rename-reducer-labels(self, nodes) = {
+  if not _is-before-last-subslide(self) { return nodes }
+  let go(it) = if type(it) == array {
+    it.map(go)
+  } else {
+    tree.map-tree(it, node => {
+      if type(node) != content { return none }
+      let lbl = node.at("label", default: none)
+      if lbl == none or str(lbl).starts-with("touying-") { return none }
+      let renamed = get-subslide-label-name(lbl, self.subslide)
+      let rebuilt = tree.rebuild(
+        node,
+        tree.children-of(node).map(go),
+        labeled: renamed,
+      )
+      // A sequence or a styled node has no label of its own once rebuilt.
+      if tree.is-sequence(node) or tree.is-styled(node) {
+        tree.relabel(rebuilt, renamed, inline: true)
+      } else { rebuilt }
+    })
+  }
+  nodes.map(go)
 }
 
 
@@ -586,7 +657,14 @@
     last-subslide,
     min-repetitions,
     has-fn-wrapper,
-  ) = visit(reducer.args, base, base, 0, base, false)
+  ) = visit(
+    _rename-reducer-labels(self, reducer.args),
+    base,
+    base,
+    0,
+    base,
+    false,
+  )
 
   // Safety net: filter out any remaining touying metadata nodes before passing
   // to the external reduce function (e.g. fletcher.diagram, cetz.canvas).
@@ -2724,10 +2802,10 @@
 
     // Process each child element for animation markers and content types
     for _child_i in range(children.len()) {
-      let child = tree.unwrap-labelled-mark(
+      let child = _bare-reducer(tree.unwrap-labelled-mark(
         children.at(_child_i),
         ("touying-slide-recaller", "touying-fn-wrapper-raw"),
-      )
+      ))
       let recall-breadcrumb = maybe-build-recall-breadcrumb(child)
       if recall-breadcrumb != none {
         if repetitions <= index or not need-cover {
@@ -2814,14 +2892,13 @@
             child.value,
           )
           let cont = conts.first()
-          // If labeled, attach the real label directly to the rendered
-          // output (wrapped in `block` — reducer output is already
-          // effectively block-level, so this doesn't change layout) so the
-          // label is genuinely findable via query()/@ref, not just stored
-          // inside the metadata dict. Only on the slide's own last
-          // subslide, so the label always points at the reducer's true
-          // final state, and so a multi-subslide slide doesn't attach the
-          // same real label more than once across multiple rendered pages.
+          // The label of the reducer, from the argument or written after the
+          // call, goes on what the reducer returns, whatever element that is: on
+          // the element itself if it is one without a label, and else on an
+          // invisible marker in front of it, so the layout stays as it is. That is
+          // the decision of the user. A reference with `@` needs an element that
+          // can be referenced, like a figure around the reducer. The label is on
+          // the last subslide only, and the subslides before it have it renamed.
           let real-label = child.value.at("label", default: none)
           // A reducer with no pause in it is the same on every subslide, and
           // has its label as any other content that is not animated.
@@ -2830,12 +2907,16 @@
           )
           let cont = if cont != none and real-label != none {
             if is-animated {
-              [#block(cont)#get-subslide-label(self, real-label)]
+              tree.relabel(
+                cont,
+                get-subslide-label(self, real-label),
+                inline: true,
+              )
             } else if label-on-this-subslide(
               self,
               tree.typst-builtin-context,
             ) {
-              [#block(cont)#real-label]
+              tree.relabel(cont, real-label, inline: true)
             } else {
               cont
             }

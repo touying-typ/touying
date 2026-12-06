@@ -1,47 +1,30 @@
 ---
-sidebar_position: 4
+sidebar_position: 8
 ---
 
 # Fletcher
 
-Touying provides the `touying-diagram`/`touying-reduce` functions (synonyms), which add `pause`, `meanwhile`, and other animations to Fletcher.
+[Fletcher](https://github.com/Jollywatt/typst-fletcher) draws diagrams from nodes and edges. Bind its `diagram` once with `touying-reduce`, and you can put `pause`, `meanwhile`, `only` and `uncover` between the nodes and edges:
 
-An example:
+```typst
+#let fletcher-diagram = touying-reduce.with(fletcher)
+```
+
+`touying-diagram` is the same function under another name.
+
+## Reveal with `pause`
+
+Fletcher takes its nodes and edges as arguments, so you write `pause` between them as it is, and you can pass other named arguments like `spacing` as usual:
 
 ```example
-#import "@preview/touying:0.8.0": *
-#import themes.metropolis: *
-#import "@preview/cetz:0.5.2"
+>>> #import "@preview/touying:0.8.0": *
+>>> #import themes.metropolis: *
 #import "@preview/fletcher:0.5.8" as fletcher: node, edge
 
-// cetz and fletcher bindings for touying
-#let cetz-canvas = touying-reduce.with(cetz) // new syntax for packages that expose their name
 #let fletcher-diagram = touying-reduce.with(fletcher)
 
 #show: metropolis-theme.with(aspect-ratio: "16-9")
 
-// cetz animation
-#slide[
-  Cetz in Touying:
-
-  #cetz-canvas({
-    import cetz.draw: *
-    
-    rect((0,0), (5,5))
-
-    (pause,)
-
-    rect((0,0), (1,1))
-    rect((1,1), (2,2))
-    rect((2,2), (3,3))
-
-    (pause,)
-
-    line((0,0), (2.5, 2.5), name: "line")
-  })
-]
-
-// fletcher animation
 #slide[
   Fletcher in Touying:
 
@@ -63,12 +46,14 @@ An example:
 ]
 ```
 
-An example with callback-style:
+## With the slide `self`
+
+You can also take `uncover`, `only` and `alternatives` from the slide `self`, and use the `hide` of Fletcher for covering. You have to count the subslides yourself and pass the right `repeat`:
 
 ```example
-#import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.0": *
+>>> #show: themes.simple.simple-theme.with(aspect-ratio: "16-9")
 #import "@preview/fletcher:0.5.8" as fletcher: diagram, edge, node
-#show: themes.simple.simple-theme.with(aspect-ratio: "16-9")
 
 #let diagram = touying-diagram.with(fletcher)
 
@@ -90,4 +75,9 @@ An example with callback-style:
 })
 ```
 
-The same is possible without the callback style since version 0.7.0.
+The same is possible without the `self` style since version 0.7.0.
+
+## Good to know
+
+- `pause` between nodes and edges only works inside a `touying-reduce` diagram. In a plain `fletcher.diagram` it fails.
+- A hidden part keeps its room, because the cover function is the `hide` of Fletcher. The diagram does not change its size when a part appears.
