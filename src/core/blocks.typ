@@ -91,6 +91,22 @@
 #let alert(body) = touying-fn-wrapper-raw(utils.alert, body)
 
 
+/// Gives the heading it is written in a short version. Where a heading is
+/// shown with `utils.display-current-heading` and does not fit the width it
+/// has there, the short version is shown instead. The long heading stays the
+/// one of the slide, the outline and the document.
+///
+/// Example: `== A very long heading that does not fit #short-heading[Short]`
+///
+/// - body (content): The short version of the heading.
+///
+/// -> content
+#let short-heading(body) = metadata((
+  kind: utils._short-heading-kind,
+  body: body,
+))
+
+
 /// Animated math equation. Use `pause` and `meanwhile` inside the equation body to reveal terms step by step.
 ///
 /// Write the equation as a raw block (backtick string) or a plain string. Use `pause` (without backslash or `#`) as a pseudo-command inside the equation to insert a pause marker.

@@ -7,9 +7,9 @@
   touying-render, touying-slide-wrapper, uncover,
 )
 #import "core/blocks.typ": (
-  alert, lr-navigation, speaker-note, touying-diagram, touying-equation,
-  touying-fn-wrapper-raw, touying-mitex, touying-raw, touying-reduce,
-  touying-reducer,
+  alert, lr-navigation, short-heading, speaker-note, touying-diagram,
+  touying-equation, touying-fn-wrapper-raw, touying-mitex, touying-raw,
+  touying-reduce, touying-reducer,
 )
 #import "core/waypoints.typ": (
   from-wp, get-first, get-last, next-wp, not-wp, prev-wp, until-wp, waypoint,

@@ -24,6 +24,34 @@ utils.display-current-heading(level: 2)
 utils.display-current-short-heading(level: 2)
 ```
 
+## 短标题
+
+标题太长、放不进页眉时，可以给它一个短版本。在标题后面用 `short-heading` 写出它：
+
+```typst
+== A very long heading that does not fit into the header #short-heading[Short heading]
+```
+
+默认显示长标题，只有放不下，或者在某些特定的地方才会使用短标题：
+
+- `utils.display-current-heading` 在长标题放不进容器宽度时显示短版本，放得下时显示长标题。只有带短版本的标题才会测量宽度，这样的标题会作为与容器等宽的块来排版。此时 `style` 函数得到的不是标题本身，而是一个字典，包含标题的各个字段，其中 `body` 是短版本，`heading-location` 是标题的位置。
+- `utils.display-current-short-heading` 总是显示当前标题的短版本，不测量任何东西，适合主题以及需要短版本的地方。它不带编号。
+- 渐进式目录、mini-slides 和主题的导航也显示短标题。
+
+### 从标签得到短标题
+
+没有写短版本的标题可以从它的标签得到短版本。默认关闭，所以只有你选择时才会用标签来做这件事。把 `config-methods` 的 `convert-label-to-short-heading` 设为 `auto` 来启用：
+
+```typst
+#show: simple-theme.with(
+  config-methods(convert-label-to-short-heading: auto),
+)
+
+== A very long heading <section:my-section> // My Section
+```
+
+`auto` 会去掉冒号及之前的前缀，把 `_` 和 `-` 换成空格并转为标题式大小写，所以标签 `section:my-section` 得到 `My Section`。也可以传入自己的函数 `(self: none, lbl) => content`。如果写了明确的 `short-heading`，则优先使用它。
+
 ## 在自定义页眉中显示章节名称
 
 你可以在自定义页眉中使用这些工具函数：

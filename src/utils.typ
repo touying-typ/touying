@@ -326,36 +326,66 @@
 }
 
 
-/// Convert a heading with label to a short display form.
+/// The `kind` of the metadata that `short-heading` puts in a heading.
+#let _short-heading-kind = "touying-short-heading"
+
+
+/// The short version that `short-heading` gave a heading, looked up in the body
+/// of the heading.
 ///
-/// If the heading has a special Touying label (e.g. `touying:hidden`), returns the heading body as-is.
-/// If the heading has a user label (e.g. `section:my-section`), strips the namespace prefix and applies title case via `convert-label-to-short-heading`.
+/// - it (any): The body of the heading.
+///
+/// -> content, none
+#let _find-short-heading(it) = {
+  if type(it) != content { return none }
+  if (
+    it.func() == metadata
+      and type(it.value) == dictionary
+      and it.value.at("kind", default: none) == _short-heading-kind
+  ) {
+    return it.value.body
+  }
+  for child in tree.children-of(it) {
+    let found = _find-short-heading(child)
+    if found != none { return found }
+  }
+  none
+}
+
+
+/// The conversion of a label to a short heading that `convert-label-to-short-heading: auto` selects: it strips the namespace prefix, turns `_` and `-` into spaces and applies title case. A label like `section:my-section` becomes `My Section`.
+///
+/// - self (dictionary, none): The slide context.
+///
+/// - lbl (str): The label of the heading.
+///
+/// -> str
+#let _default-convert-label-to-short-heading(self: none, lbl) = titlecase(
+  lbl.replace(regex("^[^:]*:"), "").replace("_", " ").replace("-", " "),
+)
+
+
+/// The short display form of a heading.
+///
+/// A short version written in the heading with `short-heading` comes first. Without one, a heading with a label gets the short heading that `convert-label-to-short-heading` of `config-methods` makes of the label, if it is not `none`, which is the default. A heading with a special Touying label (e.g. `touying:hidden`), or without any other source, gives its body as it is.
+///
+/// - self (dictionary, none): The slide context, to read `convert-label-to-short-heading` from. Without it no label is converted.
 ///
 /// - it (content): The heading content element.
 ///
 /// -> content
-#let short-heading(self: none, it) = {
+#let _short-heading(self: none, it) = {
   if it == none {
     return
   }
-  let convert-label-to-short-heading = if (
-    type(self) == dictionary
-      and "methods" in self
-      and "convert-label-to-short-heading" in self.methods
-  ) {
-    self.methods.convert-label-to-short-heading
-  } else {
-    (self: none, lbl) => titlecase(
-      lbl.replace(regex("^[^:]*:"), "").replace("_", " ").replace("-", " "),
-    )
-  }
-  convert-label-to-short-heading = convert-label-to-short-heading.with(
-    self: self,
-  )
   assert(
     type(it) == content and it.func() == heading,
     message: "it must be a heading",
   )
+  let written-short = _find-short-heading(it.body)
+  if written-short != none {
+    return written-short
+  }
   if not it.has("label") {
     return it.body
   }
@@ -372,7 +402,22 @@
   ) {
     return it.body
   }
-  return convert-label-to-short-heading(lbl)
+  let convert-label-to-short-heading = if (
+    type(self) == dictionary
+      and "methods" in self
+      and "convert-label-to-short-heading" in self.methods
+  ) {
+    self.methods.convert-label-to-short-heading
+  } else {
+    none
+  }
+  if convert-label-to-short-heading == none {
+    return it.body
+  }
+  if convert-label-to-short-heading == auto {
+    convert-label-to-short-heading = _default-convert-label-to-short-heading
+  }
+  return convert-label-to-short-heading(self: self, lbl)
 }
 
 
@@ -430,6 +475,16 @@
 }
 
 
+/// Where a heading is. A heading that is shown with its short version is a
+/// dictionary with the fields of the heading, as a new heading element has no
+/// location.
+#let _heading-location(it) = if type(it) == dictionary {
+  it.heading-location
+} else {
+  it.location()
+}
+
+
 /// Display the current heading on the page.
 ///
 /// - level (int, auto): The level of the heading. If `level` is `auto`, it will return the last heading on or before the current page. If `level` is a number, it will return the last heading on or before the current page with the same level.
@@ -444,6 +499,8 @@
 ///
 /// - style (function): The style of the heading. If `style` is a function, it will use the function to style the heading. For example, `style: current-heading => current-heading.body`.
 ///
+///   A heading that has a short version, written with `short-heading`, is shown with it where the long heading does not fit the width. Only if a short heading is specified is the layout queried, and the heading becomes a block as wide as its container. A `style` function then gets, instead of the heading, a dictionary with the fields of the heading, the short version as `body` and `heading-location`, the location of the heading.
+///
 ///   If you set it to `style: auto`, it will be controlled by `show heading` rules.
 ///
 /// -> content
@@ -457,7 +514,7 @@
       (
         std.numbering(
           current-heading.numbering,
-          ..counter(heading).at(current-heading.location()),
+          ..counter(heading).at(_heading-location(current-heading)),
         )
           + h(.3em)
       )
@@ -489,7 +546,7 @@
             (
               std.numbering(
                 current-heading.numbering,
-                ..counter(heading).at(current-heading.location()),
+                ..counter(heading).at(_heading-location(current-heading)),
               )
                 + h(.3em)
             )
@@ -504,7 +561,29 @@
           ))
         } //else do nothing
       }
-      _style(..setting-args-named, ..setting-args.pos(), current-heading)
+      let long = _style(
+        ..setting-args-named,
+        ..setting-args.pos(),
+        current-heading,
+      )
+      let written-short = _find-short-heading(current-heading.body)
+      if written-short == none {
+        return long
+      }
+      // Only a heading with a short version asks for the width it has.
+      layout(size => if measure(long).width > size.width {
+        _style(
+          ..setting-args-named,
+          ..setting-args.pos(),
+          // The short heading has the fields of the heading and another body.
+          // A new heading element would not have a location.
+          current-heading.fields()
+            + (
+              body: written-short,
+              heading-location: current-heading.location(),
+            ),
+        )
+      } else { long })
     }
   }
 )
@@ -552,7 +631,7 @@
 )
 
 
-/// Display the current short heading on the page.
+/// Display the short version of the current heading on the page, always: the short version written with `short-heading`, or else the one made of the label if `convert-label-to-short-heading` is set, or else the heading as it is. Unlike `display-current-heading`, nothing is measured, so it needs no layout. It is for places where the short version is wanted, like the navigation of a theme.
 ///
 /// - level (int, auto): The level of the heading. If `level` is `auto`, it will return the last heading on or before the current page. If `level` is a number, it will return the last heading on or before the current page with the same level.
 ///
@@ -560,7 +639,7 @@
 ///
 /// - depth (int): The maximum depth of the heading to search. Usually, it should be set as slide-level.
 ///
-/// - style (function): The style of the heading. If `style` is a function, it will use the function to style the heading. For example, `style: (self: none, current-heading) => utils.short-heading(self: self, current-heading)`.
+/// - style (function): The style of the heading. If `style` is a function, it will use the function to style the heading. For example, `style: (self: none, current-heading) => current-heading.body`.
 ///
 /// -> content
 #let display-current-short-heading(
@@ -569,7 +648,7 @@
   hierachical: true,
   depth: 9999,
   setting: body => body,
-  style: (self: none, current-heading) => short-heading(
+  style: (self: none, current-heading) => _short-heading(
     self: self,
     current-heading,
   ),

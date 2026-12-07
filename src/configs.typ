@@ -376,10 +376,6 @@
 
 #let _default-alert = utils.method-wrapper(text.with(weight: "bold"))
 
-#let _default-convert-label-to-short-heading(self: none, lbl) = utils.titlecase(
-  lbl.replace(regex("^[^:]*:"), "").replace("_", " ").replace("-", " "),
-)
-
 /// The configuration of the methods.
 ///
 /// - init (function): The function to initialize the presentation. It should be `(self: none, body) => { .. }`.
@@ -414,11 +410,9 @@
 ///
 /// - alert (function): The function to alert the content. The default value is `utils.method-wrapper(text.with(weight: "bold"))` function.
 ///
-/// - convert-label-to-short-heading (function): The function to convert label to short heading. It is useful for the short heading for heading with label. It will be used in function with `short-heading`.
+/// - convert-label-to-short-heading (none, auto, function): Whether and how the label of a heading becomes its short version, in case no `#short-heading` is specified. Used by `utils.display-current-short-heading`, the progressive outlines and the navigation of the themes.
 ///
-///   The default value is `utils.titlecase(lbl.replace(regex("^[^:]*:"), "").replace("_", " ").replace("-", " "))`.
-///
-///   It means that some headings with labels like `section:my-section` will be converted to `My Section`.
+///   `none` (the default) turns the behaviour off. `auto` converts the label via `(self: none, lbl) => utils.titlecase(lbl.replace(regex("^[^:]*:"), "").replace("_", " ").replace("-", " "))`, so a heading with the label `section:my-section` becomes `My Section`.
 ///
 /// -> dictionary
 #let config-methods(
@@ -866,7 +860,7 @@
     alert: _default-alert,
     // show notes
     // convert label to short heading
-    convert-label-to-short-heading: _default-convert-label-to-short-heading,
+    convert-label-to-short-heading: none,
   ),
   config-info(
     title: none,

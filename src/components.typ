@@ -552,7 +552,7 @@
 ///
 /// - fill (array): Per-level fill content between heading and page number. Default is `(repeat[.],)`.
 ///
-/// - short-heading (bool): Whether to shorten headings that have labels using `utils.short-heading`. Default is `true`.
+/// - short-heading (bool): Whether to use shortened headings if possible. Default is `true`. See [Docs/Short Headings](https://touying-typ.github.io/docs/tutorials/progress/sections#short-headings).
 ///
 /// - show-past (array, function, none): Per-level booleans indicating whether to show headings for past sections. Default is `none`, reverts to the cover behaviour of `progressive-outline`. The last value in the array is used for all levels beyond the array length. \ If a function is provided instead, the function is used to style the outline entries and the styles passed to custom-progressive-outline are ignored. It receives `(level: int, it)` where `it` is the outline entry element and `level` is the heading level of that entry.
 ///
@@ -710,7 +710,7 @@
           it.element.location(),
           {
             if short-heading {
-              utils.short-heading(self: self, it.element)
+              utils._short-heading(self: self, it.element)
             } else {
               it.element.body
             }
@@ -800,7 +800,7 @@
 ///
 /// - linebreaks (bool): Whether to insert a line break after section/subsection labels. Default is `true`.
 ///
-/// - short-heading (bool): Whether to shorten heading labels using `utils.short-heading`. Default is `true`.
+/// - short-heading (bool): Whether to use shortened headings if possible. Default is `true`. See [Docs/Short Headings](https://touying-typ.github.io/docs/tutorials/progress/sections#short-headings).
 ///
 /// - inline (bool): Whether to place dots on the same line as the section label instead of below it. Default is `false`.
 ///
@@ -871,7 +871,7 @@
         }
         col.push({
           let body = if short-heading {
-            utils.short-heading(self: self, hd)
+            utils._short-heading(self: self, hd)
           } else {
             hd.body
           }
@@ -968,7 +968,7 @@
 ///
 /// - self (none): The self context, used to resolve short headings.
 ///
-/// - short-heading (bool): Whether to shorten heading labels using `utils.short-heading`. Default is `true`.
+/// - short-heading (bool): Whether to use shortened headings if possible. Default is `true`. See [Docs/Short Headings](https://touying-typ.github.io/docs/tutorials/progress/sections#short-headings).
 ///
 /// - primary (color): The text color of the currently active section. Default is `white`.
 ///
@@ -1008,7 +1008,7 @@
         box(inset: 0.5em)[#link(
           section.location(),
           if short-heading {
-            utils.short-heading(self: self, section)
+            utils._short-heading(self: self, section)
           } else {
             section.body
           },

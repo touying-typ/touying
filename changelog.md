@@ -79,6 +79,13 @@ A patch release with many fixes, a few corrections to behaviour that 0.8.0 intro
 
   **Migration:** only frozen items go back in time, see `frozen-counters` and `frozen-states`. Register a counter or state of your own that recalled content changes or shows. A recall of labelled content can cost one layout pass when counters are frozen, so a deck that already needs five may not converge: Typst then warns. In a handout, a recalled element only works if the page of its original is in the handout, use `touying-render` otherwise.
 
+- **A short heading is no longer made of a label by default**
+
+  `convert-label-to-short-heading` of `config-methods` is `none` by default, so a label of a heading is not turned into its short heading unless you ask for it. Write an explicit `short-heading` after a heading instead. Any instances where the normal heading would not fit and a `short-heading` is specified for it the short one will be printed now. Themes and special components can still explicitly ask for it.
+  Furthermore, `utils.short-heading` is private now, use `utils.display-current-short-heading`.
+
+  **Migration:** to get the old behaviour, which made `My Section` of the label `section:my-section`, set `convert-label-to-short-heading: auto` in `config-methods`.
+
 ### Features
 
 - `#speaker-note[..]` now also stores the note's content as `body` in its `<pdfpc>` metadata (#462), next to the text in `v`. Tools that read notes with `query(<pdfpc>)` can typeset them, math included. The `.pdfpc` file is unchanged.
@@ -86,6 +93,8 @@ A patch release with many fixes, a few corrections to behaviour that 0.8.0 intro
 - `touying-reduce` takes a function, such as a Theorion or ctheorems 2.x environment. After `#let theorem = touying-reduce.with(theorem)`, `#pause`, `#uncover` and `#only` work in the theorem body. See [Theorion](https://touying-typ.github.io/docs/integration/theorion) and [ctheorems](https://touying-typ.github.io/docs/integration/ctheorems).
 
 - New integration pages for gentle-clues, great-theorems, note-me, showybox, algol-code, algorithmic, lovelace, zebraw, cetz-plot, lilaq, tblr and timeliney, and the page [Integrate Your Package](https://touying-typ.github.io/docs/integration/reducer-bindings) for packages of your own. There is one page for each package, in one alphabetical list. Each page says what the package needs for animation and freezing, and what does not work.
+
+- `#short-heading[..]` gives the heading it is written in a short version ([#467](https://github.com/touying-typ/touying/issues/467)). `utils.display-current-heading` shows it where the long heading does not fit the width it has, for example in the header of the university theme, and `utils.display-current-short-heading` always shows it, without measuring anything. The width is only measured for a heading that has a short version, and such a heading is laid out as a block as wide as its container. See [Section Utilities](https://touying-typ.github.io/docs/tutorials/progress/sections).
 
 - A label after a `touying-fn-wrapper-raw` call, such as `#alert[..] <hint>`, goes on what the function returns; before, Typst dropped it with a warning. Unless the result is a figure or equation, the label is on every subslide. The call now returns a box around its mark, not the bare `metadata`.
 

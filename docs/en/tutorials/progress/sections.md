@@ -24,6 +24,34 @@ utils.display-current-heading(level: 2)
 utils.display-current-short-heading(level: 2)
 ```
 
+## Short Headings
+
+A heading that is too long for the header can have a short version. Write it after the heading with `short-heading`:
+
+```typst
+== A very long heading that does not fit into the header #short-heading[Short heading]
+```
+
+By default the long one is shown, only when that does not fit or some in specific places the short one is used:
+
+- `utils.display-current-heading` shows the short version where the long heading does not fit the width of its container, and the long one where it does. The width is only measured for a heading that has a short version, and such a heading is laid out as a block as wide as its container. A `style` function then gets, instead of the heading, a dictionary with its fields, the short version as `body` and `heading-location`, the location of the heading.
+- `utils.display-current-short-heading` always shows the short version of the current heading. Nothing is measured, so it is the one for themes and places where the short version is wanted. It has no numbering.
+- The progressive outlines, the mini-slides and the navigation of the themes show short headings as well.
+
+### A short heading from the label
+
+A heading without a written short version can get one from its label. It is off by default, so a label is only used for this if you choose to. Set `convert-label-to-short-heading` of `config-methods` to auto to enable this behaviour:
+
+```typst
+#show: simple-theme.with(
+  config-methods(convert-label-to-short-heading: auto),
+)
+
+== A very long heading <section:my-section> // My Section
+```
+
+`auto` strips the prefix up to the colon, replaces `_` and `-` with spaces and applies title case, so the label `section:my-section` gives `My Section`. You can also pass your own function `(self: none, lbl) => content` instead. If an explicit `short-heading` is specified that is preferred.
+
 ## Custom Header with Section Name
 
 You can use these utilities in a custom header:
