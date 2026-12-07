@@ -596,7 +596,7 @@
 ///
 /// - style (function): The style of the heading. If `style` is a function, it will use the function to style the heading. For example, `style: current-heading => current-heading.body`.
 ///
-///   A heading that has a short version, written with `short-heading`, is shown with it where the long heading does not fit the width. Only if a short heading is specified is the layout queried. The heading stays inline, in a box, and its width is compared with the width of the container, not with what is left of the line. A `style` function then gets, instead of the heading, a dictionary with the fields of the heading, the short version as `body` and `heading-location`, the location of the heading.
+///   A heading that has a short version, written with `short-heading`, is shown with it where the long heading does not fit the width. Only if a short heading is specified is the layout queried. A `style` function then gets, instead of the heading, a dictionary with the fields of the heading, the short version as `body` and `heading-location`, the location of the heading.
 ///
 ///   If you set it to `style: auto`, it will be controlled by `show heading` rules.
 ///
