@@ -90,6 +90,14 @@ jobs:
         working-directory: website
         run: npm run copy-docs
 
+      # The website maps only docs/en and docs/zh. Until it knows the locale ja
+      # itself, this adds docs/ja to its config and i18n folder. It does nothing
+      # once the website configures ja, and fails if the config changed shape.
+      - name: Enable the Japanese docs in website
+        if: github.event.action != 'closed'
+        working-directory: website
+        run: python3 touying/.github/scripts/enable-ja-locale.py
+
       - name: Generate API reference documentation
         if: github.event.action != 'closed'
         working-directory: website
