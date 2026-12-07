@@ -405,7 +405,9 @@
   progress-bar: true,
   header: utils.display-current-heading(level: 2, style: auto),
   header-right: self => (
-    box(utils.display-current-heading(level: 1)) + h(.3em) + self.info.logo
+    box(utils.display-current-short-heading(level: 1))
+      + h(.3em)
+      + self.info.logo
   ),
   footer-columns: (25%, 1fr, 25%),
   footer-a: self => self.info.author,

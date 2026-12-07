@@ -484,27 +484,8 @@
   it.location()
 }
 
-
-/// Display the current heading on the page.
-///
-/// - level (int, auto): The level of the heading. If `level` is `auto`, it will return the last heading on or before the current page. If `level` is a number, it will return the last heading on or before the current page with the same level.
-///
-/// - numbered (bool): Whether to display the heading numbering. Default is `true`.
-///
-/// - hierachical (bool): Whether to return the heading hierarchically. If `true`, returns the last heading according to the hierarchical structure. If `false`, returns the last heading on or before the current page with the same level.
-///
-/// - depth (int): The maximum depth of the heading to search. Usually, it should be set as slide-level.
-///
-/// - setting (function): The setting of the heading. Default is `body => body`.
-///
-/// - style (function): The style of the heading. If `style` is a function, it will use the function to style the heading. For example, `style: current-heading => current-heading.body`.
-///
-///   A heading that has a short version, written with `short-heading`, is shown with it where the long heading does not fit the width. Only if a short heading is specified is the layout queried, and the heading becomes a block as wide as its container. A `style` function then gets, instead of the heading, a dictionary with the fields of the heading, the short version as `body` and `heading-location`, the location of the heading.
-///
-///   If you set it to `style: auto`, it will be controlled by `show heading` rules.
-///
-/// -> content
-#let display-current-heading(
+// Returns the current heading as detailed in display-current-heading and if short: true is set forces the short version.
+#let display-current-heading-helper(
   self: none,
   level: auto,
   hierachical: true,
@@ -521,6 +502,7 @@
     }
     current-heading.body
   }),
+  use-short: auto,
   ..setting-args,
 ) = (
   context {
@@ -530,10 +512,6 @@
       depth: depth,
     )
     if current-heading != none {
-      if style == none {
-        return current-heading
-      }
-
       let setting-args-named = setting-args.named()
       let _style = style
       if style == auto {
@@ -560,32 +538,95 @@
             setting: text.with(.715em),
           ))
         } //else do nothing
+      } else if style == none {
+        _style = (
+          setting: body => body,
+          numbered: true,
+          current-heading,
+        ) => setting(current-heading)
       }
+
       let long = _style(
         ..setting-args-named,
         ..setting-args.pos(),
         current-heading,
       )
-      let written-short = _find-short-heading(current-heading.body)
-      if written-short == none {
+      // `_short-heading` gives the body of a heading that has no short version.
+      let short-body = _short-heading(self: self, current-heading)
+      let has-short = short-body != current-heading.body
+      let short() = _style(
+        ..setting-args-named,
+        ..setting-args.pos(),
+        // The short heading has the fields of the heading and another body.
+        // A new heading element would not have a location.
+        current-heading.fields()
+          + (
+            body: short-body,
+            heading-location: current-heading.location(),
+          ),
+      )
+      if use-short == false or not has-short {
         return long
       }
+      if use-short == true {
+        return short()
+      }
+
       // Only a heading with a short version asks for the width it has.
-      layout(size => if measure(long).width > size.width {
-        _style(
-          ..setting-args-named,
-          ..setting-args.pos(),
-          // The short heading has the fields of the heading and another body.
-          // A new heading element would not have a location.
-          current-heading.fields()
-            + (
-              body: written-short,
-              heading-location: current-heading.location(),
-            ),
-        )
-      } else { long })
+      // `layout` is block-level, so a box keeps the heading in the line it is in.
+      box(layout(size => if measure(long).width > size.width {
+        short()
+      } else { long }))
     }
   }
+)
+
+
+/// Display the current heading on the page.
+///
+/// - level (int, auto): The level of the heading. If `level` is `auto`, it will return the last heading on or before the current page. If `level` is a number, it will return the last heading on or before the current page with the same level.
+///
+/// - numbered (bool): Whether to display the heading numbering. Default is `true`.
+///
+/// - hierachical (bool): Whether to return the heading hierarchically. If `true`, returns the last heading according to the hierarchical structure. If `false`, returns the last heading on or before the current page with the same level.
+///
+/// - depth (int): The maximum depth of the heading to search. Usually, it should be set as slide-level.
+///
+/// - setting (function): The setting of the heading. Default is `body => body`.
+///
+/// - style (function): The style of the heading. If `style` is a function, it will use the function to style the heading. For example, `style: current-heading => current-heading.body`.
+///
+///   A heading that has a short version, written with `short-heading`, is shown with it where the long heading does not fit the width. Only if a short heading is specified is the layout queried. The heading stays inline, in a box, and its width is compared with the width of the container, not with what is left of the line. A `style` function then gets, instead of the heading, a dictionary with the fields of the heading, the short version as `body` and `heading-location`, the location of the heading.
+///
+///   If you set it to `style: auto`, it will be controlled by `show heading` rules.
+///
+/// -> content
+#let display-current-heading(
+  self: none,
+  level: auto,
+  hierachical: true,
+  depth: 9999,
+  style: (setting: body => body, numbered: true, current-heading) => setting({
+    if numbered and current-heading.numbering != none {
+      (
+        std.numbering(
+          current-heading.numbering,
+          ..counter(heading).at(_heading-location(current-heading)),
+        )
+          + h(.3em)
+      )
+    }
+    current-heading.body
+  }),
+  ..setting-args,
+) = display-current-heading-helper(
+  self: self,
+  level: level,
+  hierachical: hierachical,
+  depth: depth,
+  style: style,
+  use-short: auto,
+  ..setting-args,
 )
 
 
@@ -647,28 +688,29 @@
   level: auto,
   hierachical: true,
   depth: 9999,
-  setting: body => body,
-  style: (self: none, current-heading) => _short-heading(
-    self: self,
-    current-heading,
-  ),
-  ..setting-args,
-) = (
-  context {
-    let current-heading = current-heading(
-      level: level,
-      hierachical: hierachical,
-      depth: depth,
-    )
-    if current-heading != none {
-      if style == none {
-        current-heading
-      } else {
-        style(self: self, ..setting-args, current-heading)
-      }
+  style: (setting: body => body, numbered: true, current-heading) => setting({
+    if numbered and current-heading.numbering != none {
+      (
+        std.numbering(
+          current-heading.numbering,
+          ..counter(heading).at(_heading-location(current-heading)),
+        )
+          + h(.3em)
+      )
     }
-  }
+    current-heading.body
+  }),
+  ..setting-args,
+) = display-current-heading-helper(
+  self: self,
+  level: level,
+  hierachical: hierachical,
+  depth: depth,
+  style: style,
+  use-short: true,
+  ..setting-args,
 )
+
 
 /// Get the relationship of the current section a passed in outline entry. For past sections of another top-level section it returns -2, for past section of the current top-level section it returns -1. For the current section and children it returns 0, for future sections of the current top-level section it returns 1, and for future sections of another top-level section it returns 2.
 ///

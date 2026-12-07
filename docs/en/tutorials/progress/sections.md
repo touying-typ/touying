@@ -34,7 +34,7 @@ A heading that is too long for the header can have a short version. Write it aft
 
 By default the long one is shown, only when that does not fit or some in specific places the short one is used:
 
-- `utils.display-current-heading` shows the short version where the long heading does not fit the width of its container, and the long one where it does. The width is only measured for a heading that has a short version, and such a heading is laid out as a block as wide as its container. A `style` function then gets, instead of the heading, a dictionary with its fields, the short version as `body` and `heading-location`, the location of the heading.
+- `utils.display-current-heading` shows the short version where the long heading does not fit the width of its container, and the long one where it does. The width is only measured for a heading that has a short version. A `style` function then gets, instead of the heading, a dictionary with its fields, the short version as `body` and `heading-location`, the location of the heading.
 - `utils.display-current-short-heading` always shows the short version of the current heading. Nothing is measured, so it is the one for themes and places where the short version is wanted. It has no numbering.
 - The progressive outlines, the mini-slides and the navigation of the themes show short headings as well.
 
