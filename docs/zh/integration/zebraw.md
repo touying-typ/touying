@@ -9,7 +9,7 @@ sidebar_position: 20
 若要逐行显示代码，请使用 `touying-raw`，并在代码行之间用单独一行的注释 `// pause` 来分隔。Zebraw 照常为代码块设置样式：
 
 ````example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #import "@preview/zebraw:0.6.3": *
 

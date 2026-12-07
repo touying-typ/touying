@@ -26,7 +26,7 @@ Also block equations (this case is from #text(blue.lighten(20%), link("https://k
 Touying 为此提供了 `touying-mitex`。把 `mitex` 函数和 LaTeX 代码传给它，并在公式应当停顿的地方写 `\pause`：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #show: simple-theme
 #import "@preview/mitex:0.2.7": *

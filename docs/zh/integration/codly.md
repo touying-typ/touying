@@ -9,7 +9,7 @@ sidebar_position: 5
 若要逐行显示代码，请使用 `touying-raw`，并在代码行之间用单独一行的注释 `// pause` 来分隔。Codly 照常为代码块设置样式：
 
 ````example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #import "@preview/codly:2.0.0" as codly
 #import "@preview/codly-languages:0.1.10": codly-languages

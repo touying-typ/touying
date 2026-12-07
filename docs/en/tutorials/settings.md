@@ -96,7 +96,7 @@ All of Touying's configuration is passed to a theme through a set of `config-*` 
 `config-article(..)` configures the layout used in article mode, such as floating images to the side, choosing a title block, and passing config fields through to the article theme:
 
 ```typst
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #import themes.article: article-theme
 
@@ -141,7 +141,7 @@ You may also specify a `page-preamble` which runs before the header and for each
 You can override any configuration for all following slides and the current one, using `#show: touying-set-config.with(...)`, just like you would write a `show`/`set`-rule normally.
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 
 #show: simple-theme.with(aspect-ratio: "16-9")
@@ -176,7 +176,7 @@ Content that is hidden by showing with low alpha value.
 ## Local Config Overrides
 If you want to affect only one specific slide, you can set the config locally via `#slide(config: ...)[...]`.
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 
 >>> #show: simple-theme.with(aspect-ratio: "16-9")
@@ -195,7 +195,7 @@ You may even defer a config change to the beginning of the next slide.
 This is also how `show: appendix` works, but also useful for setting a custom slide preamble or similar that affects not just the slide's content. (Note that config-common has no effect, you can also write your config dict without it.)
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 >>> #show: simple-theme.with(aspect-ratio: "16-9")
 == Content Slide

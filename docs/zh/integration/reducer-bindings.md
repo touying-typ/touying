@@ -21,7 +21,7 @@ sidebar_position: 22
 带有 `#pause` 的幻灯片会为每个子幻灯片各布局一次，因此给事物计数的包会在每个子幻灯片上重新计数。本应是 Theorem 1 的定理会变成 Theorem 3，再变成 Theorem 5。Touying 会为公式、图表和脚注避免这种情况。对于某个包的计数器或状态，请把它列入 `frozen-counters` 或 `frozen-states`：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #import "@preview/great-theorems:0.1.2": *
 #show: great-theorems-init
@@ -68,7 +68,7 @@ sidebar_position: 22
 像定理环境这样的函数在 `context` 中构建其 body，在那里无法发现 `#pause`。对该函数使用 `touying-reduce` 可以解决这个问题，之后 `#pause`、`#uncover` 和 `#only` 就能在其 body 中使用了。以这种方式 reduce 内容时，隐藏的内容使用已配置的 cover 函数来遮盖。
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #import "@preview/theorion:0.6.0": *
 #import cosmos.clouds: *

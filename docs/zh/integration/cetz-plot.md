@@ -9,7 +9,7 @@ sidebar_position: 4
 若要逐个显示图中的数据系列，请创建一个 reducer，让它绘制包含该图的画布。所有 `plot.add(..)` 调用放在同一个 `{..}` 块中，`pause` 以数组 `(pause,)` 的形式放在它们之间。尚未出现的数据系列不会被绘制，但坐标轴已经具有最终的大小，因此数据系列出现时图形不会发生跳动：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #import "@preview/cetz:0.5.3"
 #import "@preview/cetz-plot:0.1.4": plot

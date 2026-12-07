@@ -13,7 +13,7 @@ config-common(frozen-counters: (theorem-counter,))
 You can use `#set heading(numbering: "1.1")` to number sections and subsections, and the theorems take their numbers from them.
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.university: *
 #import "@preview/numbly:0.1.0": numbly
 #import "@preview/theorion:0.6.0": * //imports also the theorem-counter into scope
@@ -79,7 +79,7 @@ You can use `#set heading(numbering: "1.1")` to number sections and subsections,
 Theorion builds the body of a theorem in a `context`, where touying cannot see a `#pause`. So `#theorem[A. #pause B.]` fails with "Unsupported mark ...". Wrap each environment that you animate once, and its body works like any other slide content:
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #import "@preview/theorion:0.6.0": *
 #import cosmos.clouds: *

@@ -9,7 +9,7 @@ sidebar_position: 19
 To show the tasks one by one, make a reducer for `timeliney.timeline`. The commands go in one `{..}` block, and `pause` goes between them in an array, `(pause,)`. A task that has not come yet has no name and no bar, but its row keeps its room, so the chart does not move:
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #import "@preview/timeliney:0.4.0"
 

@@ -1392,7 +1392,7 @@
   tree.replace-label(
     result,
     new-label,
-    inline: type(result) != content or not utils.is-block(result),
+    inline: type(result) != content or not tree.is-block(result),
   )
 }
 

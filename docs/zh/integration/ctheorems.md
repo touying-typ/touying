@@ -11,7 +11,7 @@ sidebar_position: 6
 ctheorems 2.x 在 `context` 中构建环境的内容，touying 无法在其中看到 `#pause`。把每个需要动画的环境用 `touying-reduce` 包装一次，其内容就和普通幻灯片内容一样工作了：`#uncover`、`#only` 等都可以使用，调用之后的标签也同样有效：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #import "@preview/ctheorems:2.0.0": *
 #import thm-themes.ams: *

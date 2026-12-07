@@ -9,7 +9,7 @@ sidebar_position: 12
 To show the lines one by one, give `pseudocode-list` to a reducer. Then you write the list as usual and put `#pause` where you want to stop. A line that has not come yet is left out:
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #import "@preview/lovelace:0.3.1": *
 

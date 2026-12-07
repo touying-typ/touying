@@ -25,7 +25,7 @@ See the [equation example](https://github.com/OrangeX4/typst-pinit/blob/main/exa
 A longer slide in which every `#pause` brings the next pin, highlight or arrow:
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #import "@preview/pinit:0.2.2": *
 

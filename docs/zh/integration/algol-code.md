@@ -9,7 +9,7 @@ sidebar_position: 1
 若要逐行显示，把 `algol` 交给 reducer。之后你照常书写列表，并在想要停顿的地方放上 `#pause`。尚未出现的行会被隐藏，但仍然占据其空间：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #import "@preview/algol-code:0.1.0": algol
 

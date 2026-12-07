@@ -9,7 +9,7 @@ sidebar_position: 5
 To show the code line by line, use `touying-raw` with a comment `// pause` on its own line between the lines of code. Codly styles the block as usual:
 
 ````example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #import "@preview/codly:2.0.0" as codly
 #import "@preview/codly-languages:0.1.10": codly-languages

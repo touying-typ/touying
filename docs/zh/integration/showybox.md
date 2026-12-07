@@ -9,7 +9,7 @@ sidebar_position: 16
 若要在方框内容中使用 `#pause`、`#uncover` 和 `#only`，请用 `touying-reduce` 把 `showybox` 包装一次：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #import "@preview/showybox:2.0.4": showybox
 

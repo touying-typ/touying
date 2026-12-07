@@ -7,7 +7,7 @@ sidebar_position: 9
 [great-theorems](https://github.com/jbirnick/typst-great-theorems) makes theorem, lemma and proof blocks. It takes the counter that numbers them from you, and you freeze that counter:
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #import "@preview/great-theorems:0.1.2": *
 #show: great-theorems-init

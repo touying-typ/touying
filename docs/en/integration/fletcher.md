@@ -15,7 +15,7 @@ sidebar_position: 7
 Fletcher takes its nodes and edges as arguments, so you write `pause` between them as it is, and you can pass other named arguments like `spacing` as usual:
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.metropolis: *
 #import "@preview/fletcher:0.6.0" as fletcher: node, edge
 
@@ -47,7 +47,7 @@ Fletcher takes its nodes and edges as arguments, so you write `pause` between th
 You can also use `uncover`, `only` and `alternatives` from utils if using the callback slide, and use the `hide` of CeTZ for covering, which Fletcher 0.6 builds on and exposes as `fletcher.cetz`. You have to count the subslides yourself and pass the right `repeat`:
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #show: themes.simple.simple-theme.with(aspect-ratio: "16-9")
 #import "@preview/fletcher:0.6.0" as fletcher: diagram, edge, node
 

@@ -9,7 +9,7 @@ sidebar_position: 19
 若要逐个显示任务，请为 `timeliney.timeline` 创建一个 reducer。各条命令放在同一个 `{..}` 块中，`pause` 以数组 `(pause,)` 的形式放在它们之间。尚未出现的任务既没有名称也没有条形，但它所在的行仍保留其空间，因此图表不会移动：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #import "@preview/timeliney:0.4.0"
 

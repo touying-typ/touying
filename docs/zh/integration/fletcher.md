@@ -15,7 +15,7 @@ sidebar_position: 7
 Fletcher 把节点和边作为参数，因此你可以直接在它们之间写 `pause`，也可以照常传入 `spacing` 等其他命名参数：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.metropolis: *
 #import "@preview/fletcher:0.6.0" as fletcher: node, edge
 
@@ -47,7 +47,7 @@ Fletcher 把节点和边作为参数，因此你可以直接在它们之间写 `
 使用 callback-style 的 slide 时，你也可以使用 utils 中的 `uncover`、`only` 和 `alternatives`，并用 CeTZ 的 `hide` 进行遮盖，Fletcher 0.6 基于 CeTZ 构建，并将其公开为 `fletcher.cetz`。你必须自己计算子幻灯片的数量，并传入正确的 `repeat`：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #show: themes.simple.simple-theme.with(aspect-ratio: "16-9")
 #import "@preview/fletcher:0.6.0" as fletcher: diagram, edge, node
 

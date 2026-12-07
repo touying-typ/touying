@@ -9,7 +9,7 @@ sidebar_position: 11
 若要逐个显示图中的数据系列，请为 `lq.diagram` 创建一个 reducer。把各个数据系列作为参数传入，并在它们之间放上 `pause`。尚未出现的数据系列不会被绘制，但坐标轴已经具有最终的大小，因此数据系列出现时图形不会发生跳动：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #import "@preview/lilaq:0.6.0" as lq
 

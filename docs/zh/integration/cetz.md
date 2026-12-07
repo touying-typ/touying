@@ -17,7 +17,7 @@ sidebar_position: 3
 把命令包在花括号中。把 `pause` 放进数组 `(pause,)`，这样它就能与绘图命令产生的数组连接起来：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.metropolis: *
 #import "@preview/cetz:0.5.3"
 
@@ -51,7 +51,7 @@ sidebar_position: 3
 `only` 和 `uncover` 的用法相同。同样需要把它们包在数组中，即 `(only(..),)`：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #show: simple-theme.with(aspect-ratio: "16-9")
 #import "@preview/cetz:0.5.3"
@@ -82,7 +82,7 @@ Cetz in Touying in subslide #touying-get-config("subslide")
 你也可以从 utils 中取得动画函数。此时无需把它们包在数组中，但你必须自己计算子幻灯片的数量，并把正确的 `repeat` 传给 slide 调用：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #show: simple-theme.with(aspect-ratio: "16-9")
 #import "@preview/cetz:0.5.3"

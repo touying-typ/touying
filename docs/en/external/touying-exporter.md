@@ -106,7 +106,7 @@ read command-line inputs in a Touying document — Touying reads its own command
 overrides through exactly this function.
 
 ```typst
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 
 // a single value, or `none` when the key was not passed
 #let accent = utils.get-input(key: "accent")

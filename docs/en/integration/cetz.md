@@ -17,7 +17,7 @@ sidebar_position: 3
 Wrap the commands in curly braces. Put `pause` in an array, `(pause,)`, so that it can be joined with the arrays of the drawing commands:
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.metropolis: *
 #import "@preview/cetz:0.5.3"
 
@@ -51,7 +51,7 @@ Wrap the commands in curly braces. Put `pause` in an array, `(pause,)`, so that 
 `only` and `uncover` work in the same way. Wrap them in an array too, `(only(..),)`:
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #show: simple-theme.with(aspect-ratio: "16-9")
 #import "@preview/cetz:0.5.3"
@@ -82,7 +82,7 @@ Cetz in Touying in subslide #touying-get-config("subslide")
 You can also take the animation functions from utils. Then you do not wrap them in an array, but you have to count the subslides yourself and pass the right `repeat` to your slide call:
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #show: simple-theme.with(aspect-ratio: "16-9")
 #import "@preview/cetz:0.5.3"

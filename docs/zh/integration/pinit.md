@@ -25,7 +25,7 @@ A simple #pin(1)highlighted text#pin(2).
 下面是一张较长的幻灯片，其中每个 `#pause` 都会带出下一个图钉、高亮或箭头：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #import "@preview/pinit:0.2.2": *
 

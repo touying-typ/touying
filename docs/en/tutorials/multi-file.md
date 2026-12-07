@@ -18,7 +18,7 @@ These three files are separated to allow both `main.typ` and `content.typ` to im
 
 ```typst
 // globals.typ
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.university: *
 
 // as well as some utility functions

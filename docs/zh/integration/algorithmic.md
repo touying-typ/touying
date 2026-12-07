@@ -9,7 +9,7 @@ sidebar_position: 2
 若要逐行显示，把 `algorithm-figure` 交给 reducer。你把每一行写成一个参数，并在它们之间放上 `pause`。尚未出现的行会被省略。算法的编号必须被冻结：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #import "@preview/algorithmic:1.0.7": *
 

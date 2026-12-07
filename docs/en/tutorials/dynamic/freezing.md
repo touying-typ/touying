@@ -7,7 +7,7 @@ sidebar_position: 8
 A slide with a `#pause` is laid out once for every subslide. A figure on it would be counted once for every subslide, so one slide would show Figure 1, then Figure 2, then Figure 3. Touying prevents that. It freezes the counters, so that every subslide starts from the numbers the slide began with.
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 >>> #show: simple-theme
 #slide[
@@ -55,7 +55,7 @@ A handout starts the dry run at its first slide, so that all its values come fro
 `touying-recall` shows something again that you showed before: a whole slide, a figure, a table. It is a look into the past. The slide looks the way it looked the first time, with the same numbers, and when it is over, the numbering goes on as if nothing had been reprinted.
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 >>> #set math.equation(numbering: "(1)")
 >>> #show: simple-theme
@@ -85,7 +85,7 @@ In a handout, a recalled slide works as in the presentation. A recalled element 
 Touying takes from a slide what its last subslide does, and replays that. You can step a counter, reset it, set it to a number or change it with a function like `n => n * 2`, and it is replayed as you wrote it. A state may hold anything.
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 #let exercise = counter("exercise")
 #show: simple-theme.with(config-common(frozen-counters: (exercise,)))
@@ -142,7 +142,7 @@ A function often needs a `context` to read something, and the change can stay ou
 If the new value depends on what the `context` reads, the change has to be in it. Say a task is worth one point for every centimetre of its size, and the width is only known inside a `context`. Announce the change with `touying-notify-contextual-update`. It takes a closure without arguments that returns the change:
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 #let points = counter("points")
 #show: simple-theme.with(config-common(frozen-counters: (points,)))
@@ -175,7 +175,7 @@ But you MUST read what you need outside of `points.update(..)`, because touying 
 The change can also depend on where the closure stands in the document. Use `touying-here()` where you would use `here()`. The closure runs once in the slide and once in the dry run, and since the dry run is at the end of the document, `here()` would be the end of the document, so a query for the headings before it would find all of them. `touying-here()` is `here()` in the slide, and in the dry run it is the place of the announcement in the slide, so both runs find the same. Use it in `.before(..)` and `.after(..)`, and when you read with `counter.at(..)` or `state.at(..)`:
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 #let task = counter("task")
 #show: simple-theme.with(config-common(frozen-counters: (task,)))
@@ -208,7 +208,7 @@ More generally you should know that a query finds one copy of every element for 
 The closure is only for the change. To inject content via `touying-notify-contextual-update()`, you write the contextual content and detail what the change is with `mirror:`. The slide shows and runs the content as before, and touying runs the mirror in the dry run:
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 #let points = counter("points")
 #show: simple-theme.with(config-common(frozen-counters: (points,)))

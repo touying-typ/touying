@@ -7,7 +7,7 @@ sidebar_position: 8
 带有 `#pause` 的幻灯片会为每个子幻灯片各布局一次。其中的一个 figure 会为每个子幻灯片各计数一次，于是同一张幻灯片会先显示 Figure 1，再显示 Figure 2，然后是 Figure 3。Touying 会避免这种情况。它会冻结计数器，使每个子幻灯片都从这张幻灯片开始时的数字起步。
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 >>> #show: simple-theme
 #slide[
@@ -55,7 +55,7 @@ sidebar_position: 8
 `touying-recall` 会再次显示你之前显示过的东西：一整张幻灯片、一个 figure、一个表格。它是对过去的回看。这张幻灯片看起来和第一次一模一样，编号也相同，而当它结束后，编号会继续下去，就好像什么都没有重新打印过一样。
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 >>> #set math.equation(numbering: "(1)")
 >>> #show: simple-theme
@@ -85,7 +85,7 @@ sidebar_position: 8
 Touying 会从一张幻灯片中取出它最后一个子幻灯片所做的事，并重放它。你可以递增计数器、重置它、把它设为某个数字，或用 `n => n * 2` 这样的函数修改它，它都会按你所写的方式被重放。状态可以保存任何东西。
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 #let exercise = counter("exercise")
 #show: simple-theme.with(config-common(frozen-counters: (exercise,)))
@@ -142,7 +142,7 @@ Touying 很难查看 `context` 块的内部，因此并非所有计数器的变�
 如果新的值取决于 `context` 读取到的内容，变更就必须放在其中。假设一个任务的分值是其大小每厘米一分，而宽度只有在 `context` 内才能知道。请用 `touying-notify-contextual-update` 告知 touying 这一变更。它接收一个不带参数的闭包，并返回这次变更：
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 #let points = counter("points")
 #show: simple-theme.with(config-common(frozen-counters: (points,)))
@@ -175,7 +175,7 @@ Still the same: #context points.get().first()
 变更也可以取决于闭包在文档中所处的位置。请在你会使用 `here()` 的地方使用 `touying-here()`。这个闭包在幻灯片中运行一次，在试运行中也运行一次，而试运行位于文档末尾，所以 `here()` 就会是文档的末尾，对它之前的标题所做的查询会找到所有标题。`touying-here()` 在幻灯片中就是 `here()`，而在试运行中它是该告知在幻灯片中所处的位置，因此两次运行找到的内容相同。请在 `.before(..)` 和 `.after(..)` 中使用它，也在用 `counter.at(..)` 或 `state.at(..)` 读取时使用它：
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 #let task = counter("task")
 #show: simple-theme.with(config-common(frozen-counters: (task,)))
@@ -208,7 +208,7 @@ More text.
 闭包只负责变更。若要通过 `touying-notify-contextual-update()` 注入内容，请写出这段 context 内容，并用 `mirror:` 说明变更是什么。幻灯片会像以前一样显示并运行这段内容，而 touying 会在试运行中运行 mirror：
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 #let points = counter("points")
 #show: simple-theme.with(config-common(frozen-counters: (points,)))

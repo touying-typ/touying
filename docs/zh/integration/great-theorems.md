@@ -7,7 +7,7 @@ sidebar_position: 9
 [great-theorems](https://github.com/jbirnick/typst-great-theorems) 用于制作定理、引理和证明块。给它们编号的计数器由你提供，而你需要冻结这个计数器：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #import "@preview/great-theorems:0.1.2": *
 #show: great-theorems-init

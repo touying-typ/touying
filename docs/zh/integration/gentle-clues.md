@@ -9,7 +9,7 @@ sidebar_position: 8
 若要在提示框内使用 `#pause`、`#uncover` 和 `#only`，请用 `touying-reduce` 把提示框函数包装一次。你以这种方式使用的每个提示框都需要这样做。task 提示框会给任务编号，因此它的计数器需要在子幻灯片之间冻结，并且它的递增需要告知 touying：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #import "@preview/gentle-clues:1.3.3" as gc
 

@@ -9,7 +9,7 @@ sidebar_position: 17
 若要逐行显示表格，请为 `tblr` 创建一个 reducer。把各个单元格作为参数传入，并在值之间放上 `pause`。尚未显示的值会被隐藏，并像普通表格那样保留其空间。
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #import "@preview/tblr:0.5.0": tblr, rows
 

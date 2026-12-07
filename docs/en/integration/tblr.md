@@ -9,7 +9,7 @@ sidebar_position: 17
 To show the table row by row, make a reducer for `tblr`. You pass the cells as arguments, and put `pause` between the values. Values that are not shown yet are hidden and keep their room, just like in a normal table.
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #import "@preview/tblr:0.5.0": tblr, rows
 

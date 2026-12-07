@@ -10,7 +10,7 @@ sidebar_position: 4
 ## Speaker Notes
 
 ```typst
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.university: *
 
 #show: university-theme.with(

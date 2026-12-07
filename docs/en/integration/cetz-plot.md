@@ -9,7 +9,7 @@ sidebar_position: 4
 To show the series of a plot one by one, make a reducer that draws a canvas with the plot in it. The `plot.add(..)` calls go in one `{..}` block, and `pause` goes between them in an array, `(pause,)`. A series that has not come yet is not drawn, but the axes already have their final size, so nothing jumps when it appears:
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #import "@preview/cetz:0.5.3"
 #import "@preview/cetz-plot:0.1.4": plot

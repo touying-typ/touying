@@ -13,7 +13,7 @@ config-common(frozen-counters: (theorem-counter,))
 你可以使用 `#set heading(numbering: "1.1")` 为 sections 和 subsections 编号，定理的编号会基于它们生成。
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.university: *
 #import "@preview/numbly:0.1.0": numbly
 #import "@preview/theorion:0.6.0": * // 同时也会把 theorem-counter 导入作用域
@@ -79,7 +79,7 @@ config-common(frozen-counters: (theorem-counter,))
 Theorion 在 `context` 中构建定理的 body，touying 无法在其中看到 `#pause`。因此 `#theorem[A. #pause B.]` 会报错 "Unsupported mark ..."。把每个需要动画的环境包装一次，其 body 就和普通幻灯片内容一样工作了：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #import "@preview/theorion:0.6.0": *
 #import cosmos.clouds: *

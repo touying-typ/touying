@@ -1120,7 +1120,7 @@
 #let is-inline-prose(it) = {
   if type(it) != content or is-em-dash(it) { return false }
   let f = it.func()
-  // These can be inline or block. Unlike `utils.is-block` there is no context
+  // These can be inline or block. Unlike `is-block` there is no context
   // here to read the default from, so an element built by a call, which has no
   // `block` field, counts as inline.
   if f in (raw, math.equation, quote) {
@@ -1605,4 +1605,193 @@
     }
   }
   split-runs
+}
+
+// -------------------------------------
+//   Blocks, colours and shapes
+// -------------------------------------
+
+/// true for all typst content that is not inline.
+///
+/// Needs context: content built by a call such as `raw("x")` carries no
+/// `block` field, and then the active `set` rule decides.
+#let is-block(it) = {
+  // whenever sth is wrapped in a box it is automatically inlined.
+  //first get the variable stuff
+  if it.func() in (math.equation, raw, quote) {
+    return it.at("block", default: (it.func()).block)
+  }
+  (
+    it.func()
+      in (
+        // model stuff
+        figure,
+        footnote.entry,
+        heading,
+        enum,
+        list,
+        terms,
+        par,
+        table,
+        title,
+        // text stuff already checked above, as can be both
+        // layout stuff
+        align,
+        block,
+        columns,
+        grid,
+        move,
+        pad,
+        place,
+        repeat,
+        rotate,
+        scale,
+        skew,
+        stack,
+        // visual stuff,
+        // (path is deprecated)
+        circle,
+        curve,
+        ellipse,
+        image,
+        line,
+        polygon,
+        rect,
+        square,
+      )
+  )
+}
+
+
+/// Update the alpha channel of a color.
+///
+/// Example: `update-alpha(rgb("#ff0000"), 0.5)` returns a red color with 50% opacity.
+///
+/// - color (color): The color to update.
+///
+/// - alpha (ratio): The new alpha value as a percentage (e.g. `50%` for half-transparent).
+///
+/// -> color
+#let update-alpha(color, alpha) = (
+  color.oklch().opacify(100%).transparentize(100% - alpha)
+)
+
+
+/// Elements that paint themselves, and so have a fill or a stroke to cover.
+/// Some of them also carry a body, which is covered in the ordinary way.
+#let _cover-shapes = (
+  rect,
+  square,
+  circle,
+  ellipse,
+  box,
+  block,
+  highlight,
+  underline,
+  overline,
+  strike,
+  table.cell,
+  grid.cell,
+  table.hline,
+  table.vline,
+  grid.hline,
+  grid.vline,
+  line,
+  polygon,
+  curve,
+  math.cancel,
+)
+
+
+/// Rebuild a stroke with a new paint, keeping its geometry.
+///
+/// - map-paint (function): `paint => paint`.
+///
+/// - s (any): The stroke value.
+///
+/// -> any
+#let _restroke(map-paint, s) = {
+  if type(s) == color {
+    map-paint(s)
+  } else if type(s) == stroke {
+    let paint = map-paint(if s.paint == auto { black } else { s.paint })
+    if paint == none { return s }
+    let args = (paint: paint)
+    if s.thickness != auto { args.thickness = s.thickness }
+    if s.cap != auto { args.cap = s.cap }
+    if s.join != auto { args.join = s.join }
+    if s.dash != auto { args.dash = s.dash }
+    if s.miter-limit != auto { args.miter-limit = s.miter-limit }
+    stroke(..args)
+  } else { s }
+}
+
+
+/// The fill a shape inherits when it sets none of its own: the one its
+/// `set` rule gives, or Typst's default.
+///
+/// Only meaningful inside `context`, so only the alpha method asks.
+///
+/// - f (function): The element function.
+///
+/// -> any
+#let _inherited-fill(f) = {
+  if (
+    f
+      in (
+        rect,
+        square,
+        circle,
+        ellipse,
+        box,
+        block,
+        highlight,
+        table,
+        grid,
+        table.cell,
+        grid.cell,
+        polygon,
+        curve,
+      )
+  ) {
+    f.fill
+  }
+}
+
+
+/// The stroke a shape inherits when it sets none of its own: the one its
+/// `set` rule gives, or Typst's default.
+///
+/// - f (function): The element function.
+///
+/// -> any
+#let _inherited-stroke(f) = {
+  if (
+    f
+      in (
+        rect,
+        square,
+        circle,
+        ellipse,
+        box,
+        block,
+        line,
+        underline,
+        overline,
+        strike,
+        table,
+        grid,
+        table.cell,
+        grid.cell,
+        table.hline,
+        table.vline,
+        grid.hline,
+        grid.vline,
+        polygon,
+        curve,
+        math.cancel,
+      )
+  ) {
+    f.stroke
+  }
 }
