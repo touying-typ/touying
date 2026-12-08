@@ -45,9 +45,9 @@ A patch release with many fixes, a few corrections to behaviour that 0.8.0 intro
 
   **Migration:** move the field into the `config-common` or `config-methods` of the setup show rule.
 
-- **Speaker notes do not number the slides**
+- **Speaker notes don't change counters in real slides**
 
-  The footnotes, equations and figures of a speaker note keep their numbers and are taken back where they stand, so they leave the counters of the slides alone. Headings in a note are not numbered. Before, they were counted once for every subslide that shows the note. A speaker note that changes a frozen counter or state, or announces a change with `touying-notify-contextual-update`, is an error now.
+  The footnotes, equations and figures of a speaker note may update counters for local use but updates get taken back, so they leave the counters of the slides alone. For that headings in a note are forced to not be numbered. A speaker note that changes a frozen counter or state, or announces a change with `touying-notify-contextual-update`, is an error now.
 
   **Migration:** make the change in the slide, not in the note.
 
@@ -75,14 +75,14 @@ A patch release with many fixes, a few corrections to behaviour that 0.8.0 intro
 
 - **A recalled slide goes back in time**
 
-  A recall is a look into the past: `touying-recall` shows what the content looked like when it was printed first. To run code again at a new place use `touying-render`. A recalled slide now shows its numbers from the first time. Its frozen counters and states, and the slide number, are set to what they were where the original slide started, and behind the recall they go back to where the slides in front of it left them. Before, a recalled slide counted on: its equations and footnotes got new numbers, a recalled Theorion theorem warned that its counter ends with another value than the dry run has, and the slides after the recall were numbered one higher for each recalled page. The slide number in a footer is the one of the original slide, and the total of slides no longer counts recalled pages. Recalled labelled content, such as a figure or a theorem, shows the number it has where it stands, like a reference to it.
+  A recall is now a proper look into the past: `touying-recall` shows what the content looked like when it was printed first. To run code again at a new place use `touying-render`. A recalled slide now shows its numbers from the first time. Its frozen counters and states, and the slide number, are set to what they were where the original slide started, and behind the recall they go back to where the slides in front of it left them. Before, a recalled slide counted on: its equations and footnotes got new numbers, a recalled Theorion theorem warned that its counter ends with another value than the dry run has, and the slides after the recall were numbered one higher for each recalled page. The slide number in a footer is the one of the original slide, and the total of slides no longer counts recalled pages. Recalled labelled content, such as a figure or a theorem, show the content as originally printed.
 
   **Migration:** only frozen items go back in time, see `frozen-counters` and `frozen-states`. Register a counter or state of your own that recalled content changes or shows. A recall of labelled content can cost one layout pass when counters are frozen, so a deck that already needs five may not converge: Typst then warns. In a handout, a recalled element only works if the page of its original is in the handout, use `touying-render` otherwise.
 
 - **A short heading is no longer made of a label by default**
 
-  `convert-label-to-short-heading` of `config-methods` is `none` by default, so a label of a heading is not turned into its short heading unless you ask for it. Write an explicit `short-heading` after a heading instead. Any instances where the normal heading would not fit and a `short-heading` is specified for it the short one will be printed now. Themes and special components can still explicitly ask for it.
-  Furthermore, `utils.short-heading` is private now, use `utils.display-current-short-heading`.
+  `convert-label-to-short-heading` of `config-methods` is `none` by default, so a label of a heading is not turned into its short heading unless you ask for it. Write an explicit `short-heading` after a heading instead. Any instances where the normal heading would not fit and a `short-heading` is specified for it the short one will be printed now. Themes and special components can still explicitly ask for it via `utils.display-current-short-heading`
+  Furthermore, `utils.short-heading` is now private.
 
   **Migration:** to get the old behaviour, which made `My Section` of the label `section:my-section`, set `convert-label-to-short-heading: auto` in `config-methods`.
 
@@ -90,11 +90,11 @@ A patch release with many fixes, a few corrections to behaviour that 0.8.0 intro
 
 - `#speaker-note[..]` now also stores the note's content as `body` in its `<pdfpc>` metadata (#462), next to the text in `v`. Tools that read notes with `query(<pdfpc>)` can typeset them, math included. The `.pdfpc` file is unchanged.
 
-- `touying-reduce` takes a function, such as a Theorion or ctheorems 2.x environment. After `#let theorem = touying-reduce.with(theorem)`, `#pause`, `#uncover` and `#only` work in the theorem body. See [Theorion](https://touying-typ.github.io/docs/integration/theorion) and [ctheorems](https://touying-typ.github.io/docs/integration/ctheorems).
+- `touying-reduce` also takes a function, such as a Theorion or ctheorems 2.x environment. Redefined environments like `#let theorem = touying-reduce.with(theorem)` allow animation functions in the body. See [Theorion](https://touying-typ.github.io/docs/integration/theorion) and [ctheorems](https://touying-typ.github.io/docs/integration/ctheorems) integration pages.
 
-- New integration pages for gentle-clues, great-theorems, note-me, showybox, algol-code, algorithmic, lovelace, zebraw, cetz-plot, lilaq, tblr and timeliney, and the page [Integrate Your Package](https://touying-typ.github.io/docs/integration/reducer-bindings) for packages of your own. There is one page for each package, in one alphabetical list. Each page says what the package needs for animation and freezing, and what does not work.
+- New integration pages for gentle-clues, great-theorems, note-me, showybox, algol-code, algorithmic, lovelace, zebraw, cetz-plot, lilaq, tblr and timeliney,  and the guide page [Integrate Your Package](https://touying-typ.github.io/docs/integration/reducer-bindings). There is one page for each package, in one alphabetical list. Each page says what the package needs for animation and freezing, and what does not work.
 
-- `#short-heading[..]` gives the heading it is written in a short version ([#467](https://github.com/touying-typ/touying/issues/467)). `utils.display-current-heading` shows it where the long heading does not fit the width it has, for example in the header of the university theme, and `utils.display-current-short-heading` always shows it, without measuring anything. The width is only measured for a heading that has a short version. See [Section Utilities](https://touying-typ.github.io/docs/tutorials/progress/sections).
+- `#short-heading[..]` gives the heading it is written in a short version ([#467](https://github.com/touying-typ/touying/issues/467)). `utils.display-current-heading` shows it where the long heading does not fit the width it has,  and `utils.display-current-short-heading` always shows it, without measuring anything. The width is only measured for a heading that has a short version. See [Section Utilities](https://touying-typ.github.io/docs/tutorials/progress/sections).
 
 - A label after a `touying-fn-wrapper-raw` call, such as `#alert[..] <hint>`, goes on what the function returns; before, Typst dropped it with a warning. Unless the result is a figure or equation, the label is on every subslide. The call now returns a box around its mark, not the bare `metadata`.
 
