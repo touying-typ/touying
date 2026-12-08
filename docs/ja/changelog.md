@@ -49,9 +49,9 @@ sidebar_position: 8
 
   **移行方法：** そのフィールドを、セットアップのshowルールの `config-common` または `config-methods` に移してください。
 
-- **発表者ノートはスライドに番号を付けません**
+- **発表者ノートは実際のスライドのカウンターを変更しません**
 
-  発表者ノートの脚注、数式、図は、自身の番号を保ち、その場で取り消される（カウンターが元に戻される）ため、スライドのカウンターには影響しません。ノート内の見出しには番号が付きません。以前は、ノートを表示するサブスライドごとに1回数えられていました。固定されたカウンターや状態を変更する発表者ノート、または `touying-notify-contextual-update` で変更を通知する発表者ノートは、現在はエラーになります。
+  発表者ノートの脚注、数式、図は、そのノート内でだけ使うためにカウンターを更新することがありますが、その更新は取り消されるため、スライドのカウンターには影響しません。そのため、ノート内の見出しには強制的に番号が付きません。固定されたカウンターや状態を変更する発表者ノート、または `touying-notify-contextual-update` で変更を通知する発表者ノートは、現在はエラーになります。
 
   **移行方法：** 変更はノートではなく、スライドの中で行ってください。
 
@@ -79,14 +79,14 @@ sidebar_position: 8
 
 - **再表示されたスライドは過去の状態に戻ります**
 
-  再表示は過去の姿をそのまま見せるものです。`touying-recall` は、内容が最初に組版されたときの姿を表示します。新しい場所でコードを再実行するには `touying-render` を使います。再表示されたスライドは、最初のときの番号を表示するようになりました。その固定されたカウンターと状態、およびスライド番号は、元のスライドが開始した時点の値に設定され、再表示の後ろでは、その前のスライドが残した値に戻ります。以前は、再表示されたスライドは数え続けていました。数式と脚注は新しい番号を受け取り、再表示されたTheorionの定理は、そのカウンターがドライランとは別の値で終わるという警告を出し、再表示の後のスライドは、再表示されたページごとに1つずつ大きく番号が付けられていました。フッターのスライド番号は元のスライドのもので、スライドの総数は再表示されたページを数えなくなりました。再表示されたラベル付き内容、たとえば図や定理は、それへの参照と同じように、その場所での番号を表示します。
+  再表示は、今や過去を正しく振り返るものです。`touying-recall` は、内容が最初に組版されたときの姿を表示します。新しい場所でコードを再実行するには `touying-render` を使います。再表示されたスライドは、最初のときの番号を表示するようになりました。その固定されたカウンターと状態、およびスライド番号は、元のスライドが開始した時点の値に設定され、再表示の後ろでは、その前のスライドが残した値に戻ります。以前は、再表示されたスライドは数え続けていました。数式と脚注は新しい番号を受け取り、再表示されたTheorionの定理は、そのカウンターがドライランとは別の値で終わるという警告を出し、再表示の後のスライドは、再表示されたページごとに1つずつ大きく番号が付けられていました。フッターのスライド番号は元のスライドのもので、スライドの総数は再表示されたページを数えなくなりました。再表示されたラベル付き内容、たとえば図や定理は、最初に組版されたときの内容をそのまま表示します。
 
   **移行方法：** 時間を遡るのは固定された項目だけです。`frozen-counters` と `frozen-states` を参照してください。再表示される内容が変更したり表示したりする、独自のカウンターや状態は登録してください。カウンターが固定されている場合、ラベル付き内容の再表示にはレイアウトが1回余分に必要になる可能性があるため、すでに5回を必要とする文書は収束しないことがあり、その場合Typstは警告します。配布資料では、再表示された要素は、その元のページが配布資料に含まれている場合にのみ機能します。そうでない場合は `touying-render` を使ってください。
 
 - **短い見出しは、既定ではラベルから作られなくなりました**
 
-  `config-methods` の `convert-label-to-short-heading` は既定で `none` です。そのため、見出しのラベルは、指定しない限り短い見出しには変換されません。代わりに、見出しの後ろに明示的な `short-heading` を書いてください。通常の見出しが収まらず、その見出しに `short-heading` が指定されている場合は、短いほうが表示されるようになりました。テーマや特別なコンポーネントは、引き続き明示的に短いほうを要求できます。
-  さらに、`utils.short-heading` は非公開になったので、`utils.display-current-short-heading` を使ってください。
+  `config-methods` の `convert-label-to-short-heading` は既定で `none` です。そのため、見出しのラベルは、指定しない限り短い見出しには変換されません。代わりに、見出しの後ろに明示的な `short-heading` を書いてください。通常の見出しが収まらず、その見出しに `short-heading` が指定されている場合は、短いほうが表示されるようになりました。テーマや特別なコンポーネントは、引き続き `utils.display-current-short-heading` を使って明示的に短いほうを要求できます。
+  さらに、`utils.short-heading` は非公開になりました。
 
   **移行:** 以前の動作、つまりラベル `section:my-section` から `My Section` を作る動作が必要な場合は、`config-methods` で `convert-label-to-short-heading: auto` を設定してください。
 
@@ -94,11 +94,11 @@ sidebar_position: 8
 
 - `#speaker-note[..]` は、ノートの内容を `body` としても `<pdfpc>` メタデータに保存するようになりました（#462）。`v` のテキストの隣です。`query(<pdfpc>)` でノートを読むツールは、数式を含めてそれらを組版できます。`.pdfpc` ファイルは変わりません。
 
-- `touying-reduce` は、Theorionやctheorems 2.xの環境のような関数を受け取ります。`#let theorem = touying-reduce.with(theorem)` の後は、定理の本文で `#pause`、`#uncover`、`#only` が使えます。[Theorion](https://touying-typ.github.io/docs/integration/theorion)と[ctheorems](https://touying-typ.github.io/docs/integration/ctheorems)を参照してください。
+- `touying-reduce` は、Theorionやctheorems 2.xの環境のような関数も受け取ります。`#let theorem = touying-reduce.with(theorem)` のように再定義した環境では、本文でアニメーション関数が使えます。[Theorion](https://touying-typ.github.io/docs/integration/theorion)と[ctheorems](https://touying-typ.github.io/docs/integration/ctheorems)の連携ページを参照してください。
 
-- gentle-clues、great-theorems、note-me、showybox、algol-code、algorithmic、lovelace、zebraw、cetz-plot、lilaq、tblr、timelineyの新しい連携ページと、自作のパッケージ向けのページ[自作パッケージを連携させる](https://touying-typ.github.io/docs/integration/reducer-bindings)が追加されました。パッケージごとに1ページあり、1つのアルファベット順の一覧に並んでいます。各ページには、そのパッケージがアニメーションと固定のために何を必要とするか、また何が機能しないかが書かれています。
+- gentle-clues、great-theorems、note-me、showybox、algol-code、algorithmic、lovelace、zebraw、cetz-plot、lilaq、tblr、timelineyの新しい連携ページと、ガイドページ[自作パッケージを連携させる](https://touying-typ.github.io/docs/integration/reducer-bindings)が追加されました。パッケージごとに1ページあり、1つのアルファベット順の一覧に並んでいます。各ページには、そのパッケージがアニメーションと固定のために何を必要とするか、また何が機能しないかが書かれています。
 
-- `#short-heading[..]` は、書かれた見出しに短いバージョンを与えます([#467](https://github.com/touying-typ/touying/issues/467))。`utils.display-current-heading` は、長い見出しがその幅に収まらない場所、たとえば university テーマのヘッダーで短いバージョンを表示し、`utils.display-current-short-heading` は何も測らずに常にそれを表示します。幅を測るのは短いバージョンを持つ見出しだけです。[セクションユーティリティ](https://touying-typ.github.io/docs/tutorials/progress/sections)を参照してください。
+- `#short-heading[..]` は、書かれた見出しに短いバージョンを与えます([#467](https://github.com/touying-typ/touying/issues/467))。`utils.display-current-heading` は、長い見出しがその幅に収まらない場所で短いバージョンを表示し、`utils.display-current-short-heading` は何も測らずに常にそれを表示します。幅を測るのは短いバージョンを持つ見出しだけです。[セクションユーティリティ](https://touying-typ.github.io/docs/tutorials/progress/sections)を参照してください。
 
 - `touying-fn-wrapper-raw` 呼び出しの後ろのラベル、たとえば `#alert[..] <hint>` は、関数が返すものに付くようになりました。以前はTypstが警告とともに破棄していました。結果が図か数式でない限り、ラベルはすべてのサブスライドにあります。呼び出しは現在、むき出しの `metadata` ではなく、マークを囲むboxを返します。
 
