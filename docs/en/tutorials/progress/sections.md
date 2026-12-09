@@ -24,12 +24,40 @@ utils.display-current-heading(level: 2)
 utils.display-current-short-heading(level: 2)
 ```
 
+## Short Headings
+
+A heading that is too long for the header can have a short version. Write it after the heading with `short-heading`:
+
+```typst
+== A very long heading that does not fit into the header #short-heading[Short heading]
+```
+
+By default the long one is shown, only when that does not fit or some in specific places the short one is used:
+
+- `utils.display-current-heading` shows the short version where the long heading does not fit the width of its container, and the long one where it does. The width is only measured for a heading that has a short version. A `style` function then gets, instead of the heading, a dictionary with its fields, the short version as `body` and `heading-location`, the location of the heading.
+- `utils.display-current-short-heading` always shows the short version of the current heading. Nothing is measured, so it is the one for themes and places where the short version is wanted. It has no numbering.
+- The progressive outlines, the mini-slides and the navigation of the themes show short headings as well.
+
+### A short heading from the label
+
+A heading without a written short version can get one from its label. It is off by default, so a label is only used for this if you choose to. Set `convert-label-to-short-heading` of `config-methods` to auto to enable this behaviour:
+
+```typst
+#show: simple-theme.with(
+  config-methods(convert-label-to-short-heading: auto),
+)
+
+== A very long heading <section:my-section> // My Section
+```
+
+`auto` strips the prefix up to the colon, replaces `_` and `-` with spaces and applies title case, so the label `section:my-section` gives `My Section`. You can also pass your own function `(self: none, lbl) => content` instead. If an explicit `short-heading` is specified that is preferred.
+
 ## Custom Header with Section Name
 
 You can use these utilities in a custom header:
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.default: *
 
 #show: default-theme.with(
@@ -63,7 +91,7 @@ Touying has a couple of progressive outline utilities. The easiest one is the fo
 [`components.progressive-outline()`](https://touying-typ.github.io/docs/reference/components/progressive-outline) renders an outline that highlights the current section and grays out the rest — a common pattern in themed presentations:
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.dewdrop: *
 
 #show: dewdrop-theme.with(aspect-ratio: "16-9")
@@ -88,7 +116,7 @@ Content.
 [`components.custom-progressive-outline()`](https://touying-typ.github.io/docs/reference/components/custom-progressive-outline) allows you to specify all sorts of styling rules for the progressive outline. This makes it much more versatile, but you need to specify everything yourself. 
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.dewdrop: *
 
 #show: dewdrop-theme.with(aspect-ratio: "16-9")
@@ -127,7 +155,7 @@ The values -1 and 1 are reserved for other headings under the same top-level hea
 
 You can e.g. use like so
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 >>> #show: simple-theme
 >>> #set heading(numbering: "1.1")

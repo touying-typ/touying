@@ -7,6 +7,19 @@
 /// (speaker notes, alerts, animated equations/code/reducers)
 /// ------------------------------------------------
 
+/// The mark of `touying-fn-wrapper-raw` without the box around it, for a caller
+/// that reads its value and takes no label.
+///
+/// - fn (function): The function the mark calls.
+/// - args (arguments): The arguments for the function.
+///
+/// -> content
+#let _raw-mark(fn, args: arguments()) = [#metadata((
+  kind: "touying-fn-wrapper-raw",
+  fn: fn,
+  args: args,
+))<touying-temporary-mark>]
+
 /// A raw version of `touying-fn-wrapper` that does not support `last-subslide` or `repetitions`.
 /// It is for wrapping functions that should be affected by the repetition counter surrounding them.
 /// e.g. `utils.alert`
@@ -14,6 +27,15 @@
 /// Positional arguments are parsed like ordinary slide content, so `#pause`,
 /// `#meanwhile` and touying-fn-wrappers (`#only`, `#uncover`, `#effect`, ..) work
 /// inside them, as does nesting another `touying-fn-wrapper-raw`.
+///
+/// A label after the call goes on what the function returns. A sequence, or a
+/// result with a label of its own, gets an invisible marker in front that
+/// carries the label, so the layout is unchanged. If a `#pause` or the like is
+/// inside the arguments, the label is only on the last subslide, and before it the
+/// label is renamed to `<label:touying-subslide-N>` for the subslide N, so that
+/// `touying-recall` can ask for a subslide. Otherwise the label is on every
+/// subslide unless the result's element function is in
+/// `label-only-on-last-subslide`.
 ///
 /// - fn (function): The function that will be called like `(self: none, ..args) => { .. }`.
 ///
@@ -24,11 +46,7 @@
 #let touying-fn-wrapper-raw(
   fn,
   ..args,
-) = [#metadata((
-  kind: "touying-fn-wrapper-raw",
-  fn: fn,
-  args: args,
-))<touying-temporary-mark>]
+) = box(_raw-mark(fn, args: args))
 
 
 /// Speaker notes are a way to add additional information to your slides that is not visible to the audience. This can be useful for providing additional context or reminders to yourself.
@@ -71,6 +89,22 @@
 ///
 /// -> content
 #let alert(body) = touying-fn-wrapper-raw(utils.alert, body)
+
+
+/// Gives the heading it is written in a short version. Where a heading is
+/// shown with `utils.display-current-heading` and does not fit the width it
+/// has there, the short version is shown instead. The long heading stays the
+/// one of the slide, the outline and the document.
+///
+/// Example: `== A very long heading that does not fit #short-heading[Short]`
+///
+/// - body (content): The short version of the heading.
+///
+/// -> content
+#let short-heading(body) = metadata((
+  kind: utils._short-heading-kind,
+  body: body,
+))
 
 
 /// Animated math equation. Use `pause` and `meanwhile` inside the equation body to reveal terms step by step.
@@ -133,7 +167,7 @@
 /// `)
 /// ```
 ///
-/// - mitex (function): The mitex function. You can import it by code like `#import "@preview/mitex:0.2.6": mitex`.
+/// - mitex (function): The mitex function. You can import it by code like `#import "@preview/mitex:0.2.7": mitex`.
 ///
 /// - block (bool): Whether the equation is a block element. Default is `true`.
 ///
@@ -150,7 +184,7 @@
   supplement: auto,
   mitex,
   body,
-) = [#metadata((
+) = box([#metadata((
   kind: "touying-mitex",
   block: block,
   numbering: numbering,
@@ -167,7 +201,7 @@
       panic("Unsupported type: " + str(type(body)))
     }
   },
-))<touying-temporary-mark>]
+))<touying-temporary-mark>])
 
 
 /// Animated code block. Use a comment-style `pause` or `meanwhile` on its own line to insert animation markers.
@@ -181,7 +215,7 @@
 ///
 /// - lang (auto, none, str): The language for syntax highlighting. Default is `auto`, which takes the language of the raw block body, or else leaves it to `set raw(lang: ..)`. `none` turns highlighting off.
 ///
-/// - fill-empty-lines (bool): Whether to replace hidden lines with empty lines to preserve the layout of visible lines. Default is `true`.
+/// - fill-empty-lines (bool): Whether to replace hidden lines with layout preserving space. Default is `true`.
 ///
 /// - simple (bool): When `true`, use `#pause;` and `#meanwhile;` as direct split markers (similar to how `touying-mitex` uses `\pause`). Default is `false`.
 ///
@@ -194,7 +228,7 @@
   fill-empty-lines: true,
   simple: false,
   body,
-) = [#metadata((
+) = box([#metadata((
   kind: "touying-raw",
   block: if type(body) == content and body.has("block") { body.block } else {
     block
@@ -217,7 +251,7 @@
       panic("Unsupported type: " + str(type(body)))
     }
   },
-))<touying-temporary-mark>]
+))<touying-temporary-mark>])
 
 
 /// Extend external packages with `pause` and `meanwhile` animation support.
@@ -238,7 +272,7 @@
 ///
 /// - cover (function): Called with a drawing command when that command should be hidden on the current subslide. Should produce invisible but space-preserving content (e.g. `cetz.draw.hide.with(bounds: true)` or `fletcher.hide`).
 ///
-/// - label (none, str, label): An optional label to identify the graphic for later recall via `touying-recall`. A string is converted to a label automatically.
+/// - label (none, str, label): An optional label to identify the graphic for later recall via `touying-recall`. A string is converted to a label automatically. A label written after the call does the same: `#cetz-canvas(..)<diagram>`. It goes on what the reducer returns, whatever element that is, and on the last subslide only, where the subslides before it get `<diagram:touying-subslide-N>`.
 ///
 /// - args (arguments): The positional and named arguments passed to the `reduce` function.
 ///
@@ -251,25 +285,52 @@
 ) = {
   // std.label: the `label` parameter shadows Typst's own `label()` constructor.
   //
-  // Note: this must stay a single metadata node, not a sequence of two — a
-  // sequence here would nest one level deeper than the parser's dispatch
-  // loop flattens, so neither node would ever be individually recognized.
-  // The label-only-on-last-subslide breadcrumb for touying-recall is
-  // instead emitted by the parser's own "touying-reducer" dispatch case
-  // (src/core/parser.typ), alongside the rendered content, at the point
-  // where a single "child" is already being pushed to the result array.
+  // The mark stays a single metadata node, which the parser's dispatch loop
+  // recognizes. It rides in a box, so that a label written after the call has an
+  // element to sit on: the parser takes the box off and puts that label on what
+  // the reducer returns, see `expand-mode-marks`. The label of the breadcrumb for
+  // touying-recall is emitted by the parser's own "touying-reducer" dispatch
+  // case (src/core/parser.typ), alongside the rendered content.
   let real-label = if type(label) == str { std.label(label) } else { label }
-  [#metadata((
+  box([#metadata((
     kind: "touying-reducer",
     reduce: reduce,
     cover: cover,
     kwargs: args.named(),
     args: args.pos(),
     label: real-label,
-  ))<touying-temporary-mark>]
+  ))<touying-temporary-mark>])
 }
 
-/// Automatically reduces the content with the given package and given or predefined bindings. Only works if the package exposes the bindings or its name and touying defines the bindings for the name.
+/// Builds the mark for `touying-reduce` given a function.
+///
+/// - environment (function): Called with the leading positional arguments, the
+///   named arguments and the body of the subslide last.
+/// - args (arguments): The leading positional arguments and the body last, and
+///   the named arguments.
+///
+/// -> content
+#let _reduce-environment(environment, ..args) = {
+  assert(
+    args.pos().len() > 0,
+    message: "`touying-reduce` with a function needs the body as the last positional argument.",
+  )
+  let (..leading, body) = args.pos()
+  touying-fn-wrapper-raw(
+    (self: none, body) => environment(..leading, ..args.named(), body),
+    body,
+  )
+}
+
+/// Automatically reduces the content with the given package via predefined bindings or supplied ones. Only works if the package exposes the bindings, or its name and touying defines the bindings given the name.
+///
+/// You may also supply a reduce function directly. In that case touying will use its default cover methods. This allows e.g. animated theorion theorems and proofs. The reduce function must receive the body to be reduced as its last positional argument. Its leading positional and its named arguments go to the function, and `bindings` is ignored.
+///
+/// ```typst
+/// #let theorem = touying-reduce.with(theorem)
+/// #let proof = touying-reduce.with(proof)
+/// #theorem(title: "Euclid")[There are infinitely many primes. #pause Really.]
+/// ```
 ///
 /// Usage:
 /// ```typst
@@ -286,14 +347,18 @@
 /// })
 /// ```
 ///
-/// - package (module): The external package to integrate with touying. It should expose its name for auto-binding to work (e.g. `cetz`).
-/// - bindings (dictionary): Optional explicit bindings for the reduce and cover functions. Should be a dictionary with keys `reduce` and `cover`, where each value is a closure taking in the module and returning the function you need: e.g. `mod=>mod.hide`. If any fields are `none`, it uses the package's own `touying-reducer-bindings` when they are usable (a dictionary whose `reduce` and `cover` are functions), and otherwise the predefined bindings in `extern.auto-reducer-bindings` for the package's name.
+/// - package (module, function): The external package to integrate with touying (see the param bindings for more details). Or a function whose last positional argument is a body of content.
+/// - bindings (dictionary): Optional explicit bindings for the reduce and cover functions. Should be a dictionary with keys `reduce` and `cover`, where each value is a closure taking in the module and returning the function you need: e.g. `mod=>mod.hide`. If any fields are `none`, it uses the package's own `touying-reducer-bindings` when they are usable (a dictionary whose `reduce` and `cover` are functions), and otherwise the predefined bindings in `extern.auto-reducer-bindings` given the package's name if the package exposes that.
 /// - args (arguments): The positional and named arguments passed to the reduce function.
 /// -> content
 #let touying-reduce(package, bindings: (reduce: none, cover: none), ..args) = {
+  if type(package) == function {
+    return _reduce-environment(package, ..args)
+  }
   assert(
     type(package) == module,
-    message: "Package for reduce() must be a module. Got: " + repr(package),
+    message: "Package for reduce() must be a module or a function. Got: "
+      + repr(package),
   )
   let pckg = dictionary(package)
 

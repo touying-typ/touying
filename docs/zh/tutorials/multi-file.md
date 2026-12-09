@@ -19,7 +19,7 @@ Touying 有着如同原生 Typst 文档一般简洁的语法，以及繁多的�
 
 ```typst
 // globals.typ
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.university: *
 
 // as well as some utility functions
@@ -65,9 +65,9 @@ Hello, Touying!
 ```
 
 
-## 多章节
+## 多文件中的多章节
 
-要实现多章节也十分简单，只需要新建一个 `sections` 目录，并将上面的 `content.typ` 文件移动至 `sections.typ` 目录即可，例如
+要实现多章节也十分简单，只需要新建一个 `sections` 目录，并将上面的 `content.typ` 文件移动至该 `sections` 目录即可，例如
 
 ```typst
 // main.typ
@@ -108,4 +108,4 @@ Hello, Touying!
 ]
 ```
 
-这样，您就掌握了如何使用 Touying 实现大型 slides 的多文件架构。
+这样，您就掌握了如何使用 Touying 实现大型 slides 项目的多文件架构。

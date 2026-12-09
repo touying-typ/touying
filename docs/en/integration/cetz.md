@@ -4,33 +4,33 @@ sidebar_position: 3
 
 # CeTZ
 
-Touying provides the `touying-diagram`/`touying-reduce` functions (synonyms), which add `pause`, `meanwhile`, and other animations to CeTZ.
+[CeTZ](https://github.com/cetz-package/cetz) draws diagrams from drawing commands. Bind its canvas once with `touying-reduce`, and you can animate it with `pause`, `meanwhile`, `uncover` and all other animation functions.
 
-There also is `touying-reducer`, for which you have to specify the bindings yourself.
+```typst
+#let cetz-canvas = touying-reduce.with(cetz)
+```
 
-## Simple Animation
+`touying-diagram` is the same function under another name. If you want to give the bindings yourself, use `touying-reducer`, see [Integrate Your Package](./reducer-bindings.md).
 
-An example:
+## Reveal with `pause`
+
+Wrap the commands in curly braces. Put `pause` in an array, `(pause,)`, so that it can be joined with the arrays of the drawing commands:
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.metropolis: *
-#import "@preview/cetz:0.5.2"
-#import "@preview/fletcher:0.5.8" as fletcher: node, edge
+#import "@preview/cetz:0.5.3"
 
-// cetz and fletcher bindings for touying
-#let cetz-canvas = touying-reduce.with(cetz) // new syntax for packages that expose their name
-#let fletcher-diagram = touying-reduce.with(fletcher)
+#let cetz-canvas = touying-reduce.with(cetz)
 
 #show: metropolis-theme.with(aspect-ratio: "16-9")
 
-// cetz animation
 #slide[
   Cetz in Touying:
 
   #cetz-canvas({
     import cetz.draw: *
-    
+
     rect((0,0), (5,5))
 
     (pause,)
@@ -44,42 +44,19 @@ An example:
     line((0,0), (2.5, 2.5), name: "line")
   })
 ]
-
-// fletcher animation
-#slide[
-  Fletcher in Touying:
-
-  #fletcher-diagram(
-    node-stroke: .1em,
-    node-fill: gradient.radial(blue.lighten(80%), blue, center: (30%, 20%), radius: 80%),
-    spacing: 4em,
-    edge((-1,0), "r", "-|>", `open(path)`, label-pos: 0, label-side: center),
-    node((0,0), `reading`, radius: 2em),
-    edge((0,0), (0,0), `read()`, "--|>", bend: 130deg),
-    pause,
-    edge(`read()`, "-|>"),
-    node((1,0), `eof`, radius: 2em),
-    pause,
-    edge(`close()`, "-|>"),
-    node((2,0), `closed`, radius: 2em, extrude: (-2.5, 0)),
-    edge((0,0), (2,0), `close()`, "-|>", bend: -40deg),
-  )
-]
 ```
 
+## `only` and `uncover`
 
-## only and uncover
-
-Similarly we can also use `only` and `uncover`. Notice that for Cetz you need to wrap touying's smart animation commands in an array `(only(...),)` whereas in Fletcher you can write them natively.
+`only` and `uncover` work in the same way. Wrap them in an array too, `(only(..),)`:
 
 ```example
-#import "@preview/touying:0.8.0": *
-#import "@preview/cetz:0.5.2"
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #show: simple-theme.with(aspect-ratio: "16-9")
+#import "@preview/cetz:0.5.3"
 
-// cetz bindings for touying
-#let cetz-canvas = touying-diagram.with(cetz) // new syntax for packages that expose their name
+#let cetz-canvas = touying-diagram.with(cetz)
 
 == Only and Uncover in Cetz
 
@@ -87,7 +64,7 @@ Cetz in Touying in subslide #touying-get-config("subslide")
 
 #cetz-canvas({
   import cetz.draw: *
-  
+
   rect((0,0), (5,5))
 
   (uncover("2-3", {
@@ -98,19 +75,17 @@ Cetz in Touying in subslide #touying-get-config("subslide")
 
   (only(3, line((0,0), (2.5, 2.5), name: "line")),)
 })
-
 ```
 
-## only and uncover with slide self
+## With the slide `self`
 
-We can also pass the slide self and then use the utils methods. You don't need to wrap these in an array. Note: you must count your subslides for this and parse in the correct `repeat` count.
-
+You can also take the animation functions from utils. Then you do not wrap them in an array, but you have to count the subslides yourself and pass the right `repeat` to your slide call:
 
 ```example
-#import "@preview/touying:0.8.0": *
-#import "@preview/cetz:0.5.2"
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #show: simple-theme.with(aspect-ratio: "16-9")
+#import "@preview/cetz:0.5.3"
 
 #slide(repeat: 3, self => [
   #let (uncover, only, alternatives) = utils.methods(self)
@@ -119,8 +94,9 @@ We can also pass the slide self and then use the utils methods. You don't need t
 
   #cetz.canvas({
     import cetz.draw: *
-    let uncover = uncover.with(cover-fn: hide.with(bounds: true)) //use cetz' hide function for covering
-    
+    // use the hide function of cetz for covering
+    let uncover = uncover.with(cover-fn: hide.with(bounds: true))
+
     rect((0,0), (5,5))
 
     uncover("2-3", {
@@ -134,3 +110,6 @@ We can also pass the slide self and then use the utils methods. You don't need t
 ])
 ```
 
+## Good to know
+
+- For plots in a canvas, see [CeTZ Plot](./cetz-plot.md).

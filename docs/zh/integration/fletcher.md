@@ -1,80 +1,61 @@
 ---
-sidebar_position: 4
+sidebar_position: 7
 ---
 
 # Fletcher
 
-Touying 提供了 `touying-diagram`/`touying-reduce` 函数（同义），它们可以为 Fletcher 添加 `pause`、`meanwhile` 及其他动画。
+[Fletcher](https://github.com/Jollywatt/typst-fletcher) 通过节点和边绘制图表。用 `touying-reduce` 把它的 `diagram` 绑定一次，你就可以在节点和边之间放入 `pause`、`meanwhile`、`only` 和 `uncover`，或以其他任何方式自由地为它们添加动画。
 
-一个例子：
+```typst
+#let fletcher-diagram = touying-reduce.with(fletcher) // touying-diagram.with(fletcher) // 也可以，两者同义
+```
+
+## 用 `pause` 逐步显示
+
+Fletcher 把节点和边作为参数，因此你可以直接在它们之间写 `pause`，也可以照常传入 `spacing` 等其他命名参数：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.metropolis: *
-#import "@preview/cetz:0.5.2"
-#import "@preview/fletcher:0.5.8" as fletcher: node, edge
+#import "@preview/fletcher:0.6.0" as fletcher: node, edge
 
-// cetz and fletcher bindings for touying
-#let cetz-canvas = touying-reduce.with(cetz) // 对于暴露了包名的包可使用的新语法
 #let fletcher-diagram = touying-reduce.with(fletcher)
 
 #show: metropolis-theme.with(aspect-ratio: "16-9")
 
-// cetz animation
-#slide[
-  Cetz in Touying:
+== Fletcher in Touying:
 
-  #cetz-canvas({
-    import cetz.draw: *
-    
-    rect((0,0), (5,5))
-
-    (pause,)
-
-    rect((0,0), (1,1))
-    rect((1,1), (2,2))
-    rect((2,2), (3,3))
-
-    (pause,)
-
-    line((0,0), (2.5, 2.5), name: "line")
-  })
-]
-
-// fletcher animation
-#slide[
-  Fletcher in Touying:
-
-  #fletcher-diagram(
-    node-stroke: .1em,
-    node-fill: gradient.radial(blue.lighten(80%), blue, center: (30%, 20%), radius: 80%),
-    spacing: 4em,
-    edge((-1,0), "r", "-|>", `open(path)`, label-pos: 0, label-side: center),
-    node((0,0), `reading`, radius: 2em),
-    edge((0,0), (0,0), `read()`, "--|>", bend: 130deg),
-    pause,
-    edge(`read()`, "-|>"),
-    node((1,0), `eof`, radius: 2em),
-    pause,
-    edge(`close()`, "-|>"),
-    node((2,0), `closed`, radius: 2em, extrude: (-2.5, 0)),
-    edge((0,0), (2,0), `close()`, "-|>", bend: -40deg),
-  )
-]
+#fletcher-diagram(
+  node-stroke: .1em,
+  node-fill: gradient.radial(blue.lighten(80%), blue, center: (30%, 20%), radius: 80%),
+  spacing: 4em,
+  edge((-1,0), "r", "-|>", `open(path)`, label-pos: 0, label-side: center),
+  node((0,0), `reading`, radius: 2em),
+  edge((0, 0), `read()`, "--|>", loop: top, size: 3em),
+  pause,
+  edge(`read()`, "-|>"),
+  node((1,0), `eof`, radius: 2em),
+  pause,
+  edge(`close()`, "-|>"),
+  node((2,0), `closed`, radius: 2em, extrude: (-2.5, 0)),
+  edge((0,0), (2,0), `close()`, "-|>", bend: -40deg),
+)
 ```
 
-一个 callback-style 的例子：
+## 使用 slide 的 `self`
+
+使用 callback-style 的 slide 时，你也可以使用 utils 中的 `uncover`、`only` 和 `alternatives`，并用 CeTZ 的 `hide` 进行遮盖，Fletcher 0.6 基于 CeTZ 构建，并将其公开为 `fletcher.cetz`。你必须自己计算子幻灯片的数量，并传入正确的 `repeat`：
 
 ```example
-#import "@preview/touying:0.8.0": *
-#import "@preview/fletcher:0.5.8" as fletcher: diagram, edge, node
+#import "@preview/touying:0.8.1": *
 #show: themes.simple.simple-theme.with(aspect-ratio: "16-9")
+#import "@preview/fletcher:0.6.0" as fletcher: diagram, edge, node
 
 #let diagram = touying-diagram.with(fletcher)
 
 #slide(repeat: 6, self => {
   let (uncover, only, alternatives) = utils.methods(self)
-  let uncover = uncover.with(cover-fn: fletcher.hide)
+  let uncover = uncover.with(cover-fn: fletcher.cetz.draw.hide.with(bounds: true))
   diagram(
     node((0, 0), name: <A>)[$A$],
     pause,
@@ -90,4 +71,3 @@ Touying 提供了 `touying-diagram`/`touying-reduce` 函数（同义），它们
 })
 ```
 
-从 0.7.0 版本开始，不使用 callback-style 也可以实现同样效果。

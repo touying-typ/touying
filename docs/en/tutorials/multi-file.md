@@ -18,7 +18,7 @@ These three files are separated to allow both `main.typ` and `content.typ` to im
 
 ```typst
 // globals.typ
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.university: *
 
 // as well as some utility functions
@@ -63,9 +63,9 @@ Hello, Touying!
 ]
 ```
 
-## Multiple Sections
+## Multiple Sections in Multiple Files
 
-Implementing multiple sections is also straightforward. You only need to create a `sections` directory and move the `content.typ` file to the `sections.typ` directory, for example:
+Implementing multiple sections is also straightforward. You only need to create a `sections` directory and move the `content.typ` file to that `sections` directory, for example:
 
 ```typst
 // main.typ
@@ -105,4 +105,4 @@ Hello, Touying!
 ]
 ```
 
-Now, you have learned how to use Touying to achieve a multi-file architecture for large-scale slides.
+Now, you have learned how to use Touying to achieve a multi-file architecture for large-scale slide projects.

@@ -12,7 +12,7 @@ Thanks to the syntax provided by [Polylux](https://polylux.dev/book/dynamic/synt
 We can use mark-style functions, which are very convenient to use.
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 >>> #show: simple-theme
 At subslide #touying-fn-wrapper-raw((self: none) => str(self.subslide)), we can
@@ -34,7 +34,7 @@ In the example above we reached `self` from mark-style markup with `touying-fn-w
 Unlike `touying-fn-wrapper`, `touying-fn-wrapper-raw` does not escape the surrounding pause zone: its positional arguments are parsed as ordinary slide content. So `#pause`, `#meanwhile` and the touying-fn-wrappers (`#only`, `#uncover`, `#effect`, ..) all work inside it, and one `touying-fn-wrapper-raw` may be nested inside another. Functions built on top of it, such as `#alert`, inherit this:
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 >>> #show: simple-theme
 #slide[
@@ -68,7 +68,7 @@ The body must be passed as a *positional* argument of `touying-fn-wrapper-raw` f
 To overcome the limitations of layout functions mentioned earlier, Touying cleverly implements always-effective `only`, `uncover`, and `alternatives` using callback functions. Specifically, you need to introduce these three functions as follows:
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 >>> #show: simple-theme
 #slide(repeat: 3, self => [
@@ -125,7 +125,7 @@ You may also have noticed that `#pause` actually uses the `cover` function, prov
 The `alternatives` function displays a series of different content in different subslides. For example:
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 >>> #show: simple-theme
 #slide(repeat: 3, self => [
@@ -144,7 +144,7 @@ As you can see, `alternatives` can automatically expand to the most suitable wid
 `only`, `uncover` and `alternatives` each do one thing. `#animate` lets you attach several effects to one piece of content and say on which subslides each applies.
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 >>> #show: simple-theme
 #slide[
@@ -186,7 +186,7 @@ At equal priority, **the last effect you wrote wins** in both classes. Touying u
 `swap(replacement)` puts something else in its place and lets the layout reflow. With `swap(replacement, stretch: true)` the replacement joins the reserved space instead, so the block keeps one size across every subslide, the way `alternatives` does.
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 >>> #show: simple-theme
 #slide[
@@ -202,7 +202,7 @@ At equal priority, **the last effect you wrote wins** in both classes. Touying u
 `#touying-render(body, subslides: ..)` renders a piece of content at chosen animation stages, wherever you put it. The content is animated as usual, but you decide which frames appear:
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 >>> #show: simple-theme
 #let steps = [first #pause second #pause third]
@@ -222,10 +222,10 @@ A waypoint label in `subslides` names one of the rendered content's own waypoint
 
 ## touying-recall
 
-Where `touying-render` takes content you have in a variable, `#touying-recall(<label>)` takes content that is already somewhere in the document. The label has to sit on something that has subslides of its own, such as a labelled block containing a `#pause`, or a labelled `touying-reducer`:
+Where `touying-render` takes content you have in a variable, `#touying-recall(<label>)` takes content that is already somewhere in the document.
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 >>> #show: simple-theme
 == The Construction
@@ -237,8 +237,12 @@ At its first stage that was #touying-recall(<fig>, subslides: 1).
 
 `subslides` picks the stage, and `base:` has the same meaning as above. This is what makes an animated diagram usable in [Article Mode](../../integration/article-mode), where only the final frame would otherwise survive.
 
-Recalling a whole slide emits the slide's labels again, which would make them occur twice. Each copy therefore names them with a number: the first recall of `<intro>` carries `<intro-1>` and its waypoint anchors `<intro-1.wp>`, the second `<intro-2>`, and so on. The slide keeps `<intro>`. A label after the call names the copy instead, `#touying-recall(<intro>)<intro-again>` gives `<intro-again>` and `<intro-again.wp>`. Recalling labelled content does not emit its label again, but a label after the call goes onto the recalled content itself, so `#touying-recall(<fig>)<fig-again>` can be referenced as `@fig-again` where the content is a figure.
+Recalling a whole slide shows its labels a second time, and a label may only occur once in a document. So each copy gets its own names. The first recall of slide `<intro>` is labelled `<intro:touying-copy-1>`, the second `<intro:touying-copy-2>`. Everything else with a label in the slide is renamed in the copy in the same way: a figure `<fig>` becomes `<fig:touying-copy-1>`, and a `@fig` or `#link(<fig>)` in the copy also get redirected to point at the respective elements. References to labels outside of the slide stay as they are. To choose the new label yourself, write one after the call: `#touying-recall(<intro>)<intro-again>`.
+
+This also works for content, e.g.`#touying-recall(<fig>)<fig-again>` can be referenced as `@fig-again`.
+
+A recall, in contrast to render, is a look into the past, all content, even if computed in context, stays the way it was. **Frozen** counters and states are time travelled. Afterwards the numbering goes on as if nothing had been shown again. See [Counters and States in Animations](freezing.md) for what goes back in time. Code that has to run again at the new place is `touying-render`.
 
 ## Callback-style variants
 
-All function of course have their callback counterpart in `utils`. Use those if you cannot or don't want to use the self-counting animation functions.
+All animation function have their callback counterpart in `utils`. Use those if you cannot or don't want to use the self-counting animation functions.

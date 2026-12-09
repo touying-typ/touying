@@ -86,7 +86,7 @@ Choose the workflow that fits how you want to work with Touying:
 Then create a `.typ` file with the following content:
 
 ```typst
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 
 #show: simple-theme.with(aspect-ratio: "16-9")
@@ -123,9 +123,9 @@ For the full feature set — cover mode, callback-style animations, `#uncover`, 
 For a comprehensive example showcasing university theme, theorems, CeTZ/Fletcher animations, speaker notes, and more. You can also use the `#slide[..]` format to access more powerful features provided by Touying.
 
 ```typst
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.university: *
-#import "@preview/cetz:0.5.2"
+#import "@preview/cetz:0.5.3"
 #import "@preview/fletcher:0.5.8" as fletcher: node, edge
 #import "@preview/numbly:0.1.0": numbly
 #import "@preview/theorion:0.6.0": *
@@ -408,7 +408,7 @@ See the [Tylina integration guide](https://touying-typ.github.io/docs/external/t
 Thanks to...
 
 - [@andreasKroepelin](https://github.com/andreasKroepelin) for the `polylux` package
-- [@zral0kh](https://github.com/zral0kh) for the waypoint feature and many improvements
+- [@zral0kh](https://github.com/zral0kh) for waypoints, article, freezing and continuous development
 - [@enklht](https://github.com/enklht) for many fixes and improvements
 - [@Enivex](https://github.com/Enivex) for the `metropolis` theme
 - [@drupol](https://github.com/drupol) for the `university` theme

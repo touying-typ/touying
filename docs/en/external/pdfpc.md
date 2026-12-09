@@ -18,15 +18,13 @@ You can use the function `pdfpc.speaker-note(str|raw)` to add notes to your slid
 
 Sometimes the last slide in your presentation is not really the one you want to end with. Say, you have some bibliography or appendix for the sake of completeness after your "I thank my mom and everyone who believed in me"-slide.
 
-With a simple pdfpc.end-slide inside any slide you can tell pdfpc that this is the last slide you usually want to show and hitting the End key will jump there.
-Save a slide
+With a simple `#pdfpc.end-slide` inside any slide you can tell pdfpc that this is the last slide you usually want to show and hitting the End key will jump there.
 
 ## Save a slide
-Similarly, there is a feature in pdfpc to bookmark a specific slide (and you can jump to it using Shift + M). In your Typst source, you can choose that slide by putting pdfpc.save-slide inside it.
-Hide slides
+Similarly, there is a feature in pdfpc to bookmark a specific slide (and you can jump to it using Shift + M). In your Typst source, you can choose that slide by putting `#pdfpc.save-slide` inside it.
 
 ## Hide slides
-If you want to keep a certain slide in your presentation (just in case) but don't normally intend to show it, you can hide it inside pdfpc. It will be skipped during the presentation but it is still available in the overview. You can use pdfpc.hidden-slide in your Typst source to mark a slide as hidden.
+If you want to keep a certain slide in your presentation (just in case) but don't normally intend to show it, you can hide it inside pdfpc. It will be skipped during the presentation but it is still available in the overview. You can use `#pdfpc.hidden-slide` in your Typst source to mark a slide as hidden.
 
 ## Pdfpc Configuration
 
@@ -64,7 +62,7 @@ typst eval --in ./example.typ 'query(<pdfpc-file>).first().value' > ./example.pd
 With the compatibility of Touying and Polylux, you can make Polylux also support direct export by adding the following code:
 
 ```typst
-#import "@preview/touying:0.8.0"
+#import "@preview/touying:0.8.1"
 
 #context touying.pdfpc.pdfpc-file(here())
 ```
@@ -77,7 +75,7 @@ call to `#pdfpc.bundle-assets()` at the top level of your file, i.e. outside of
 every `#document(..)`:
 
 ```typst
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 
 #pdfpc.bundle-assets()

@@ -7,9 +7,9 @@
 
 #show: simple-theme.with(aspect-ratio: "16-9")
 
-// Note that this call is content itself, so - as with any content in front of
-// the first heading - it opens a slide of its own, which is the first, empty
-// page in the expected metadata below.
+// This call is metadata and draws nothing, so - like any transparent content in
+// front of the first heading - it opens no slide of its own and is collected
+// in the preamble of the first slide.
 #pdfpc.config(duration-minutes: 30, last-minutes: 5)
 
 == First
@@ -46,15 +46,14 @@ More content.
   assert.eq(pdfpc-file.disableMarkdown, false)
   assert.eq(pdfpc-file.duration, 30)
   assert.eq(pdfpc-file.lastMinutes, 5)
-  // `#pdfpc.end-slide` is on the fourth logical slide, `endSlide` is 0-based.
-  assert.eq(pdfpc-file.endSlide, 3)
+  // `#pdfpc.end-slide` is on the third logical slide, `endSlide` is 0-based.
+  assert.eq(pdfpc-file.endSlide, 2)
   assert.eq(
     pdfpc-file.pages,
     (
-      (idx: 0, label: "1", overlay: 0, forcedOverlay: false, hidden: false),
       (
-        idx: 1,
-        label: "2",
+        idx: 0,
+        label: "1",
         overlay: 0,
         forcedOverlay: false,
         hidden: false,
@@ -62,17 +61,17 @@ More content.
       ),
       // Both subslides of the paused slide share the logical slide label, the
       // second one being an overlay carrying the note.
-      (idx: 2, label: "3", overlay: 0, forcedOverlay: false, hidden: false),
+      (idx: 1, label: "2", overlay: 0, forcedOverlay: false, hidden: false),
       (
-        idx: 3,
-        label: "3",
+        idx: 2,
+        label: "2",
         overlay: 1,
         forcedOverlay: true,
         hidden: false,
         note: "Second note",
       ),
-      (idx: 4, label: "4", overlay: 0, forcedOverlay: false, hidden: true),
-      (idx: 5, label: "5", overlay: 0, forcedOverlay: false, hidden: false),
+      (idx: 3, label: "3", overlay: 0, forcedOverlay: false, hidden: true),
+      (idx: 4, label: "4", overlay: 0, forcedOverlay: false, hidden: false),
     ),
   )
 }

@@ -11,10 +11,10 @@ Touying 还提供了 `touying-reduce`(==`touying-diagram`)，它能让所有动�
 一个例子：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.university: *
-#import "@preview/cetz:0.5.2"
-#import "@preview/fletcher:0.5.8" as fletcher: node, edge
+#import "@preview/cetz:0.5.3"
+#import "@preview/fletcher:0.6.0" as fletcher: node, edge
 
 // cetz and fletcher bindings for touying
 #let cetz-canvas = touying-reduce.with(cetz)
@@ -53,7 +53,7 @@ Touying 还提供了 `touying-reduce`(==`touying-diagram`)，它能让所有动�
     spacing: 4em,
     edge((-1,0), "r", "-|>", `open(path)`, label-pos: 0, label-side: center),
     node((0,0), `reading`, radius: 2em),
-    edge((0,0), (0,0), `read()`, "--|>", bend: 130deg),
+    edge((0, 0), `read()`, "--|>", loop: top, size: 3em),
     pause,
     edge(`read()`, "-|>"),
     node((1,0), `eof`, radius: 2em),
@@ -114,8 +114,8 @@ Touying 还提供了 `touying-reduce`(==`touying-diagram`)，它能让所有动�
 如果你不想为 CeTZ 编写数组语法 `(anim-cmd(), )`，你可以在 canvas 中通过 utils 本地重新定义你需要的命令。这样它们就会输出 CeTZ 原生理解的格式。但是，你需要通过 `repeat` 手动计算子幻灯片的数量！
 
 ```example
-#import "@preview/touying:0.8.0": *
-#import "@preview/cetz:0.5.2"
+#import "@preview/touying:0.8.1": *
+#import "@preview/cetz:0.5.3"
 #import themes.simple: *
 #show: simple-theme.with(aspect-ratio: "16-9")
 

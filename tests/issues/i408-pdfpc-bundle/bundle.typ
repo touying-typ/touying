@@ -65,7 +65,7 @@
   // which does not - deck B's first slide used to be labelled "4".
   assert.eq(
     deck-a.pages.map(page => (page.idx, page.label)),
-    ((0, "1"), (1, "2"), (2, "3")),
+    ((0, "1"), (1, "2")),
   )
   assert.eq(deck-b.pages.map(page => (page.idx, page.label)), ((0, "1"),))
 

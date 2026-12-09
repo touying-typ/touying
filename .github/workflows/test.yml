@@ -27,13 +27,49 @@ jobs:
       - name: Run test suite
         run: tt run
 
-      - name: Run bibliography convergence regression test (#395)
+      - name: Run footnote bibliography regression test (#395)
         # Compile-only test whose assertion is "emits no warnings", so it has to
         # run with warnings promoted to errors. It cannot join the main `tt run`
         # above: other tests deliberately emit warnings (touying delivers its own
         # warnings through uniwarn, which shows up as an unknown-font-family
         # warning), so promoting warnings suite-wide would fail them.
-        run: tt run --warnings promote issues/i395-bibliography-convergence
+        run: tt run --warnings promote issues/footnote-bibliography
+
+      - name: Run frozen counter tests with warnings promoted
+        # The tests of the frozen counters check themselves with asserts, and some
+        # of them with warnings only: touying's own check that a slide ends with
+        # the counter its dry run has, and Typst's "did not converge". Those only
+        # fail under promoted warnings. These tests are free of any other warning.
+        # The `frozen-visual` tests assert their numbers too, except `note-citation`,
+        # which only checks that the document converges.
+        run: >-
+          tt run --warnings promote
+          features/frozen/items features/frozen/elements features/frozen/dry-run
+          features/frozen/citations features/frozen/page-parts
+          features/frozen/notes features/frozen/only-notes
+          features/frozen/handout features/frozen/recall
+          features/frozen/recall-static features/frozen/recall-citations
+          features/frozen/preamble-and-references
+          features/frozen/overflow-detection
+          features/frozen-visual/covered-citation features/frozen-visual/handout
+          features/frozen-visual/header-footer features/frozen-visual/note-citation
+          features/frozen-visual/note-panel features/frozen-visual/recall
+          integration/frozen-theorion integration/frozen-theorion-recall
+          integration/frozen-theorion-headings
+          integration/frozen-ctheorems integration/frozen-ctheorems-handout
+          integration/frozen-ctheorems-v1
+          integration/theorion-reducer
+
+      - name: Run frozen error regression tests
+        # Tytanic cannot run a test that has to fail to compile, so the decks that
+        # must be rejected, with the message they must be rejected with, are
+        # checked by a script.
+        run: sh .github/scripts/frozen-errors.sh
+
+      - name: Run overflow detection regression test
+        # Tytanic cannot assert warnings, so a script checks which pages of a deck
+        # with ctheorems environments the overflow detection reports.
+        run: sh .github/scripts/breakable-overflow.sh
 
       - name: Run export-mode input regression test
         run: >-

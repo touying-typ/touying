@@ -1,10 +1,12 @@
 #import "../utils.typ"
 #import "../extern.typ"
 #import "tree.typ"
-#import "subslides.typ": check-visible, resolve-negative-subslides
+#import "frozen.typ": build-copy-of-content
+#import "subslides.typ": _members-in-range, resolve-negative-subslides
 #import "waypoints.typ": (
-  _compute-waypoint-ranges, _resolve-waypoint-forest, _resolve-waypoints,
-  _waypoint-kinds, _waypoint-known,
+  _compute-waypoint-ranges, _resolve-waypoint-forest, _resolve-waypoint-to-int,
+  _resolve-waypoint-to-last, _resolve-waypoint-to-members, _waypoint-kinds,
+  _waypoint-known,
 )
 
 /// The diagnostic for a touying mark that was never consumed.
@@ -45,10 +47,10 @@
     (
       head
         + (
-          "Touying resolves its marks before layout and never reached this one: "
+          "Touying resolves its animation marks before layout and never reached this one: "
             + "it is nested inside something the walk does not enter, such as a "
             + "`context` block or a measured container. Move it to the top level "
-            + "of your document."
+            + "of your document or allow touying to look into the content first by wrapping it via a reducer."
         )
     )
   }
@@ -83,6 +85,27 @@
 }
 
 
+/// The mark of a reducer without the box that it is called in. A label that was
+/// written after the call becomes the `label` of the mark.
+///
+/// - it (any): A piece of content.
+///
+/// -> any
+#let _bare-reducer(it) = {
+  let bare = tree.unwrap-labelled-mark(it, ("touying-reducer",))
+  if (
+    type(bare) == content
+      and bare.func() == metadata
+      and type(bare.value) == dictionary
+      and bare.value.at("kind", default: none) == "touying-reducer"
+      and bare.value.at("new-label", default: none) != none
+  ) {
+    [#metadata(
+      bare.value + (label: bare.value.new-label, new-label: none),
+    )<touying-temporary-mark>]
+  } else { bare }
+}
+
 /// Splice in the bodies of the mode markers that belong in this output, and
 /// drop the ones that do not.
 ///
@@ -98,6 +121,16 @@
 ///
 /// -> content
 #let expand-mode-marks(self, body) = tree.map-tree(body, node => {
+  // The box around the mark of a reducer is there for the label written after
+  // the call. It is taken off here, so every later pass finds the bare mark, and
+  // the label is the `label` of the mark, as if it were given as the argument.
+  if (
+    type(node) == content
+      and node.func() == box
+      and tree.is-kind(node.at("body", default: none), "touying-reducer")
+  ) {
+    return _bare-reducer(node)
+  }
   // #article-linearize, #article-keep-layout and #graphic-marker each wrap
   // their body in a block tagged by an invisible metadata child. Only article
   // mode reads those tags, and neither the block nor the tag should reach a
@@ -180,12 +213,13 @@
 /// - reducer (dictionary): The reducer configuration
 ///
 /// -> (array, int)
-/// Whether a label should be attached on this subslide.
+/// Whether a label should be attached as it is on this subslide.
 ///
 /// A slide body is parsed once per subslide, so content carrying a user label
 /// would otherwise emit it on every rendered page, making `#ref` to it
 /// ambiguous. `label-only-on-last-subslide` names the element functions that
-/// hold their label back until the slide's last subslide.
+/// hold their label back until the slide's last subslide. Before the last
+/// subslide the label is not dropped but renamed, see `get-subslide-label`.
 ///
 /// - self (dictionary): The presentation context.
 /// - func (function): The element function the label would land on.
@@ -199,6 +233,261 @@
       and func in self.label-only-on-last-subslide
       and self.subslide != self.repeat
   )
+}
+
+/// The name that the label of animated labelled content has on a subslide
+/// before the last, `<label:touying-subslide-N>` for the subslide N, so that a
+/// recall of that subslide can find what the slide showed there. The last
+/// subslide has the label itself, which is what a reference finds. The name
+/// cannot clash with the names that a recalled slide gives its labels, see
+/// `_rename-slide-labels`.
+///
+/// - lbl (label): The label the user wrote.
+/// - subslide (int): The subslide.
+///
+/// -> label
+#let get-subslide-label-name(lbl, subslide) = label(
+  str(lbl) + ":touying-subslide-" + str(subslide),
+)
+
+/// The function that covers the caption of a figure, supplement and numbering
+/// included. A caption cannot be covered by rebuilding it, as its supplement and
+/// number are made during layout, so it is a show rule around the figure.
+///
+/// - self (dictionary): The presentation context.
+///
+/// -> function
+#let _make-cover-caption(self) = if (
+  utils.cover-kind(self.methods.cover) == "recolour"
+) {
+  self.methods.cover.with(self: utils.cover-caption-query)
+} else {
+  let cover = self.methods.cover.with(self: self)
+  it => {
+    show figure.caption: _cap => cover(_cap)
+    it
+  }
+}
+
+/// Whether nothing of the content is shown: all of it is inside a `hide`, or is
+/// a space or a mark. The walk through a figure covers its caption as it goes, so
+/// a caption that is hidden all through is one that the slide covers whole, and
+/// what is read here is the same in the slide and in a copy that a query found.
+///
+/// - it (any): The content.
+///
+/// -> bool
+#let _all-hidden(it) = {
+  if type(it) != content { return false }
+  if it.func() == hide { return true }
+  if tree.is-space(it) or tree.is-parbreak(it) or tree.is-metadata(it) {
+    return true
+  }
+  let kids = tree.children-of(it)
+  kids.len() > 0 and kids.all(_all-hidden)
+}
+
+/// The cover to put around a figure that is recalled at a subslide of its own, or
+/// nothing. The slide covers a caption that is hidden all through with a show
+/// rule around the figure, so that its supplement and number go too. A query does
+/// not give the show rule back, so a recalled figure would show them. The caption
+/// of the figure tells, see `_all-hidden`. Only a cover that hides leaves a `hide`
+/// to read, so a colour-changing or painted cover is not respected here.
+///
+/// - it (content): The figure that a query found.
+/// - cover-caption (function): The cover of a caption, see `_make-cover-caption`.
+///
+/// -> function
+#let _recalled-caption-cover(it, cover-caption) = if (
+  type(it) == content
+    and it.func() == figure
+    and it.at("caption", default: none) != none
+    and _all-hidden(it.caption)
+) { cover-caption } else { x => x }
+
+/// Whether the slide is on a subslide before its last, where a label of the
+/// content has to be held back.
+///
+/// - self (dictionary): The presentation context.
+///
+/// -> bool
+#let _is-before-last-subslide(self) = (
+  "repeat" in self and "subslide" in self and self.subslide != self.repeat
+)
+
+/// The label that animated content with the label `lbl` has on this subslide: the
+/// label itself on the last subslide, and the name of the subslide of the content
+/// before it. The subslides of the content are counted from the one where the
+/// content starts, `start`, as its own pauses make them, and not from the first of
+/// the slide. A subslide before that has no copy of the content to recall, as the
+/// slide covers it there, so it has no label.
+/// Content is animated if it has a pause, a waypoint or the like inside, and it
+/// is then always renamed, whatever its element function is, as the elements of
+/// the subslides differ and a recall may ask for any of them. Content that is
+/// not animated is the same on every subslide and only has the label of
+/// `label-only-on-last-subslide`, see `label-on-this-subslide`.
+///
+/// - self (dictionary): The presentation context.
+/// - lbl (label): The label the user wrote.
+/// - start (int): The subslide of the slide where the content starts.
+///
+/// -> label, none
+#let get-subslide-label(self, lbl, start: 1) = if (
+  _is-before-last-subslide(self)
+) {
+  if self.subslide < start { none } else {
+    get-subslide-label-name(lbl, self.subslide - start + 1)
+  }
+} else { lbl }
+
+/// What a rebuilt child does with its label, for the `labeled` of `tree.rebuild`:
+/// `true` to keep it, `false` to drop it, and a label that takes its place. A
+/// child that holds a touying mark, which is animated inside, takes the name of
+/// the subslide before the last. Any other child keeps its label unless
+/// `label-only-on-last-subslide` holds it back.
+///
+/// - self (dictionary): The presentation context.
+/// - child (any): The child.
+/// - start (int): The subslide of the slide where the child starts, which its own
+///   subslides are counted from, see `get-subslide-label`.
+///
+/// -> bool, label
+#let get-rebuilt-label(self, child, start: 1) = {
+  if type(child) != content or not _is-before-last-subslide(self) {
+    return true
+  }
+  let lbl = child.at("label", default: none)
+  if lbl == none or lbl == <touying-temporary-mark> { return true }
+  if tree.has-touying-mark(child) {
+    if self.subslide < start { false } else {
+      get-subslide-label-name(lbl, self.subslide - start + 1)
+    }
+  } else {
+    label-on-this-subslide(self, child.func())
+  }
+}
+
+
+/// Joins the target of an outline that `limit-outlines` has made again.
+#let _outline-limited = <touying-outline-limited>
+
+/// The show rule of `limit-outlines`: makes an outline list only the elements
+/// that are not copies. It is a function of its own, as a closure is charged for
+/// its whole body every time it is made, which is once for every page.
+///
+/// - it (content): An outline.
+///
+/// -> content
+#let _limit-outline(it) = {
+  // The re-made outline is an outline too: its target holds a label that
+  // nothing carries, which is how the rule recognises it.
+  let shape = repr(it.target)
+  if shape.contains(repr(_outline-limited)) { return it }
+  // A range of its own would be replaced by the ones made here.
+  if shape.contains(".after(") or shape.contains(".before(") { return it }
+  let target = selector(it.target)
+  let parts = ()
+  let previous-end = none
+  // A recalled slide carries its own marks, so they nest and the outermost
+  // pair counts.
+  let depth = 0
+  for mark in query(<touying-outline-copy>) {
+    depth += if mark.value { 1 } else { -1 }
+    if mark.value and depth == 1 {
+      let part = if previous-end == none { target } else {
+        target.after(previous-end)
+      }
+      parts.push(part.before(mark.location()))
+    } else if depth == 0 {
+      previous-end = mark.location()
+    }
+  }
+  if parts.len() == 0 { return it }
+  parts.push(target.after(previous-end))
+  let fields = it.fields()
+  // The label stays on the original, or a reference finds two.
+  let _ = fields.remove("label", default: none)
+  outline(..fields, target: selector.or(_outline-limited, ..parts))
+}
+
+/// The show rule of an outline entry that lists a figure as it is: a slide covers
+/// the caption of a figure on the subslides where it is not shown, and a copy of
+/// the figure keeps that cover, but an outline lists what the figure is called,
+/// whether its caption happens to be covered where the outline is.
+///
+/// - it (content): An outline entry.
+///
+/// -> content
+#let _uncover-outline-entry(it) = if it.element.func() == figure {
+  // The walk through a figure hides its caption element itself, so what is
+  // inside the `hide` can be a caption again, whose body is what is listed.
+  show hide: covered => if covered.body.func() == figure.caption {
+    covered.body.body
+  } else { covered.body }
+  it
+} else { it }
+
+/// Make the outlines in a page list only the elements that are not copies, if
+/// `outline-only-on-last-subslide` is on, and list the captions of figures
+/// uncovered. Pages that are copies carry a pair of marks around their body.
+///
+/// - self (dictionary): The presentation context.
+/// - body (content): The content of one page.
+/// - is-copy (bool): Whether the page is a copy.
+///
+/// -> content
+#let limit-outlines(self, body, is-copy: false) = {
+  // A `return` would leave the show rule behind, so the page is built as the
+  // content of the block.
+  show outline.entry: _uncover-outline-entry
+  if self.at("outline-only-on-last-subslide", default: false) {
+    show outline: _limit-outline
+    if is-copy [#metadata(true)<touying-outline-copy>]
+    body
+    if is-copy [#metadata(false)<touying-outline-copy>]
+  } else {
+    body
+  }
+}
+
+
+/// The labels inside what a reducer reveals, renamed on every subslide before the
+/// last.
+///
+/// A reducer draws what it was handed on every subslide, so a label inside it,
+/// like the `<line:first>` of an algol-code line, would occur once per
+/// subslide. Whatever element carries it, the label becomes
+/// `<label:touying-subslide-N>` before the last subslide and stays as written
+/// on the last, which is the one a reference finds. Only labels that Typst
+/// sees are renamed: a package that keeps its labels in a value of its own, as
+/// lovelace's `line-label` does, is out of reach.
+///
+/// - self (dictionary): The presentation context.
+/// - nodes (array): The arguments of the reducer.
+///
+/// -> array
+#let _rename-reducer-labels(self, nodes) = {
+  if not _is-before-last-subslide(self) { return nodes }
+  let go(it) = if type(it) == array {
+    it.map(go)
+  } else {
+    tree.map-tree(it, node => {
+      if type(node) != content { return none }
+      let lbl = node.at("label", default: none)
+      if lbl == none or str(lbl).starts-with("touying-") { return none }
+      let renamed = get-subslide-label-name(lbl, self.subslide)
+      let rebuilt = tree.rebuild(
+        node,
+        tree.children-of(node).map(go),
+        labeled: renamed,
+      )
+      // A sequence or a styled node has no label of its own once rebuilt.
+      if tree.is-sequence(node) or tree.is-styled(node) {
+        tree.relabel(rebuilt, renamed, inline: true)
+      } else { rebuilt }
+    })
+  }
+  nodes.map(go)
 }
 
 
@@ -234,7 +523,7 @@
   let cover = reducer.cover
   // Build a modified self whose cover method uses the reducer's cover function,
   // so that fn-wrappers (uncover, only, etc.) cover items correctly for the
-  // external package (e.g. fletcher.hide instead of the global hide).
+  // external package (e.g. the hide of CeTZ instead of the global hide).
   let reducer-self = utils.merge-dicts(
     self,
     (
@@ -368,7 +657,7 @@
           // function sees the same flat items as it would in the callback
           // pathway.
           if fn-result != none {
-            if type(fn-result) == array {
+            if type(fn-result) == array and wrap-leaf {
               out += fn-result
             } else if (
               type(fn-result) == content and tree.is-sequence(fn-result)
@@ -422,7 +711,15 @@
         last-subslide = ls
         min-repetitions = inner-min
         has-fn-wrapper = inner-fn-wrapper
-        out.push(tree.rebuild(child, items, labeled: not held-back(child)))
+        if tree.is-sequence(child) and not child.has("label") {
+          out += items
+        } else {
+          out.push(tree.rebuild(
+            child,
+            items,
+            labeled: get-rebuilt-label(self, child),
+          ))
+        }
       } else if repetitions <= index or not need-cover {
         out.push(child)
       } else if wrap-leaf {
@@ -454,7 +751,14 @@
     last-subslide,
     min-repetitions,
     has-fn-wrapper,
-  ) = visit(reducer.args, base, base, 0, base, false)
+  ) = visit(
+    _rename-reducer-labels(self, reducer.args),
+    base,
+    base,
+    0,
+    base,
+    false,
+  )
 
   // Safety net: filter out any remaining touying metadata nodes before passing
   // to the external reduce function (e.g. fletcher.diagram, cetz.canvas).
@@ -1140,6 +1444,76 @@
 }
 
 
+/// What a recall of animated labelled content shows for a subslide number: the
+/// element that the slide had on that subslide, with the label that it has there,
+/// see `get-subslide-label`. The last subslide has the label itself, and it is the
+/// one after the last renamed label. Nothing for content that has no such
+/// labels, which is content that is not animated, or a subslide that it does not
+/// have.
+///
+/// Needs context.
+///
+/// - lbl (label): The label of the content.
+/// - subslides (int): The subslide that the recall asks for.
+///
+/// -> array
+#let _query-recalled(lbl, subslides) = {
+  let renamed = query(get-subslide-label-name(lbl, subslides))
+  if renamed.len() > 0 { return renamed }
+  if (
+    subslides > 1
+      and query(get-subslide-label-name(lbl, subslides - 1)).len() > 0
+  ) {
+    return query(lbl)
+  }
+  ()
+}
+
+
+/// A recall in a slide looks at content from before: what it shows has to come
+/// earlier in the document than the recall, on an earlier page or slide, or
+/// earlier on the same page. A recall of what comes later would show a copy of it
+/// that the original then counts again, so its numbers never settle. Content that
+/// is nowhere in the document is left to the errors of the recall. The article
+/// mode builds its recalls elsewhere and may recall content of a later slide.
+///
+/// Needs context.
+///
+/// - lbl (label): The label of the content.
+/// - subslides (int, any): The subslide that the recall asks for.
+/// - base (int, auto): Where the recalled content starts.
+#let _assert-recall-is-past(lbl, subslides, base) = {
+  let breadcrumb = label(str(lbl) + ":touying-recall-breadcrumb")
+  // The label that the recall reads, see `_query-recalled`.
+  let target = if type(subslides) == int and subslides > 0 and base == 1 {
+    let renamed = get-subslide-label-name(lbl, subslides)
+    if query(renamed).len() > 0 {
+      renamed
+    } else if (
+      subslides > 1
+        and query(get-subslide-label-name(lbl, subslides - 1)).len() > 0
+    ) {
+      lbl
+    }
+  }
+  let names = if target != none { (target,) } else { (breadcrumb, lbl) }
+  let exists = names.filter(name => query(name).len() > 0)
+  if (
+    exists.len() > 0
+      and exists.all(name => (
+        query(selector(name).before(here())).len() == 0
+      ))
+  ) {
+    panic(
+      "touying-recall: "
+        + repr(lbl)
+        + " comes after this recall. In slides you may only recall elements "
+        + "after they already exist. Perhaps `touying-render` fits your "
+        + "use-case better.",
+    )
+  }
+}
+
 /// A recalled copy of content carries the label the user wrote after the call.
 ///
 /// Needs context, to tell block-level content from inline content.
@@ -1151,7 +1525,7 @@
   tree.replace-label(
     result,
     new-label,
-    inline: type(result) != content or not utils.is-block(result),
+    inline: type(result) != content or not tree.is-block(result),
   )
 }
 
@@ -1167,6 +1541,23 @@
     return none
   }
   headings.last().label
+}
+
+
+/// The label that the user wrote after the call of `touying-equation`,
+/// `touying-mitex` or `touying-raw`, or `none`. After the call the label is on a
+/// box around the mark, which gives it to the mark as `new-label`. Written in
+/// front of a mark that has no box around it, it replaces the label of the mark.
+///
+/// - mark (content): The mark.
+///
+/// -> label, none
+#let _block-mark-label(mark) = {
+  let new-label = mark.value.at("new-label", default: none)
+  if new-label != none { return new-label }
+  if mark.has("label") and mark.label != <touying-temporary-mark> {
+    mark.label
+  }
 }
 
 
@@ -1264,12 +1655,12 @@
         ),
     ),
   )
-  if (
-    eqt-metadata.has("label")
-      and eqt-metadata.label != <touying-temporary-mark>
-      and label-on-this-subslide(self, math.equation)
-  ) {
-    equation = [#equation#eqt-metadata.label]
+  if _block-mark-label(eqt-metadata) != none {
+    equation = [#equation#get-subslide-label(
+        self,
+        _block-mark-label(eqt-metadata),
+        start: base,
+      )]
   }
   parsed-results.push(equation)
   max-repetitions = calc.max(max-repetitions, repetitions)
@@ -1360,17 +1751,23 @@
       .to-dict(),
     result.sum(default: ""),
   )
-  if (
-    eqt-metadata.has("label")
-      and eqt-metadata.label != <touying-temporary-mark>
-      and label-on-this-subslide(self, math.equation)
-  ) {
-    equation = [#equation#eqt-metadata.label]
+  if _block-mark-label(eqt-metadata) != none {
+    equation = [#equation#get-subslide-label(
+        self,
+        _block-mark-label(eqt-metadata),
+        start: base,
+      )]
   }
   parsed-results.push(equation)
   max-repetitions = calc.max(max-repetitions, repetitions)
   return (parsed-results, max-repetitions)
 }
+
+/// What a hidden line of a raw block is replaced by. A zero-width space is not
+/// drawn and has the height of a line, and it is not empty, so a package that cuts
+/// the empty lines at the end of a block, like Codly, keeps the room of the lines
+/// that are still hidden.
+#let _hidden-line-filler = "\u{200b}"
 
 /// Parse touying raw content and extract animation repetitions
 ///
@@ -1431,8 +1828,8 @@
         if repetitions <= index or not need-cover {
           text-parts.push(part)
         } else if raw-data.fill-empty-lines {
-          // Preserve line structure: keep newlines, erase all other characters
-          text-parts.push(part.replace(regex("[^\n]+"), ""))
+          // Preserve line structure: keep newlines, fill the other characters
+          text-parts.push(part.replace(regex("[^\n]+"), _hidden-line-filler))
         }
       }
     }
@@ -1456,7 +1853,7 @@
       } else if repetitions <= index or not need-cover {
         result-lines.push(line)
       } else if raw-data.fill-empty-lines {
-        result-lines.push("")
+        result-lines.push(_hidden-line-filler)
       }
     }
     result-text = result-lines.join("\n")
@@ -1468,16 +1865,45 @@
     block: raw-data.block,
     ..if raw-data.lang != auto { (lang: raw-data.lang) },
   )
-  if (
-    raw-metadata.has("label")
-      and raw-metadata.label != <touying-temporary-mark>
-      and label-on-this-subslide(self, raw)
-  ) {
-    raw-block = [#raw-block#raw-metadata.label]
+  if _block-mark-label(raw-metadata) != none {
+    raw-block = [#raw-block#get-subslide-label(
+        self,
+        _block-mark-label(raw-metadata),
+        start: base,
+      )]
   }
   parsed-results.push(raw-block)
   max-repetitions = calc.max(max-repetitions, repetitions)
   return (parsed-results, max-repetitions)
+}
+
+
+/// Call the function of a `touying-fn-wrapper-raw` and put the label written
+/// after the call on what it returns.
+///
+/// - self (dictionary): The presentation context.
+///
+/// - mark (dictionary): The value of the mark.
+///
+/// - bodies (array): The positional arguments, parsed for this subslide.
+///
+/// -> any
+#let _call-raw-wrapper(self, mark, bodies, start: 1) = {
+  let rendered = (mark.fn)(self: self, ..bodies, ..mark.args.named())
+  if mark.at("new-label", default: none) != none and type(rendered) == content {
+    // What is animated inside is renamed on the subslides before the last. What
+    // is not has the label of its element function, as the others.
+    let label-here = if tree.has-touying-mark(mark.args.pos()) {
+      get-subslide-label(self, mark.new-label, start: start)
+    } else if label-on-this-subslide(self, rendered.func()) {
+      mark.new-label
+    }
+    if label-here == none { rendered } else {
+      tree.relabel(rendered, label-here, inline: true)
+    }
+  } else {
+    rendered
+  }
 }
 
 
@@ -1498,10 +1924,10 @@
   body,
   ("touying-fn-wrapper-raw", "touying-slide-recaller"),
   v => if v.kind == "touying-fn-wrapper-raw" {
-    (v.fn)(
-      self: self,
-      ..v.args.pos().map(c => _resolve-passive-marks(c, self, resolve-recall)),
-      ..v.args.named(),
+    _call-raw-wrapper(
+      self,
+      v,
+      v.args.pos().map(c => _resolve-passive-marks(c, self, resolve-recall)),
     )
   } else {
     resolve-recall(v)
@@ -1546,70 +1972,6 @@
     "article" in parts and self.at("article-mode", default: false)
   )
   not in-slides and not in-article
-}
-
-#let _resolve-waypoint-to-int(self, spec) = {
-  let resolved = _resolve-waypoints(self, spec)
-  if type(resolved) == int {
-    resolved
-  } else if type(resolved) == dictionary {
-    resolved.at("beginning", default: resolved.at("first", default: 1))
-  } else {
-    panic("unexpected resolved waypoint type: " + repr(resolved))
-  }
-}
-
-// Like `_resolve-waypoint-to-int`, but a range yields its last subslide. That is
-// the one to pick when a single subslide is chosen to *show* a waypoint: its
-// content is fully revealed there, while the first is only where it begins. A
-// range without an end (`from-wp`, `not-wp`) ends at `end`, the last subslide.
-#let _resolve-waypoint-to-last(self, spec, end: none) = {
-  let resolved = _resolve-waypoints(self, spec)
-  if type(resolved) == int {
-    resolved
-  } else if type(resolved) == dictionary {
-    let first = resolved.at("beginning", default: resolved.at(
-      "first",
-      default: 1,
-    ))
-    let fallback = if end != none { end } else { first }
-    resolved.at("until", default: resolved.at("last", default: fallback))
-  } else {
-    panic("unexpected resolved waypoint type: " + repr(resolved))
-  }
-}
-
-/// Every subslide index in `[lo, hi]` that `check-visible` accepts
-/// `spec` for. `check-visible` already understands every dict/string shape
-/// `subslides:` can resolve to (`(beginning:, until:)`, `(kind: "not",
-/// inner:)`, `"2-4"`, `"!2-4"`, ...), so this is the one shared primitive
-/// both waypoint- and string-based member resolution below build on.
-///
-/// -> array (sorted, ascending)
-#let _members-in-range(spec, lo, hi) = (
-  range(lo, hi + 1).filter(idx => check-visible(idx, spec))
-)
-
-/// Resolve a waypoint label or dictionary marker to the full, sorted set of
-/// subslide indices it captures — unlike `_resolve-waypoint-to-int`, which
-/// collapses a range down to its first ("beginning") value alone. A
-/// single-subslide marker (`get-first`, `get-last`, ...) still comes back
-/// as a one-element list, so callers never need to special-case cardinality.
-///
-/// - self (dictionary): carries the `waypoints` map `spec` is resolved against.
-/// - spec (label, dictionary): the waypoint reference to resolve.
-/// - bound (int): Upper bound used to enumerate the members of a negated
-///   (`not-wp`) marker, whose own range is unbounded above.
-/// - base (int): Lower bound, for content whose own numbering starts above 1.
-///
-/// -> array (sorted, ascending, non-empty)
-#let _resolve-waypoint-to-members(self, spec, bound, base: 1) = {
-  let resolved = _resolve-waypoints(self, spec)
-  if type(resolved) == int {
-    (resolved,)
-  } else {
-    _members-in-range(resolved, base, bound)
-  }
 }
 
 /// Resolve a string `subslides:` spec (`"2-4"`, `"!2-4"`, ...) to the
@@ -1888,6 +2250,40 @@
 
 
 
+/// The label that a recalled element carries, or none. A reducer and a raw
+/// wrapper keep it in the value of their mark, whose own label is the internal
+/// temporary mark; any other element carries it itself.
+///
+/// - child (any): An element of a slide.
+///
+/// -> label, none
+#let _get-recall-label(child) = {
+  if type(child) != content { return none }
+  let kind = if child.func() == metadata and type(child.value) == dictionary {
+    child.value.at("kind", default: none)
+  }
+  if kind == "touying-reducer" {
+    child.value.at("label", default: none)
+  } else if kind == "touying-fn-wrapper-raw" {
+    child.value.at("new-label", default: none)
+  } else if child.has("label") and child.label != <touying-temporary-mark> {
+    child.label
+  }
+}
+
+/// The element for the breadcrumb of a recalled one. A copy of a raw wrapper must
+/// not repeat the label of the original.
+///
+/// - child (any): An element of a slide.
+///
+/// -> any
+#let _strip-recall-label(child) = if tree.is-kind(
+  child,
+  "touying-fn-wrapper-raw",
+) {
+  [#metadata(child.value + (new-label: none))<touying-temporary-mark>]
+} else { child }
+
 ///
 /// This is the core parsing function that handles all types of content including
 /// animations, pauses, meanwhile markers, and various content types. It recursively
@@ -1910,7 +2306,7 @@
   show-delayed-wrapper: false,
   ..bodies,
 ) = {
-  let labeled(func) = label-on-this-subslide(self, func)
+  let labeled(child, start) = get-rebuilt-label(self, child, start: start)
   // Determine the "real" recall-relevant label for `child`, if any, and —
   // only on the slide's own last subslide, to avoid attaching the same
   // real label more than once across multiple rendered pages — emit an
@@ -1921,20 +2317,7 @@
   // the original label keeps pointing at the original element, completely
   // unchanged, for the default (auto/none) case.
   let maybe-build-recall-breadcrumb(child) = {
-    // A touying-reducer stores its label inside the metadata dict (its own
-    // attached label is the internal <touying-temporary-mark>, unaffected);
-    // anything else uses its own directly-attached label.
-    let real-label = if tree.is-kind(child, "touying-reducer") {
-      child.value.at("label", default: none)
-    } else if (
-      type(child) == content
-        and child.has("label")
-        and child.label != <touying-temporary-mark>
-    ) {
-      child.label
-    } else {
-      none
-    }
+    let real-label = _get-recall-label(child)
     if (
       real-label == none
         or self.at("subslide", default: none)
@@ -1980,7 +2363,7 @@
     let breadcrumb-label = label(str(real-label) + ":touying-recall-breadcrumb")
     [#metadata((
         kind: "touying-recall-breadcrumb",
-        content: child,
+        content: _strip-recall-label(child),
       ))#breadcrumb-label]
   }
   // Resolve touying-recall's fallback (non-whole-slide) target: a labeled
@@ -2048,7 +2431,8 @@
       )
       return none
     }
-    context {
+    // The recalled elements are copies of the ones in the slide they come from.
+    limit-outlines(self, is-copy: true, context {
       // Only the last subslide carries the label, as it does for any labelled
       // content on a slide with subslides.
       let labelled(result) = if (
@@ -2066,15 +2450,60 @@
       let breadcrumb-label = label(
         str(raw-label) + ":touying-recall-breadcrumb",
       )
+      _assert-recall-is-past(raw-label, recall-subslide, recall-base)
       let breadcrumb-found = query(breadcrumb-label)
-      if breadcrumb-found.len() > 0 {
+      // The copy goes back in time to where the original is.
+      let travel(result, source, original, is-rebuilt: false) = (
+        build-copy-of-content(self, source, original, result, is-rebuilt)
+      )
+      // A subslide of animated content is the element that the slide had there,
+      // which carries a label of its own. Its numbers are those of a reference.
+      let by-subslide = if (
+        type(recall-subslide) == int and recall-base == 1
+      ) {
+        _query-recalled(raw-label, recall-subslide)
+      } else { () }
+      if by-subslide.len() > 0 {
+        let recalled = labelled(by-subslide.first())
+        travel(
+          _recalled-caption-cover(
+            by-subslide.first(),
+            _make-cover-caption(self),
+          )(recalled),
+          by-subslide.first().location(),
+          by-subslide.first(),
+          is-rebuilt: new-label != none,
+        )
+      } else if breadcrumb-found.len() > 0 {
+        // A plain number counts the subslides of the content itself, which the
+        // labels of the content name. `base` says where the content starts in
+        // the slide, so that the absolute numbers in it are shifted.
+        if (
+          type(recall-subslide) == int
+            and recall-subslide > 0
+            and recall-base == 1
+        ) {
+          panic(
+            "touying-recall: label "
+              + repr(raw-label)
+              + " has no subslide "
+              + str(recall-subslide)
+              + ". A number counts the subslides of the content itself, "
+              + "and `base` says at which subslide of the slide it starts.",
+          )
+        }
         let raw-content = breadcrumb-found.first().value.content
+        let source = breadcrumb-found.first().location()
         let minimal-self = (
           methods: (cover: utils.method-wrapper(hide)),
           waypoints: (:),
           subslide: 1,
         )
-        let render-base = if recall-base == auto { 1 } else {
+        // `1` is the content in its own frame, which starts on the first
+        // subslide, and `auto` is the subslide that holds the recall.
+        let render-base = if recall-base == auto {
+          self.at("subslide", default: 1)
+        } else {
           recall-base
         }
         // Inlined from _prepare-render-context/_render-at-subslide
@@ -2159,7 +2588,7 @@
             index: target,
             reducer-data,
           )
-          labelled(r.sum(default: none))
+          travel(labelled(r.sum(default: none)), source, raw-content)
         } else {
           let (conts, ..) = _parse-content-into-results-and-repetitions(
             self: render-self,
@@ -2167,7 +2596,7 @@
             index: target,
             raw-content,
           )
-          labelled(conts.sum(default: none))
+          travel(labelled(conts.sum(default: none)), source, raw-content)
         }
       } else {
         if recall-subslide != auto {
@@ -2175,9 +2604,10 @@
             "touying-recall: label "
               + repr(raw-label)
               + " refers to content with no subslide dimension, but "
-              + "subslide: "
+              + "subslides: "
               + repr(recall-subslide)
-              + " was given.",
+              + " was given. Only content that is animated has a subslide "
+              + "to recall.",
           )
         }
         let found = query(raw-label)
@@ -2188,9 +2618,14 @@
               + " was not found in the document.",
           )
         }
-        labelled(found.first())
+        travel(
+          labelled(found.first()),
+          found.first().location(),
+          found.first(),
+          is-rebuilt: new-label != none,
+        )
       }
-    }
+    })
   }
   // Parse a container's sub-content and rebuild the container around it.
   //
@@ -2383,16 +2818,7 @@
   // get cover function from self
   let cover = self.methods.cover.with(self: self)
   // the cover method applied to a figure to cover its caption with supplement and numbering when it should be fully covered.
-  let cover-caption = if (
-    utils.cover-kind(self.methods.cover) == "recolour"
-  ) {
-    self.methods.cover.with(self: utils.cover-caption-query)
-  } else {
-    it => {
-      show figure.caption: _cap => cover(_cap)
-      it
-    }
-  }
+  let cover-caption = _make-cover-caption(self)
 
   // Main parsing loop: process each content item and handle animations
   for item in bodies {
@@ -2479,10 +2905,15 @@
 
     // Process each child element for animation markers and content types
     for _child_i in range(children.len()) {
-      let child = tree.unwrap-labelled-mark(
+      let child = _bare-reducer(tree.unwrap-labelled-mark(
         children.at(_child_i),
-        ("touying-slide-recaller",),
-      )
+        (
+          "touying-slide-recaller",
+          "touying-fn-wrapper-raw",
+          "touying-mitex",
+          "touying-raw",
+        ),
+      ))
       let recall-breadcrumb = maybe-build-recall-breadcrumb(child)
       if recall-breadcrumb != none {
         if repetitions <= index or not need-cover {
@@ -2569,21 +3000,34 @@
             child.value,
           )
           let cont = conts.first()
-          // If labeled, attach the real label directly to the rendered
-          // output (wrapped in `block` — reducer output is already
-          // effectively block-level, so this doesn't change layout) so the
-          // label is genuinely findable via query()/@ref, not just stored
-          // inside the metadata dict. Only on the slide's own last
-          // subslide, so the label always points at the reducer's true
-          // final state, and so a multi-subslide slide doesn't attach the
-          // same real label more than once across multiple rendered pages.
+          // The label of the reducer, from the argument or written after the
+          // call, goes on what the reducer returns, whatever element that is: on
+          // the element itself if it is one without a label, and else on an
+          // invisible marker in front of it, so the layout stays as it is. That is
+          // the decision of the user. A reference with `@` needs an element that
+          // can be referenced, like a figure around the reducer. The label is on
+          // the last subslide only, and the subslides before it have it renamed.
           let real-label = child.value.at("label", default: none)
-          let cont = if (
-            cont != none
-              and real-label != none
-              and label-on-this-subslide(self, tree.typst-builtin-context)
-          ) {
-            [#block(cont)#real-label]
+          // A reducer with no pause in it is the same on every subslide, and
+          // has its label as any other content that is not animated.
+          let is-animated = (
+            nextrepetitions != repetitions or inner-has-fn-wrapper
+          )
+          let cont = if cont != none and real-label != none {
+            if is-animated {
+              tree.relabel(
+                cont,
+                get-subslide-label(self, real-label, start: repetitions),
+                inline: true,
+              )
+            } else if label-on-this-subslide(
+              self,
+              tree.typst-builtin-context,
+            ) {
+              tree.relabel(cont, real-label, inline: true)
+            } else {
+              cont
+            }
           } else {
             cont
           }
@@ -3066,18 +3510,17 @@
               show-delayed-wrapper: show-delayed-wrapper,
               ..raw-bodies,
             )
-            result.push((child.value.fn)(
-              self: self,
-              ..conts2,
-              ..child.value.args.named(),
-            ))
+            result.push(
+              _call-raw-wrapper(self, child.value, conts2, start: repetitions),
+            )
             has-fn-wrapper = true
             max-repetitions = calc.max(max-repetitions, inner-max-repetitions2)
           } else {
-            let rendered = (child.value.fn)(
-              self: self,
-              ..conts,
-              ..child.value.args.named(),
+            let rendered = _call-raw-wrapper(
+              self,
+              child.value,
+              conts,
+              start: repetitions,
             )
             if would-be-hidden {
               hidden-parts.push(rendered)
@@ -3369,7 +3812,7 @@
           need-cover,
           (child, cont) => tree.reconstruct(
             child,
-            labeled: labeled(child.func()),
+            labeled: labeled(child, repetitions),
             cont,
           ),
         )
@@ -3418,7 +3861,7 @@
           need-cover,
           (child, conts) => tree.reconstruct-table-like(
             child,
-            labeled: labeled(child.func()),
+            labeled: labeled(child, repetitions),
             conts,
           ),
         )
@@ -3450,7 +3893,7 @@
         // this one footnote survives.
         let rebuilt = tree.reconstruct(
           named: true,
-          labeled: labeled(child.func()),
+          labeled: labeled(child, repetitions),
           child,
           child.body,
         )
@@ -3475,7 +3918,7 @@
           // our own - keeps this correct even if the user manipulates
           // `counter(footnote)` themselves elsewhere in the document.
           hidden-parts.push({
-            counter(footnote).step()
+            [#counter(footnote).step()<touying-covered-footnote>]
             context {
               // Behind the step, so this is already the number of the footnote.
               let n = counter(footnote).get().first()
@@ -3588,58 +4031,53 @@
           index,
           need-cover,
           (child, cont) => if is-figure {
-            tree.rebuild(labeled: labeled(child.func()), child, cont)
+            tree.rebuild(labeled: labeled(child, repetitions), child, cont)
           } else {
             tree.reconstruct(
               named: true,
-              labeled: labeled(child.func()),
+              labeled: labeled(child, repetitions),
               child,
               cont,
             )
           },
         )
-        // Cover a figure's caption when none of it is on this subslide. The
-        // caption sits after the body, so it is parsed from where the body
-        // ended; `calc.min` of that start against where the caption ends is
-        // the same test the other branches use to honour a `#meanwhile`, which
-        // rewinds the counter and can be wound forward again by a later
-        // `#pause`.
+        // Cover a figure's caption when none of it is on this subslide, and with
+        // it the supplement and number that the caption gets during layout.
         if (
           is-figure
             and child.at("caption", default: none) != none
             and need-cover
+            and repetitions <= index
         ) {
-          let (_, _, _, after-body, ..) = (
-            _parse-content-into-results-and-repetitions(
-              self: self,
-              need-cover: false,
-              base: repetitions,
-              base-last-subslide: last-subslide,
-              index: index,
-              child.body,
+          if utils.cover-kind(self.methods.cover) == "hide" {
+            // The walk covered the caption's content as it went, so the caption
+            // is hidden whole where all of its content is. A copy of the figure
+            // that a query finds has the same caption, and a recall reads it.
+            if _all-hidden(tree.children-of(reconstructed).at(1)) {
+              reconstructed = cover-caption(reconstructed)
+            }
+          } else {
+            // A cover that does not hide leaves nothing to read, so the caption
+            // is covered when no part of it is on this subslide. The caption sits
+            // after the body, so it is parsed from where the body ended;
+            // `calc.min` of that start against where the caption ends is the same
+            // test the other branches use to honour a `#meanwhile`, which rewinds
+            // the counter and can be wound forward again by a later `#pause`.
+            let (_, _, _, after-body, ..) = (
+              _parse-content-into-results-and-repetitions(
+                self: self,
+                need-cover: false,
+                base: repetitions,
+                base-last-subslide: last-subslide,
+                index: index,
+                child.body,
+              )
             )
-          )
-          // `caption-min` is the lowest the counter reaches inside the
-          // caption, so a `#meanwhile` that rewinds it to run alongside the
-          // body is honoured even when a later `#pause` winds it forward
-          // again -- which the end value alone cannot show.
-          let (_, _, _, _, _, caption-min) = (
-            _parse-content-into-results-and-repetitions(
-              self: self,
-              need-cover: false,
-              base: after-body,
-              base-last-subslide: last-subslide,
-              index: index,
-              child.caption,
-            )
-          )
-          if repetitions <= index and caption-min > index {
-            // The walk covered the caption's content as it went, and covering
-            // it a second time through the show rule breaks it away from its
-            // supplement onto a line of its own. Re-parse it with covering
-            // off -- the marks are still resolved, so nothing escapes -- and
-            // let `cover-caption` cover it once, supplement included.
-            let (uncovered-caption, ..) = (
+            // `caption-min` is the lowest the counter reaches inside the
+            // caption, so a `#meanwhile` that rewinds it to run alongside the
+            // body is honoured even when a later `#pause` winds it forward
+            // again -- which the end value alone cannot show.
+            let (uncovered-caption, _, _, _, _, caption-min) = (
               _parse-content-into-results-and-repetitions(
                 self: self,
                 need-cover: false,
@@ -3649,13 +4087,18 @@
                 child.caption,
               )
             )
-            reconstructed = cover-caption(
-              tree.rebuild(
-                labeled: labeled(child.func()),
-                reconstructed,
-                (reconstructed.body, uncovered-caption.first()),
-              ),
-            )
+            if caption-min > index {
+              // Covering the content a second time through the show rule breaks
+              // it away from its supplement onto a line of its own, so it is
+              // parsed with covering off, and the show rule covers it once.
+              reconstructed = cover-caption(
+                tree.rebuild(
+                  labeled: labeled(child, repetitions),
+                  reconstructed,
+                  (reconstructed.body, uncovered-caption.first()),
+                ),
+              )
+            }
           }
         }
         // Propagate meanwhile effect from inside the reconstructable element
@@ -3702,7 +4145,7 @@
           (child, cont) => tree.reconstruct(
             named: true,
             body-name: "description",
-            labeled: labeled(child.func()),
+            labeled: labeled(child, repetitions),
             child,
             cont,
           ),
@@ -3907,13 +4350,23 @@
   context {
     let breadcrumb-label = label(str(lbl) + ":touying-recall-breadcrumb")
     let breadcrumb-found = query(breadcrumb-label)
-    if breadcrumb-found.len() > 0 {
+    // A subslide of animated content is the element that the slide had there.
+    let by-subslide = if type(subslides) == int and base == 1 {
+      _query-recalled(lbl, subslides)
+    } else { () }
+    if by-subslide.len() > 0 {
+      _recalled-caption-cover(
+        by-subslide.first(),
+        _make-cover-caption((methods: (cover: utils.hiding-cover))),
+      )(_replace-recall-label(by-subslide.first(), new-label))
+    } else if breadcrumb-found.len() > 0 {
       let raw-content = breadcrumb-found.first().value.content
       let minimal-self = (
         methods: (cover: utils.method-wrapper(hide)),
         waypoints: (:),
         subslide: 1,
       )
+      // Outside a slide there is no surrounding subslide, so `auto` is the first.
       let render-base = if base == auto { 1 } else { base }
       let (reducer-data, cwp, repeat, _) = _prepare-render-context(
         minimal-self,
@@ -3959,7 +4412,7 @@
             + repr(lbl)
             + " refers to content with no subslide dimension, but subslides: "
             + repr(subslides)
-            + " was given.",
+            + " was given. Only content that is animated has a subslide to recall.",
         )
       }
       let found = query(lbl)

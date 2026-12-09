@@ -46,17 +46,17 @@ Then, let's recall the second topic:
 
 You can also reference slides inline like in your text content.
 
-// A recalled slide emits its labels again, so a copy names them with a number,
+// A recalled slide emits its labels again, so a copy names them `label:touying-copy-N`,
 // or with the label written after the call.
 #context {
   let count(name) = query(label(name)).len()
   for name in (
     "first-topic",
-    "first-topic-1",
-    "first-topic-2",
+    "first-topic:touying-copy-1",
+    "first-topic:touying-copy-2",
     "second-topic",
     "second-topic-again",
-    "second-topic-1",
+    "second-topic:touying-copy-1",
   ) {
     assert.eq(count(name), 1, message: "label `" + name + "` has to occur once")
   }

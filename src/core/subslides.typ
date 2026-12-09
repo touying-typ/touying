@@ -234,3 +234,14 @@
   }
   check(spec)
 }
+
+/// Every subslide index in `[lo, hi]` that `check-visible` accepts
+/// `spec` for. `check-visible` already understands every dict/string shape
+/// `subslides:` can resolve to (`(beginning:, until:)`, `(kind: "not",
+/// inner:)`, `"2-4"`, `"!2-4"`, ...), so this is the one shared primitive
+/// both the waypoint- and the string-based member resolution build on.
+///
+/// -> array (sorted, ascending)
+#let _members-in-range(spec, lo, hi) = (
+  range(lo, hi + 1).filter(idx => check-visible(idx, spec))
+)

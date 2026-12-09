@@ -109,6 +109,14 @@
   )
 }
 
+/// The kinds of the marks that touying leaves in the content for a later step of
+/// its own to read out of the tree again. The parser passes them on like any
+/// content, so they are not marks in the sense of `is-touying-mark`.
+#let passed-on-mark-kinds = (
+  contextual-update: "touying-frozen-contextual-update",
+  here: "touying-frozen-here",
+)
+
 /// The label that names a slide call, or `none`. `touying:` labels filter by
 /// mode and name nothing.
 ///
@@ -142,7 +150,8 @@
   f == typst-builtin-sequence and it.children.all(is-tag-like)
 }
 
-/// Determine if a content is one of touying's own marks, of any kind.
+/// Determine if a content is one of touying's own marks, of any kind that the
+/// parser handles.
 ///
 /// - it (content): The content to check.
 ///
@@ -152,9 +161,52 @@
     return false
   }
   let kind = it.value.at("kind", default: none)
-  type(kind) == str and kind.starts-with("touying-")
+  (
+    type(kind) == str
+      and kind.starts-with("touying-")
+      and kind not in passed-on-mark-kinds.values()
+  )
 }
 
+
+/// Determine if a content is a counter or state update.
+///
+/// Example: `is-update(counter(heading).step())` returns `true`
+///
+/// - it (content): The content to check.
+///
+/// -> bool
+#let is-update(it) = {
+  (
+    type(it) == content
+      and it.func()
+        in (typst-builtin-counter-update, typst-builtin-state-update)
+  )
+}
+
+/// Determine if a content takes up no space and draws nothing, and only
+/// leaves a mark in the document: a counter or state update, or a `metadata`
+/// of the user's own. Touying's own marks are not transparent, as they steer
+/// the slide splitting, and neither are the marks it passes on (see
+/// `passed-on-mark-kinds`): they stay with the content they were announced
+/// with.
+///
+/// Whitespace and style nodes are not covered: spaces are trimmed on their
+/// own, and a style node is a `#set` or `#show` that holds the rest of the body.
+///
+/// Example: `is-transparent(counter("a").update(1))` returns `true`
+///
+/// - it (content): The content to check.
+///
+/// -> bool
+#let is-transparent(it) = {
+  if is-update(it) { return true }
+  if not is-metadata(it) or is-touying-mark(it) { return false }
+  let kind = if type(it.value) == dictionary {
+    it.value.at("kind", default: none)
+  }
+  kind not in passed-on-mark-kinds.values()
+}
 
 /// The depth of a heading, whether or not it has been materialized.
 ///
@@ -265,21 +317,32 @@
 ///
 /// A label sits on one element, so content that came apart into a sequence
 /// gets a block to hold it, and so does an element that already carries a
-/// label of its own: Typst allows only one per element.
+/// label of its own: Typst allows only one per element. With `inline` an
+/// invisible marker in front takes the label instead, which leaves the layout
+/// of a result that stands inside a line alone. Unlike `replace-label`, the
+/// result keeps its own label and never gets an unbreakable box.
 ///
 /// - cont (any): The rebuilt content.
 ///
 /// - lbl (label, none): The label to reattach, or `none` to do nothing.
 ///
+/// - inline (bool): Whether `cont` stands inside a line.
+///
 /// -> any
-#let relabel(cont, lbl) = {
+#let relabel(cont, lbl, inline: false) = {
   if lbl == none { return cont }
   let free = (
     type(cont) == content
       and not is-sequence(cont)
       and cont.at("label", default: none) == none
   )
-  label-it(if free { cont } else { block(cont) }, lbl)
+  if free {
+    label-it(cont, lbl)
+  } else if inline {
+    [#label-it(metadata(none), lbl)#cont]
+  } else {
+    label-it(block(cont), lbl)
+  }
 }
 
 
@@ -414,10 +477,22 @@
 }
 
 
+/// The label that a rebuilt content gets, given what `labeled` asks for: `true`
+/// keeps its own label, `false` drops it, a label replaces it.
+#let _pick-label(own, labeled) = {
+  if own == none or labeled == false {
+    none
+  } else if type(labeled) == label {
+    labeled
+  } else {
+    own
+  }
+}
+
 /// Reconstruct a content with a new body.
 ///
 /// - body-name (str): The property name of the body field.
-/// - labeled (bool): Indicates whether the label of the content should be preserved.
+/// - labeled (bool, label): Indicates whether the label of the content should be preserved, or the label it gets in its place.
 /// - named (bool): Indicates whether to pass fields as named arguments.
 /// - it (content): The content to reconstruct.
 /// - new-body (content): The new body you want to replace the old body with.
@@ -444,14 +519,16 @@
     } else {
       call-with-fields(it.func(), fields, ..new-body)
     }
-    if label != none and labeled {
-      return [#result#label]
+    let kept = _pick-label(label, labeled)
+    if kept != none {
+      return [#result#kept]
     } else {
       return result
     }
   } else {
-    if label != none and labeled {
-      return [#(it.func())(..fields.values(), ..new-body)#label]
+    let kept = _pick-label(label, labeled)
+    if kept != none {
+      return [#(it.func())(..fields.values(), ..new-body)#kept]
     } else {
       return (it.func())(..fields.values(), ..new-body)
     }
@@ -462,7 +539,7 @@
 /// Reconstruct a table-like content with new children.
 ///
 /// - named (bool): Whether to pass fields as named arguments. Default is `true`.
-/// - labeled (bool): Whether to preserve the label of the content. Default is `true`.
+/// - labeled (bool, label): Whether to preserve the label of the content, or the label it gets in its place. Default is `true`.
 /// - it (content): The content to reconstruct.
 /// - new-children (array): The new children to replace the old children with.
 ///
@@ -647,7 +724,7 @@
 
 /// Put `it` back together around new sub-content, possibly keeping its label.
 ///
-/// - labeled (bool): Whether to re-attach the label.
+/// - labeled (bool, label): Whether to re-attach the label, or the label to attach in its place.
 /// - it (content): The content to rebuild.
 /// - new-children (array): Replacements, in the order that `children-of` returns them.
 ///
@@ -712,7 +789,8 @@
     } else {
       call-with-fields(it.func(), fields)
     }
-    if lbl != none and labeled { [#result#lbl] } else { result }
+    let kept = _pick-label(lbl, labeled)
+    if kept != none { [#result#kept] } else { result }
   } else if shape == "figure" or shape == "term" {
     // Two fields to replace at once, which `reconstruct` cannot express.
     let fields = it.fields()
@@ -727,7 +805,19 @@
       if new-children.len() > 1 { fields.caption = new-children.at(1) }
       call-with-fields(it.func(), fields, new-children.first())
     }
-    if lbl != none and labeled { [#result#lbl] } else { result }
+    let kept = _pick-label(lbl, labeled)
+    if kept != none { [#result#kept] } else { result }
+  } else if type(it) == content and it.func() == text and it.has("label") {
+    // The label of a line written as `+ words <label>` sits on the text, a leaf
+    // with no children, so it has to be rebuilt from its string to be dropped or
+    // replaced. What else the text was given stays.
+    let fields = it.fields()
+    let _ = fields.remove("label", default: none)
+    let words = fields.remove("text")
+    let kept = _pick-label(it.label, labeled)
+    if kept != none { [#text(..fields, words)#kept] } else {
+      text(..fields, words)
+    }
   } else {
     it
   }
@@ -822,9 +912,9 @@
 ///
 /// -> content
 #let resolve-marks(it, kinds, resolve) = map-tree(it, node => {
-  // Only the recall mark rides in a box, so another box around a mark is the
-  // user's own.
-  let node = unwrap-labelled-mark(node, ("touying-slide-recaller",))
+  // Only the marks of `kinds` ride in a box, so another box around a mark is
+  // the user's own.
+  let node = unwrap-labelled-mark(node, kinds)
   if (
     is-metadata(node)
       and type(node.value) == dictionary
@@ -1030,7 +1120,7 @@
 #let is-inline-prose(it) = {
   if type(it) != content or is-em-dash(it) { return false }
   let f = it.func()
-  // These can be inline or block. Unlike `utils.is-block` there is no context
+  // These can be inline or block. Unlike `is-block` there is no context
   // here to read the default from, so an element built by a call, which has no
   // `block` field, counts as inline.
   if f in (raw, math.equation, quote) {
@@ -1515,4 +1605,193 @@
     }
   }
   split-runs
+}
+
+// -------------------------------------
+//   Blocks, colours and shapes
+// -------------------------------------
+
+/// true for all typst content that is not inline.
+///
+/// Needs context: content built by a call such as `raw("x")` carries no
+/// `block` field, and then the active `set` rule decides.
+#let is-block(it) = {
+  // whenever sth is wrapped in a box it is automatically inlined.
+  //first get the variable stuff
+  if it.func() in (math.equation, raw, quote) {
+    return it.at("block", default: (it.func()).block)
+  }
+  (
+    it.func()
+      in (
+        // model stuff
+        figure,
+        footnote.entry,
+        heading,
+        enum,
+        list,
+        terms,
+        par,
+        table,
+        title,
+        // text stuff already checked above, as can be both
+        // layout stuff
+        align,
+        block,
+        columns,
+        grid,
+        move,
+        pad,
+        place,
+        repeat,
+        rotate,
+        scale,
+        skew,
+        stack,
+        // visual stuff,
+        // (path is deprecated)
+        circle,
+        curve,
+        ellipse,
+        image,
+        line,
+        polygon,
+        rect,
+        square,
+      )
+  )
+}
+
+
+/// Update the alpha channel of a color.
+///
+/// Example: `update-alpha(rgb("#ff0000"), 0.5)` returns a red color with 50% opacity.
+///
+/// - color (color): The color to update.
+///
+/// - alpha (ratio): The new alpha value as a percentage (e.g. `50%` for half-transparent).
+///
+/// -> color
+#let update-alpha(color, alpha) = (
+  color.oklch().opacify(100%).transparentize(100% - alpha)
+)
+
+
+/// Elements that paint themselves, and so have a fill or a stroke to cover.
+/// Some of them also carry a body, which is covered in the ordinary way.
+#let _cover-shapes = (
+  rect,
+  square,
+  circle,
+  ellipse,
+  box,
+  block,
+  highlight,
+  underline,
+  overline,
+  strike,
+  table.cell,
+  grid.cell,
+  table.hline,
+  table.vline,
+  grid.hline,
+  grid.vline,
+  line,
+  polygon,
+  curve,
+  math.cancel,
+)
+
+
+/// Rebuild a stroke with a new paint, keeping its geometry.
+///
+/// - map-paint (function): `paint => paint`.
+///
+/// - s (any): The stroke value.
+///
+/// -> any
+#let _restroke(map-paint, s) = {
+  if type(s) == color {
+    map-paint(s)
+  } else if type(s) == stroke {
+    let paint = map-paint(if s.paint == auto { black } else { s.paint })
+    if paint == none { return s }
+    let args = (paint: paint)
+    if s.thickness != auto { args.thickness = s.thickness }
+    if s.cap != auto { args.cap = s.cap }
+    if s.join != auto { args.join = s.join }
+    if s.dash != auto { args.dash = s.dash }
+    if s.miter-limit != auto { args.miter-limit = s.miter-limit }
+    stroke(..args)
+  } else { s }
+}
+
+
+/// The fill a shape inherits when it sets none of its own: the one its
+/// `set` rule gives, or Typst's default.
+///
+/// Only meaningful inside `context`, so only the alpha method asks.
+///
+/// - f (function): The element function.
+///
+/// -> any
+#let _inherited-fill(f) = {
+  if (
+    f
+      in (
+        rect,
+        square,
+        circle,
+        ellipse,
+        box,
+        block,
+        highlight,
+        table,
+        grid,
+        table.cell,
+        grid.cell,
+        polygon,
+        curve,
+      )
+  ) {
+    f.fill
+  }
+}
+
+
+/// The stroke a shape inherits when it sets none of its own: the one its
+/// `set` rule gives, or Typst's default.
+///
+/// - f (function): The element function.
+///
+/// -> any
+#let _inherited-stroke(f) = {
+  if (
+    f
+      in (
+        rect,
+        square,
+        circle,
+        ellipse,
+        box,
+        block,
+        line,
+        underline,
+        overline,
+        strike,
+        table,
+        grid,
+        table.cell,
+        grid.cell,
+        table.hline,
+        table.vline,
+        grid.hline,
+        grid.vline,
+        polygon,
+        curve,
+        math.cancel,
+      )
+  ) {
+    f.stroke
+  }
 }

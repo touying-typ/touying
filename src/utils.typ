@@ -2,6 +2,10 @@
 #import "pdfpc.typ"
 #import "extern.typ": warning
 #import "core/tree.typ"
+#import "core/frozen.typ": (
+  assert-note-keeps-frozen-items, build-outside-slide, is-in-recalled-slide,
+  is-recalled-heading, touying-select-real,
+)
 #import "core/waypoints.typ": _resolve-waypoints
 #import "core/subslides.typ": (
   _parse-subslide-indices, assert-no-negative-subslides, check-visible,
@@ -137,14 +141,12 @@
 
 // slide note state
 #let slide-note-state = state("touying-slide-note-state", none)
-#let current-slide-note = context slide-note-state.get()
-
-// Where the previous frozen subslide began, for the frozen states and counters.
-// `none` until the first frozen subslide.
-#let previous-frozen-subslide-loc = state(
-  "touying-previous-frozen-subslide-loc",
-  none,
-)
+// A note is not part of the slide, and its equations and figures must not
+// number the ones of the slide.
+#let current-slide-note = context {
+  let note = slide-note-state.get()
+  if note != none { build-outside-slide(note) }
+}
 
 
 /// Call a `self => {..}` function and return the result, or wrap plain content in `[]`.
@@ -324,36 +326,66 @@
 }
 
 
-/// Convert a heading with label to a short display form.
+/// The `kind` of the metadata that `short-heading` puts in a heading.
+#let _short-heading-kind = "touying-short-heading"
+
+
+/// The short version that `short-heading` gave a heading, looked up in the body
+/// of the heading.
 ///
-/// If the heading has a special Touying label (e.g. `touying:hidden`), returns the heading body as-is.
-/// If the heading has a user label (e.g. `section:my-section`), strips the namespace prefix and applies title case via `convert-label-to-short-heading`.
+/// - it (any): The body of the heading.
+///
+/// -> content, none
+#let _find-short-heading(it) = {
+  if type(it) != content { return none }
+  if (
+    it.func() == metadata
+      and type(it.value) == dictionary
+      and it.value.at("kind", default: none) == _short-heading-kind
+  ) {
+    return it.value.body
+  }
+  for child in tree.children-of(it) {
+    let found = _find-short-heading(child)
+    if found != none { return found }
+  }
+  none
+}
+
+
+/// The conversion of a label to a short heading that `convert-label-to-short-heading: auto` selects: it strips the namespace prefix, turns `_` and `-` into spaces and applies title case. A label like `section:my-section` becomes `My Section`.
+///
+/// - self (dictionary, none): The slide context.
+///
+/// - lbl (str): The label of the heading.
+///
+/// -> str
+#let _default-convert-label-to-short-heading(self: none, lbl) = titlecase(
+  lbl.replace(regex("^[^:]*:"), "").replace("_", " ").replace("-", " "),
+)
+
+
+/// The short display form of a heading.
+///
+/// A short version written in the heading with `short-heading` comes first. Without one, a heading with a label gets the short heading that `convert-label-to-short-heading` of `config-methods` makes of the label, if it is not `none`, which is the default. A heading with a special Touying label (e.g. `touying:hidden`), or without any other source, gives its body as it is.
+///
+/// - self (dictionary, none): The slide context, to read `convert-label-to-short-heading` from. Without it no label is converted.
 ///
 /// - it (content): The heading content element.
 ///
 /// -> content
-#let short-heading(self: none, it) = {
+#let _short-heading(self: none, it) = {
   if it == none {
     return
   }
-  let convert-label-to-short-heading = if (
-    type(self) == dictionary
-      and "methods" in self
-      and "convert-label-to-short-heading" in self.methods
-  ) {
-    self.methods.convert-label-to-short-heading
-  } else {
-    (self: none, lbl) => titlecase(
-      lbl.replace(regex("^[^:]*:"), "").replace("_", " ").replace("-", " "),
-    )
-  }
-  convert-label-to-short-heading = convert-label-to-short-heading.with(
-    self: self,
-  )
   assert(
     type(it) == content and it.func() == heading,
     message: "it must be a heading",
   )
+  let written-short = _find-short-heading(it.body)
+  if written-short != none {
+    return written-short
+  }
   if not it.has("label") {
     return it.body
   }
@@ -370,7 +402,22 @@
   ) {
     return it.body
   }
-  return convert-label-to-short-heading(lbl)
+  let convert-label-to-short-heading = if (
+    type(self) == dictionary
+      and "methods" in self
+      and "convert-label-to-short-heading" in self.methods
+  ) {
+    self.methods.convert-label-to-short-heading
+  } else {
+    none
+  }
+  if convert-label-to-short-heading == none {
+    return it.body
+  }
+  if convert-label-to-short-heading == auto {
+    convert-label-to-short-heading = _default-convert-label-to-short-heading
+  }
+  return convert-label-to-short-heading(self: self, lbl)
 }
 
 
@@ -389,18 +436,26 @@
   // of other documents messing up the selection (see #406), so we ask for the
   // headings of our own document only. `within-current-document` explains why
   // that needs a case distinction on the export target.
-  let heading-selector = bundle.within-current-document(heading, here())
+  let heading-selector = touying-select-real(bundle.within-current-document(
+    heading,
+    here(),
+  ))
   let current-page = here().page()
+  // The headings that the copy of a slide printed are not the current ones
+  // behind the copy, but they are on its pages.
+  let keeps-copies = is-in-recalled-slide()
+  let is-current(h) = keeps-copies or not is-recalled-heading(h)
   if not hierachical and level != auto {
     let headings = query(heading-selector).filter(h => (
       h.location().page() <= current-page
         and h.level <= depth
         and h.level == level
+        and is-current(h)
     ))
     return headings.at(-1, default: none)
   }
   let headings = query(heading-selector).filter(h => (
-    h.location().page() <= current-page and h.level <= depth
+    h.location().page() <= current-page and h.level <= depth and is-current(h)
   ))
   if headings == () {
     return
@@ -420,6 +475,113 @@
 }
 
 
+/// Where a heading is. A heading that is shown with its short version is a
+/// dictionary with the fields of the heading, as a new heading element has no
+/// location.
+#let _heading-location(it) = if type(it) == dictionary {
+  it.heading-location
+} else {
+  it.location()
+}
+
+// Returns the current heading as detailed in display-current-heading and if short: true is set forces the short version.
+#let display-current-heading-helper(
+  self: none,
+  level: auto,
+  hierachical: true,
+  depth: 9999,
+  style: (setting: body => body, numbered: true, current-heading) => setting({
+    if numbered and current-heading.numbering != none {
+      (
+        std.numbering(
+          current-heading.numbering,
+          ..counter(heading).at(_heading-location(current-heading)),
+        )
+          + h(.3em)
+      )
+    }
+    current-heading.body
+  }),
+  use-short: auto,
+  ..setting-args,
+) = (
+  context {
+    let current-heading = current-heading(
+      level: level,
+      hierachical: hierachical,
+      depth: depth,
+    )
+    if current-heading != none {
+      let setting-args-named = setting-args.named()
+      let _style = style
+      if style == auto {
+        _style = (
+          setting: body => body,
+          numbered: true,
+          current-heading,
+        ) => setting({
+          if numbered and current-heading.numbering != none {
+            (
+              std.numbering(
+                current-heading.numbering,
+                ..counter(heading).at(_heading-location(current-heading)),
+              )
+                + h(.3em)
+            )
+          }
+          current-heading.body
+        })
+
+        let current-level = current-heading.level
+        if current-level == 1 {
+          setting-args-named = merge-dicts(setting-args-named, (
+            setting: text.with(.715em),
+          ))
+        } //else do nothing
+      } else if style == none {
+        _style = (
+          setting: body => body,
+          numbered: true,
+          current-heading,
+        ) => setting(current-heading)
+      }
+
+      let long = _style(
+        ..setting-args-named,
+        ..setting-args.pos(),
+        current-heading,
+      )
+      // `_short-heading` gives the body of a heading that has no short version.
+      let short-body = _short-heading(self: self, current-heading)
+      let has-short = short-body != current-heading.body
+      let short() = _style(
+        ..setting-args-named,
+        ..setting-args.pos(),
+        // The short heading has the fields of the heading and another body.
+        // A new heading element would not have a location.
+        current-heading.fields()
+          + (
+            body: short-body,
+            heading-location: current-heading.location(),
+          ),
+      )
+      if use-short == false or not has-short {
+        return long
+      }
+      if use-short == true {
+        return short()
+      }
+
+      // Only a heading with a short version asks for the width it has.
+      // `layout` is block-level, so a box keeps the heading in the line it is in.
+      box(layout(size => if measure(long).width > size.width {
+        short()
+      } else { long }))
+    }
+  }
+)
+
+
 /// Display the current heading on the page.
 ///
 /// - level (int, auto): The level of the heading. If `level` is `auto`, it will return the last heading on or before the current page. If `level` is a number, it will return the last heading on or before the current page with the same level.
@@ -434,6 +596,8 @@
 ///
 /// - style (function): The style of the heading. If `style` is a function, it will use the function to style the heading. For example, `style: current-heading => current-heading.body`.
 ///
+///   A heading that has a short version, written with `short-heading`, is shown with it where the long heading does not fit the width. Only if a short heading is specified is the layout queried. A `style` function then gets, instead of the heading, a dictionary with the fields of the heading, the short version as `body` and `heading-location`, the location of the heading.
+///
 ///   If you set it to `style: auto`, it will be controlled by `show heading` rules.
 ///
 /// -> content
@@ -447,7 +611,7 @@
       (
         std.numbering(
           current-heading.numbering,
-          ..counter(heading).at(current-heading.location()),
+          ..counter(heading).at(_heading-location(current-heading)),
         )
           + h(.3em)
       )
@@ -455,48 +619,14 @@
     current-heading.body
   }),
   ..setting-args,
-) = (
-  context {
-    let current-heading = current-heading(
-      level: level,
-      hierachical: hierachical,
-      depth: depth,
-    )
-    if current-heading != none {
-      if style == none {
-        return current-heading
-      }
-
-      let setting-args-named = setting-args.named()
-      let _style = style
-      if style == auto {
-        _style = (
-          setting: body => body,
-          numbered: true,
-          current-heading,
-        ) => setting({
-          if numbered and current-heading.numbering != none {
-            (
-              std.numbering(
-                current-heading.numbering,
-                ..counter(heading).at(current-heading.location()),
-              )
-                + h(.3em)
-            )
-          }
-          current-heading.body
-        })
-
-        let current-level = current-heading.level
-        if current-level == 1 {
-          setting-args-named = merge-dicts(setting-args-named, (
-            setting: text.with(.715em),
-          ))
-        } //else do nothing
-      }
-      _style(..setting-args-named, ..setting-args.pos(), current-heading)
-    }
-  }
+) = display-current-heading-helper(
+  self: self,
+  level: level,
+  hierachical: hierachical,
+  depth: depth,
+  style: style,
+  use-short: auto,
+  ..setting-args,
 )
 
 
@@ -542,7 +672,7 @@
 )
 
 
-/// Display the current short heading on the page.
+/// Display the short version of the current heading on the page, always: the short version written with `short-heading`, or else the one made of the label if `convert-label-to-short-heading` is set, or else the heading as it is. Unlike `display-current-heading`, nothing is measured, so it needs no layout. It is for places where the short version is wanted, like the navigation of a theme.
 ///
 /// - level (int, auto): The level of the heading. If `level` is `auto`, it will return the last heading on or before the current page. If `level` is a number, it will return the last heading on or before the current page with the same level.
 ///
@@ -550,7 +680,7 @@
 ///
 /// - depth (int): The maximum depth of the heading to search. Usually, it should be set as slide-level.
 ///
-/// - style (function): The style of the heading. If `style` is a function, it will use the function to style the heading. For example, `style: (self: none, current-heading) => utils.short-heading(self: self, current-heading)`.
+/// - style (function): The style of the heading. If `style` is a function, it will use the function to style the heading. For example, `style: (self: none, current-heading) => current-heading.body`.
 ///
 /// -> content
 #let display-current-short-heading(
@@ -558,28 +688,29 @@
   level: auto,
   hierachical: true,
   depth: 9999,
-  setting: body => body,
-  style: (self: none, current-heading) => short-heading(
-    self: self,
-    current-heading,
-  ),
-  ..setting-args,
-) = (
-  context {
-    let current-heading = current-heading(
-      level: level,
-      hierachical: hierachical,
-      depth: depth,
-    )
-    if current-heading != none {
-      if style == none {
-        current-heading
-      } else {
-        style(self: self, ..setting-args, current-heading)
-      }
+  style: (setting: body => body, numbered: true, current-heading) => setting({
+    if numbered and current-heading.numbering != none {
+      (
+        std.numbering(
+          current-heading.numbering,
+          ..counter(heading).at(_heading-location(current-heading)),
+        )
+          + h(.3em)
+      )
     }
-  }
+    current-heading.body
+  }),
+  ..setting-args,
+) = display-current-heading-helper(
+  self: self,
+  level: level,
+  hierachical: hierachical,
+  depth: depth,
+  style: style,
+  use-short: true,
+  ..setting-args,
 )
+
 
 /// Get the relationship of the current section a passed in outline entry. For past sections of another top-level section it returns -2, for past section of the current top-level section it returns -1. For the current section and children it returns 0, for future sections of the current top-level section it returns 1, and for future sections of another top-level section it returns 2.
 ///
@@ -622,14 +753,14 @@
     current-top-heading = current
   }
   let next-top-heading = query(
-    selector(heading.where(depth: 1)).after(
+    touying-select-real(heading.where(depth: 1)).after(
       inclusive: false,
       current-top-heading.location(),
     ),
   ).at(0, default: none)
   let next-heading = query(
     //the next non-child section heading
-    selector(heading.where(depth: current.level)).after(
+    touying-select-real(heading.where(depth: current.level)).after(
       inclusive: false,
       current.location(),
     ),
@@ -1086,52 +1217,7 @@
 ///
 /// Needs context: content built by a call such as `raw("x")` carries no
 /// `block` field, and then the active `set` rule decides.
-#let is-block(it) = {
-  // whenever sth is wrapped in a box it is automatically inlined.
-  //first get the variable stuff
-  if it.func() in (math.equation, raw, quote) {
-    return it.at("block", default: (it.func()).block)
-  }
-  (
-    it.func()
-      in (
-        // model stuff
-        figure,
-        footnote.entry,
-        heading,
-        enum,
-        list,
-        terms,
-        par,
-        table,
-        title,
-        // text stuff already checked above, as can be both
-        // layout stuff
-        align,
-        block,
-        columns,
-        grid,
-        move,
-        pad,
-        place,
-        repeat,
-        rotate,
-        scale,
-        skew,
-        stack,
-        // visual stuff,
-        // (path is deprecated)
-        circle,
-        curve,
-        ellipse,
-        image,
-        line,
-        polygon,
-        rect,
-        square,
-      )
-  )
-}
+#let is-block(it) = tree.is-block(it)
 
 
 /// Cover content with a rectangle of a specified color. If you set the fill to the background color of the page, you can use this to create a semi-transparent overlay.
@@ -1407,9 +1493,8 @@
 /// - alpha (ratio): The new alpha value as a percentage (e.g. `50%` for half-transparent).
 ///
 /// -> color
-#let update-alpha(color, alpha) = (
-  color.oklch().opacify(100%).transparentize(100% - alpha)
-)
+#let update-alpha(color, alpha) = tree.update-alpha(color, alpha)
+
 
 
 /// Cover content with a semi-transparent rectangle matching the page background color.
@@ -1459,126 +1544,6 @@
 // call; `alpha-changing-cover` reads the colour that is actually in force and
 // fades it.
 
-/// Elements that paint themselves, and so have a fill or a stroke to cover.
-/// Some of them also carry a body, which is covered in the ordinary way.
-#let _cover-shapes = (
-  rect,
-  square,
-  circle,
-  ellipse,
-  box,
-  block,
-  highlight,
-  underline,
-  overline,
-  strike,
-  table.cell,
-  grid.cell,
-  table.hline,
-  table.vline,
-  grid.hline,
-  grid.vline,
-  line,
-  polygon,
-  curve,
-  math.cancel,
-)
-
-
-/// Rebuild a stroke with a new paint, keeping its geometry.
-///
-/// - map-paint (function): `paint => paint`.
-///
-/// - s (any): The stroke value.
-///
-/// -> any
-#let _restroke(map-paint, s) = {
-  if type(s) == color {
-    map-paint(s)
-  } else if type(s) == stroke {
-    let paint = map-paint(if s.paint == auto { black } else { s.paint })
-    if paint == none { return s }
-    let args = (paint: paint)
-    if s.thickness != auto { args.thickness = s.thickness }
-    if s.cap != auto { args.cap = s.cap }
-    if s.join != auto { args.join = s.join }
-    if s.dash != auto { args.dash = s.dash }
-    if s.miter-limit != auto { args.miter-limit = s.miter-limit }
-    stroke(..args)
-  } else { s }
-}
-
-
-/// The fill a shape inherits when it sets none of its own: the one its
-/// `set` rule gives, or Typst's default.
-///
-/// Only meaningful inside `context`, so only the alpha method asks.
-///
-/// - f (function): The element function.
-///
-/// -> any
-#let _inherited-fill(f) = {
-  if (
-    f
-      in (
-        rect,
-        square,
-        circle,
-        ellipse,
-        box,
-        block,
-        highlight,
-        table,
-        grid,
-        table.cell,
-        grid.cell,
-        polygon,
-        curve,
-      )
-  ) {
-    f.fill
-  }
-}
-
-
-/// The stroke a shape inherits when it sets none of its own: the one its
-/// `set` rule gives, or Typst's default.
-///
-/// - f (function): The element function.
-///
-/// -> any
-#let _inherited-stroke(f) = {
-  if (
-    f
-      in (
-        rect,
-        square,
-        circle,
-        ellipse,
-        box,
-        block,
-        line,
-        underline,
-        overline,
-        strike,
-        table,
-        grid,
-        table.cell,
-        grid.cell,
-        table.hline,
-        table.vline,
-        grid.hline,
-        grid.vline,
-        polygon,
-        curve,
-        math.cancel,
-      )
-  ) {
-    f.stroke
-  }
-}
-
-
 /// Walk `it`, covering as `policy` says.
 ///
 /// `method` is the recolouring to apply to a text leaf. It is threaded rather
@@ -1615,7 +1580,7 @@
       it,
       (policy.styled-wrap)(recurse(policy.recolour-explicit, it.child)),
     )
-  } else if it.func() in _cover-shapes {
+  } else if it.func() in tree._cover-shapes {
     let fields = it.fields()
     let _ = fields.remove("label", default: none)
     let fill = if "fill" in fields { fields.fill } else {
@@ -1773,7 +1738,7 @@
     if (
       "stroke" in fields and fields.stroke != none and fields.stroke != auto
     ) {
-      fields.stroke = _restroke(_ => color, fields.stroke)
+      fields.stroke = tree._restroke(_ => color, fields.stroke)
     }
     fields
   }
@@ -1812,7 +1777,7 @@
       inner
     },
     map-fill: value => if type(value) in (std.color, gradient) { color },
-    map-stroke: value => _restroke(_ => color, value),
+    map-stroke: value => tree._restroke(_ => color, value),
     inherited-fill: _ => none,
     inherited-stroke: _ => none,
     leaf-fill: () => color,
@@ -1990,7 +1955,7 @@
       if (
         "stroke" in fields and fields.stroke != none and fields.stroke != auto
       ) {
-        fields.stroke = _restroke(fade, fields.stroke)
+        fields.stroke = tree._restroke(fade, fields.stroke)
       }
       let result = if body == none { text(..fields) } else {
         text(..fields, body)
@@ -2015,15 +1980,15 @@
             text.fill
           },
           stroke: if text.stroke == none { text.stroke } else {
-            _restroke(fade, text.stroke)
+            tree._restroke(fade, text.stroke)
           },
         )
         inner
       },
       map-fill: fade,
-      map-stroke: value => _restroke(fade, value),
-      inherited-fill: _inherited-fill,
-      inherited-stroke: _inherited-stroke,
+      map-stroke: value => tree._restroke(fade, value),
+      inherited-fill: tree._inherited-fill,
+      inherited-stroke: tree._inherited-stroke,
       leaf-fill: () => fade(text.fill),
       caption-wrap: result => context {
         show figure.caption: set text(fill: fade(text.fill))
@@ -2258,7 +2223,7 @@
 ///
 /// - uncover-cont (content): The content to display when visible.
 ///
-/// - cover-fn (function, auto): An optional cover function to use instead of the default cover method from the theme. Useful when using `uncover` inside external package integrations (e.g. `fletcher.hide` for fletcher diagrams).
+/// - cover-fn (function, auto): An optional cover function to use instead of the default cover method from the theme. Useful when using `uncover` inside external package integrations (e.g. `fletcher.cetz.draw.hide.with(bounds: true)` for fletcher diagrams).
 ///
 /// - resolved-subslides (int, array, str, label, dictionary, none): Optional, used internally by Touying for parsing the waypoints.
 ///
@@ -3226,10 +3191,12 @@
       pdfpc.speaker-note(raw-text, body: note)
     }
     if show-only-notes or show-notes-on-second-screen != none {
+      let shown = setting(note)
+      assert-note-keeps-frozen-items(self, shown)
       slide-note-state.update(old => if old == none {
-        setting(note)
+        shown
       } else {
-        old + parbreak() + setting(note)
+        old + parbreak() + shown
       })
     }
   }

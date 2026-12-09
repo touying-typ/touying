@@ -9,7 +9,7 @@ Before you begin, make sure you have the Typst environment installed. If not, yo
 To use Touying, you just need to include the following in your document:
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 
 #show: simple-theme.with(aspect-ratio: "16-9")
@@ -36,10 +36,10 @@ In fact, Touying provides various styles for slide writing. You can also use the
 Touying offers many built-in themes to easily create beautiful slides. For example, in this case:
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.university: *
-#import "@preview/cetz:0.5.2"
-#import "@preview/fletcher:0.5.8" as fletcher: node, edge
+#import "@preview/cetz:0.5.3"
+#import "@preview/fletcher:0.6.0" as fletcher: node, edge
 #import "@preview/numbly:0.1.0": numbly
 #import "@preview/theorion:0.6.0": *
 #import cosmos.clouds: *
@@ -174,7 +174,7 @@ Fletcher Animation in Touying:
   spacing: 4em,
   edge((-1, 0), "r", "-|>", `open(path)`, label-pos: 0, label-side: center),
   node((0, 0), `reading`, radius: 2em),
-  edge((0, 0), (0, 0), `read()`, "--|>", bend: 130deg),
+  edge((0, 0), `read()`, "--|>", loop: top, size: 3em),
   pause,
   edge(`read()`, "-|>"),
   node((1, 0), `eof`, radius: 2em),
@@ -268,3 +268,9 @@ Please pay attention to the current slide number.
 ```
 
 Touying offers many built-in themes to easily create beautiful slides. For example, `#show: university-theme.with()` uses the university theme. For more detailed tutorials on themes, you can refer to the following sections.
+
+:::tip[Tip]
+
+The `#speaker-note[..]` in the example above is a speaker note. Besides `config-common(show-notes-on-second-screen: right)`, which also takes `top`, `bottom` and `left`, Touying can export a pdfpc file and more. See the [Speaker Notes](./tutorials/speaker-notes.md) tutorial.
+
+:::

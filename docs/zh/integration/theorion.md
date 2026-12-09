@@ -1,24 +1,28 @@
 ---
-sidebar_position: 6
+sidebar_position: 18
 ---
 
 # Theorion
 
-Touying 能够与 [Theorion](https://github.com/OrangeX4/typst-theorion) 包一起正常工作，你可以直接使用 [Theorion](https://github.com/OrangeX4/typst-theorion) 包。其中，你还可以使用 `#set heading(numbering: "1.1")` 为 sections 和 subsections 设置 numbering。
+[Theorion](https://github.com/OrangeX4/typst-theorion) 用于制作带编号的定理、定义、证明及其他环境。请告诉 touying 它的定理计数器，这样编号才能在每个子幻灯片上保持一致：
 
-**注意：为了让 `#pause` 等动画命令与 theorion 一起正常工作，你需要使用 `config-common(frozen-counters: (theorem-counter,))` 来绑定需要冻结的计数器。**
+```typst
+config-common(frozen-counters: (theorem-counter,))
+```
+
+你可以使用 `#set heading(numbering: "1.1")` 为 sections 和 subsections 编号，定理的编号会基于它们生成。
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.university: *
 #import "@preview/numbly:0.1.0": numbly
-#import "@preview/theorion:0.6.0": *
+#import "@preview/theorion:0.6.0": * // 同时也会把 theorem-counter 导入作用域
 #import cosmos.clouds: *
 #show: show-theorion
 
 #show: university-theme.with(
   aspect-ratio: "16-9",
-  config-common(frozen-counters: (theorem-counter,)),  // freeze theorem counter for animation
+  config-common(frozen-counters: (theorem-counter,)),  // 为动画冻结定理计数器
 )
 
 #set heading(numbering: numbly("{1}.", default: "1.1"))
@@ -70,20 +74,41 @@ Touying 能够与 [Theorion](https://github.com/OrangeX4/typst-theorion) 包一�
 ]
 ```
 
-## 为什么需要 `frozen-counters`
+## 定理内部的动画
 
-Touying 通过重新求值幻灯片内容来渲染每个子幻灯片。若不使用 `frozen-counters`，Theorion 内部的 `theorem-counter` 会在每个子幻灯片上递增，导致定理编号意外跳变。
+Theorion 在 `context` 中构建定理的 body，touying 无法在其中看到 `#pause`。因此 `#theorem[A. #pause B.]` 会报错 "Unsupported mark ..."。把每个需要动画的环境包装一次，其 body 就和普通幻灯片内容一样工作了：
 
-`config-common(frozen-counters: (theorem-counter,))` 会告知 Touying 在每张幻灯片开始时捕获计数器的值，并在渲染每个子幻灯片前将其恢复，从而保证动画步骤间的定理编号保持一致。
+```example
+#import "@preview/touying:0.8.1": *
+#import themes.simple: *
+#import "@preview/theorion:0.6.0": *
+#import cosmos.clouds: *
+#show: show-theorion
+#show: simple-theme.with(
+  aspect-ratio: "16-9",
+  config-common(frozen-counters: (theorem-counter,)),
+)
+#let theorem = touying-reduce.with(theorem)
+#let lemma = touying-reduce.with(lemma)
+#let proof = touying-reduce.with(proof)
 
-## 冻结多个计数器
+== Primes
 
-如果你还有需要冻结的图表计数器，可以这样配置：
+#theorem(title: "Euclid")[
+  There are infinitely many primes. #pause
+  #lemma[Every $n > 1$ has a prime factor.] <factor>
+]
 
-```typst
-config-common(frozen-counters: (theorem-counter, counter(figure.where(kind: image))))
+#proof[
+  Take $P = p_1 p_2 dots p_n + 1$. #pause
+  By @factor some prime divides $P$, but no $p_i$ does.
+]
 ```
 
-## Cosmos 样式
+`definition`、`corollary`、`example`、`solution` 等其他环境同样适用，`#uncover`、`#only`、`#meanwhile` 等也一样。
 
-Theorion 内置了多种视觉样式。上述示例使用的是 `cosmos.clouds`，此外还有 `cosmos.fancy`、`cosmos.aurora` 等。详情请参阅 [Theorion 文档](https://github.com/OrangeX4/typst-theorion)。
+## 注意事项
+
+- 继承标题层级的计数器（例如在 `#set-inherited-levels(1)` 之后），如果此前还没有显示过带编号的标题，那么在被重置时会丢失计数。此时定理会在后面的某个子幻灯片上从 1 重新开始，并且 touying 会警告该计数器以意外的值结束。请加上 `#set-leading-zero(true)` 以保留计数，或者在第一个定理之前放一个带编号的标题。
+- 如果证明末尾的行间公式仍被遮盖，QED 符号会单独占一行，位于它下方，直到该公式显示出来。
+- Theorion 内置了多种视觉样式。上面的示例使用的是 `cosmos.clouds`，此外还有 `cosmos.fancy`、`cosmos.aurora` 等，详情请参阅 [Theorion 文档](https://github.com/OrangeX4/typst-theorion)。

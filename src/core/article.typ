@@ -1,12 +1,12 @@
 #import "../utils.typ"
 #import "../extern.typ"
 #import "tree.typ"
-#import "subslides.typ": resolve-negative-subslides
+#import "subslides.typ": _members-in-range, resolve-negative-subslides
+#import "waypoints.typ": _resolve-waypoint-to-members
 #import "parser.typ": (
-  _build-native-recall, _members-in-range, _prepare-render-context,
-  _render-at-subslide, _resolve-string-to-members, _resolve-waypoint-to-members,
-  _waypoint-kinds, check-current-mode-skip, unsupported-mark-message,
-  waypoint-anchor,
+  _build-native-recall, _prepare-render-context, _render-at-subslide,
+  _resolve-string-to-members, _waypoint-kinds, check-current-mode-skip,
+  unsupported-mark-message, waypoint-anchor,
 )
 
 /// Content that replaces the slide content when in article mode. Place it after your slide, before the next one.

@@ -1,5 +1,5 @@
 ---
-sidebar_position: 10
+sidebar_position: 11
 ---
 
 # 创建自己的主题
@@ -22,12 +22,12 @@ sidebar_position: 10
 如果你想在本地修改一个 Touying 内部的 themes，而不是自己从零开始创建，你可以选择通过下面的方式实现：
 
 1. 将 `themes` 目录下的 [主题代码](https://github.com/touying-typ/touying/tree/main/themes) 复制到本地，例如将 `themes/university.typ` 复制到本地 `university.typ` 中。
-2. 将 `university.typ` 文件顶部的 `#import "../src/exports.typ": *` 命令替换为 `#import "@preview/touying:0.8.0": *`
+2. 将 `university.typ` 文件顶部的 `#import "../src/exports.typ": *` 命令替换为 `#import "@preview/touying:0.8.1": *`
 
 然后就可以通过
 
 ```typst
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import "university.typ": *
 
 #show: university-theme.with(
@@ -54,7 +54,7 @@ sidebar_position: 10
 如果只是你自己使用，你可以直接导入 Touying：
 
 ```typst
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 ```
 
 如果你希望这个主题作为 Touying 的一部分，放置在 Touying `themes` 目录下，那你应该将上面的导入语句改为
@@ -78,7 +78,7 @@ sidebar_position: 10
 
 ```example
 // bamboo.typ
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 
 #let bamboo-theme(
   aspect-ratio: "16-9",
@@ -99,7 +99,7 @@ sidebar_position: 10
 }
 
 // main.typ
-<<< #import "@preview/touying:0.8.0": *
+<<< #import "@preview/touying:0.8.1": *
 <<< #import "bamboo.typ": *
 
 #show: bamboo-theme.with(aspect-ratio: "16-9")
@@ -202,7 +202,7 @@ config-methods(alert: utils.alert-with-primary-color)
 而我们还需要自定义一个 `slide` 方法，其中接收 `#let slide(title: auto, ..args) = touying-slide-wrapper(self => {..})`，回调函数中 `self` 是回调函数所必须的参数，用于获取最新的 `self`；而第二个 `title` 则是用于更新 `self.store.title`，以便在 header 中显示出来；第三个 `..args` 是用于收集剩余的参数，并传到 `touying-slide(self: self, ..args)` 里，这也是让 Touying `slide` 功能正常生效所必须的。并且，我们需要在 `bamboo-theme` 函数里使用 `config-methods(slide: slide)` 注册这个方法。
 ```example
 // bamboo.typ
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 
 #let slide(title: auto, ..args) = touying-slide-wrapper(self => {
   if title != auto {
@@ -277,7 +277,7 @@ config-methods(alert: utils.alert-with-primary-color)
 
 
 // main.typ
-<<< #import "@preview/touying:0.8.0": *
+<<< #import "@preview/touying:0.8.1": *
 <<< #import "bamboo.typ": *
 
 #show: bamboo-theme.with(aspect-ratio: "16-9")
@@ -296,11 +296,25 @@ A slide with a title and an *important* information.
 
 对于 `title-slide` 方法，首先，我们可以通过 `let info = self.info + args.named()` 获取到 `self.info` 里保存的信息，也可以用函数参数里传入的 `args.named()` 来更新信息，便于后续以 `info.title` 的方式使用。具体的页面内容 `body`，每个 theme 都会有所不同，这里就不再过多赘述。
 
-对于 `new-section-slide` 方法，也是同理，不过唯一要注意的是我们在 `config-methods()` 中注册了 `new-section-slide-fn: new-section-slide`，这样 `new-section-slide` 就会在碰到一级标题时自动被调用。
+对于 `new-section-slide` 方法，也是同理，不过唯一要注意的是我们在 `config-common()` 中注册了 `new-section-slide-fn: new-section-slide`——同样不是在 `config-methods()` 中，否则这个键会被忽略——这样 `new-section-slide` 就会在碰到一级标题时自动被调用。Touying 调用它时传入的 body 是 `none`；如果主题设置了 `config-common(receive-body-for-new-section-slide-fn: true)`，则会收到该 section 的内容，因此最好把这个参数原样传给 `touying-slide`。
+
+特殊 slide 通常需要为整个页面设置样式：居中、加内边距、放大文字。很容易想到直接包裹 body，例如 `touying-slide(self: self, align(horizon + center, body))`，但这只会包裹你拿到的那一个 body。请优先使用 `touying-slide` 的 `setting` 参数，所有自带主题用的都是它。`setting` 是一个函数，它接收*组合后的*子幻灯片——即 subslide preamble 之后跟着所有 body，此时 `#pause` 已经解析完毕，composer 也已经排布好它们——并返回真正放到页面上的内容。包裹 body 会让 `subslide-preamble` 留在你的对齐之外，只有 body 本身被居中；而 `setting: align.with(horizon + center)` 会让整张幻灯片一起移动。并且由于 `setting` 是一个普通函数，它自然也是放置应作用于整张幻灯片的 `set` 和 `show` 规则的地方：
+
+```typst
+#let new-section-slide(body) = touying-slide-wrapper(self => {
+  let setting(body) = {
+    set align(center + horizon)
+    set text(size: 2em, fill: self.colors.primary, weight: "bold", style: "italic")
+    utils.display-current-heading(level: 1)
+    body
+  }
+  touying-slide(self: self, setting: setting, body)
+})
+```
 
 ```example
 // bamboo.typ
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 
 #let slide(title: auto, ..args) = touying-slide-wrapper(self => {
   if title != auto {
@@ -342,7 +356,6 @@ A slide with a title and an *important* information.
 #let title-slide(..args) = touying-slide-wrapper(self => {
   let info = self.info + args.named()
   let body = {
-    set align(center + horizon)
     block(
       fill: self.colors.primary,
       width: 80%,
@@ -361,16 +374,17 @@ A slide with a title and an *important* information.
       block(info.contact)
     }
   }
-  touying-slide(self: self, body)
+  touying-slide(self: self, setting: align.with(center + horizon), body)
 })
 
-#let new-section-slide(self: none, body) = touying-slide-wrapper(self => {
-  let main-body = {
+#let new-section-slide(body) = touying-slide-wrapper(self => {
+  let setting(body) = {
     set align(center + horizon)
     set text(size: 2em, fill: self.colors.primary, weight: "bold", style: "italic")
     utils.display-current-heading(level: 1)
+    body
   }
-  touying-slide(self: self, main-body)
+  touying-slide(self: self, setting: setting, body)
 })
 
 #let focus-slide(body) = touying-slide-wrapper(self => {
@@ -382,10 +396,10 @@ A slide with a title and an *important* information.
     ),
   )
   set text(fill: self.colors.neutral-lightest, size: 2em)
-  touying-slide(self: self, align(horizon + center, {
+  touying-slide(self: self, setting: align.with(horizon + center), {
     place(hide(heading[Focus Slide])) // put an invisible heading on the slide. Useful later
     body
-  }))
+  })
 })
 
 #let bamboo-theme(
@@ -423,7 +437,7 @@ A slide with a title and an *important* information.
 
 
 // main.typ
-<<< #import "@preview/touying:0.8.0": *
+<<< #import "@preview/touying:0.8.1": *
 <<< #import "bamboo.typ": *
 
 #show: bamboo-theme.with(
@@ -467,7 +481,7 @@ A slide with a title and an *important* information.
 
 ```example
 // bamboo.typ
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 
 #let slide(title: auto, ..args) = touying-slide-wrapper(self => {
   if title != auto {
@@ -509,7 +523,6 @@ A slide with a title and an *important* information.
 #let title-slide(..args) = touying-slide-wrapper(self => {
   let info = self.info + args.named()
   let body = {
-    set align(center + horizon)
     block(
       fill: self.colors.primary,
       width: 80%,
@@ -528,16 +541,17 @@ A slide with a title and an *important* information.
       block(info.contact)
     }
   }
-  touying-slide(self: self, body)
+  touying-slide(self: self, setting: align.with(center + horizon), body)
 })
 
-#let new-section-slide(self: none, body) = touying-slide-wrapper(self => {
-  let main-body = {
+#let new-section-slide(body) = touying-slide-wrapper(self => {
+  let setting(body) = {
     set align(center + horizon)
     set text(size: 2em, fill: self.colors.primary, weight: "bold", style: "italic")
     utils.display-current-heading(level: 1)
+    body
   }
-  touying-slide(self: self, main-body)
+  touying-slide(self: self, setting: setting, body)
 })
 
 #let focus-slide(body) = touying-slide-wrapper(self => {
@@ -549,10 +563,10 @@ A slide with a title and an *important* information.
     ),
   )
   set text(fill: self.colors.neutral-lightest, size: 2em)
-  touying-slide(self: self, align(horizon + center, {
+  touying-slide(self: self, setting: align.with(horizon + center), {
     place(hide(heading[Focus Slide])) // put an invisible heading on the slide. Useful later
     body
-  }))
+  })
 })
 
 #let notes(self: none, ..args) = touying-notes(
@@ -606,7 +620,7 @@ A slide with a title and an *important* information.
 
 
 // main.typ
-<<< #import "@preview/touying:0.8.0": *
+<<< #import "@preview/touying:0.8.1": *
 <<< #import "bamboo.typ": *
 
 #show: bamboo-theme.with(

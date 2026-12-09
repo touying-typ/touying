@@ -153,7 +153,59 @@
 // Bibliography
 // ---------------------------------------------------------------------
 
-#let bibliography-visited = state("footer-bibliography-visited", ())
+/// The footnote that `bibliography-as-footnote` shows for a citation.
+///
+/// - it (content): The citation.
+///
+/// - per-page (bool): Whether a citation of a key that has a footnote on the same page refers to it. In article mode that is not stable. Default is `true`.
+///
+/// - numbering (str, function): The numbering of the footnote. Default is `"[1]"`.
+///
+/// - footnote-style (dictionary): The `typographic`, `baseline` and `size` of the footnote mark. Default is `(typographic: false, baseline: 0em, size: 1em)`.
+///
+/// - slide-id (str, none): The slide and subslide that the citation is on, which touying sets. The footnotes of a subslide are labelled and deduplicated apart from those of every other one, so a label does not wait for the footnotes of the rest of the document. Without it the footnotes of a key are counted over the document.
+///
+/// -> content
+#let _footnote-citation(
+  it,
+  per-page: true,
+  numbering: "[1]",
+  footnote-style: (typographic: false, baseline: 0em, size: 1em),
+  slide-id: none,
+) = context {
+  // A label is part of the footnote's identity, so it must not depend on
+  // the page: with a page-derived label, a citation that moves to another
+  // page between layout iterations gets a new location each time, which
+  // Typst reports as "citation could not be located".
+  let scope = str(it.key) + if slide-id != none { "@" + slide-id }
+  let label-str = "touying-footnote-bib:" + scope + "-"
+  // Each footnote made leaves a mark with the label of its scope, so the query
+  // reads the marks of this scope only, and not those of the whole document.
+  let mark-label-str = "touying-footnote-bib-mark:"
+  let made = query(selector(label(mark-label-str + scope)).before(here()))
+  let reuse = if per-page {
+    made.position(m => m.location().page() == here().page())
+  } else if made.len() > 0 {
+    0
+  }
+  let bibitem = {
+    show: body => {
+      show regex("^\[\d+\]\s"): it => ""
+      body
+    }
+    cite(it.key, form: "full")
+  }
+  box({
+    set super(..footnote-style)
+    if reuse != none {
+      footnote(label(label-str + str(reuse)), numbering: numbering)
+    } else {
+      let new-label = label(label-str + str(made.len()))
+      [#footnote(numbering: numbering, bibitem)#new-label]
+      [#metadata(none)#label(mark-label-str + scope)]
+    }
+  })
+}
 
 /// Display bibliography citations as footnotes.
 /// / Note: #[You still need to register the bibliography globally once. \ If you don't want to show the bibliography, \ use `hide(bibliography(...))` at the end of your document. ]
@@ -186,64 +238,39 @@
   show hide: it => if self != none and not utils.cover-hides-footnote(self) {
     it
   } else {
-    show cite.where(form: "normal"): it2 => context {
-      let n = counter(footnote).get().first() + 1
-      counter(footnote).update(n)
-      let footnote-style = if self != none {
-        self.at("footnote-style", default: auto)
-      } else {
-        auto
-      }
-      if footnote-style == auto {
-        super[#std.numbering(numbering, n)]
-      } else {
-        // See the matching comment in core.typ: calling `footnote-style` directly
-        // on a constructed `footnote(..)` would lay it out for real, double
-        // counting and leaking its own entry. `measure` discards those side
-        // effects and keeps only the width, which is all a placeholder needs.
-        let fake = footnote(numbering: numbering, [])
-        box(width: std.measure(footnote-style(fake)).width)
+    // The label lets touying count the step like a footnote, see
+    // `_count-footnotes` in `src/core/frozen.typ`.
+    show cite.where(form: "normal"): it2 => {
+      [#counter(footnote).step()<touying-covered-citation>]
+      context {
+        // Behind the step, so this is already the number of the footnote.
+        let n = counter(footnote).get().first()
+        let footnote-style = if self != none {
+          self.at("footnote-style", default: auto)
+        } else {
+          auto
+        }
+        if footnote-style == auto {
+          super[#std.numbering(numbering, n)]
+        } else {
+          // See the matching comment in core.typ: calling `footnote-style` directly
+          // on a constructed `footnote(..)` would lay it out for real, double
+          // counting and leaking its own entry. `measure` discards those side
+          // effects and keeps only the width, which is all a placeholder needs.
+          let fake = footnote(numbering: numbering, [])
+          box(width: std.measure(footnote-style(fake)).width)
+        }
       }
     }
     it
   }
 
-  show cite.where(form: "normal"): it => (
-    context {
-      let key = str(it.key)
-      let label-str = "touying-footnote-bib:" + key + "-"
-      let made = query(selector(<touying-footnote-bib>).before(here())).filter(
-        m => m.value == key,
-      )
-      // dedup in slides mode per page. in article mode that is not stable
-      let per-page = (
-        type(self) == dictionary and not self.at("article-mode", default: false)
-      )
-      let reuse = made.position(m => (
-        not per-page or m.location().page() == here().page()
-      ))
-      let bibitem = {
-        show: body => {
-          show regex("^\[\d+\]\s"): it => ""
-          body
-        }
-        cite(it.key, form: "full")
-      }
-      if it.key not in bibliography-visited.get() {
-        bibliography-visited.update(visited => visited + (it.key,))
-      }
-      box({
-        if reuse != none {
-          set super(..footnote-style)
-          footnote(label(label-str + str(reuse)), numbering: numbering)
-        } else {
-          set super(..footnote-style)
-          let new-label = label(label-str + str(made.len()))
-          [#footnote(numbering: numbering, bibitem)#new-label]
-          [#metadata(key)<touying-footnote-bib>]
-        }
-      })
-    }
+  show cite.where(form: "normal"): it => _footnote-citation(
+    it,
+    per-page: type(self) == dictionary
+      and not self.at("article-mode", default: false),
+    numbering: numbering,
+    footnote-style: footnote-style,
   )
 
   body

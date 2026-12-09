@@ -19,6 +19,7 @@ config-methods(
 
     body
   },
+  alert: utils.alert-with-primary-color,
 )
 ```
 
@@ -40,7 +41,9 @@ You can set the title, subtitle, author, date, institution, contact and logo inf
 ```typc
 config-info(
   title: [Title],
+  short-title: [Short Title],
   subtitle: [Subtitle],
+  short-subtitle: [Short Subtitle],
   author: [Authors],
   date: datetime.today(),
   institution: [Institution],
@@ -49,6 +52,8 @@ config-info(
   extra: (supervisor:[Supervisor],),
 )
 ```
+
+`short-title` and `short-subtitle` are for places with little room, like a header or a footer. Both default to `auto`, which falls back to `title` and `subtitle`.
 
 You can even pass extra information, to maintain presentation information not covered by the other attributes.
 
@@ -91,7 +96,7 @@ All of Touying's configuration is passed to a theme through a set of `config-*` 
 `config-article(..)` configures the layout used in article mode, such as floating images to the side, choosing a title block, and passing config fields through to the article theme:
 
 ```typst
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #import themes.article: article-theme
 
@@ -109,29 +114,34 @@ All of Touying's configuration is passed to a theme through a set of `config-*` 
 )
 ```
 
+`title-block-fn: auto` uses the built-in title block, which reads the `document` metadata. While the date is still `auto`, it uses today's date.
+
 In the body, `#article-only[..]`, `#article-text[..]`, `#slides-only[..]` and `#presentation-only[..]` switch content in or out depending on the output target. See [Article Mode](../integration/article-mode) for the full picture.
 
 ## Preambles
 
-The `config-common(preamble: ...)` option runs setup code once, before the first slide of the presentation. This is useful when integrating packages like `codly`:
+The `config-common(preamble: ...)` option runs setup code once, before the first slide of the presentation. This is useful for setting up the counters and states that your slides use, or the ones of a package:
 
 ```typst
 #show: simple-theme.with(
   config-common(preamble: {
-    codly(languages: codly-languages)
+    counter("exercise").update(0)
+    state("notes").update(())
   }),
 )
 ```
 
+You may however also run this outside the preamble.
+
 To run things before every slide use `slide-preamble` and to run code or inject content into every subslide use the `subslide-preamble`. All these run after the header of the respective content's page is laid out, but before any main content of the page.
-You may also specify a `page-preamble` which runs before the header and for each page, even overflown slides or similar.
+You may also specify a `page-preamble` which runs before the header and for each page, even overflown slides.
 
 ## Show-Rule Config Overrides
 
 You can override any configuration for all following slides and the current one, using `#show: touying-set-config.with(...)`, just like you would write a `show`/`set`-rule normally.
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 
 #show: simple-theme.with(aspect-ratio: "16-9")
@@ -166,7 +176,7 @@ Content that is hidden by showing with low alpha value.
 ## Local Config Overrides
 If you want to affect only one specific slide, you can set the config locally via `#slide(config: ...)[...]`.
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 
 >>> #show: simple-theme.with(aspect-ratio: "16-9")
@@ -176,32 +186,32 @@ Only this slide has a light purple background, but the next slide goes back bein
 ]
 ```
 
+### Fields for the setup only
+
+Some fields decide what the whole document is. For example whether the output is going to be a presentation, a handout or an article. They can only be set in the setup show rule, and `touying-set-config` and the config of a slide fail on them with an error: `handout`, `export-mode`, `article-mode`, `article-theme`, `enable-pdfpc`, `enable-mark-warning`, `show-only-notes`, `show-notes-on-second-screen`, `show-bibliography-as-footnote`, `preamble`, `default-preamble`, the whole collection of `article` config and the `init` method.
+
 ## Deferred Config Show Rules
 You may even defer a config change to the beginning of the next slide.
-This is also how `show: appendix` works, but also useful for setting a custom preamble or similar that affects not just the slide's content. (Note that config-common has no effect, you can also write your config dict without it.)
+This is also how `show: appendix` works, but also useful for setting a custom slide preamble or similar that affects not just the slide's content. (Note that config-common has no effect, you can also write your config dict without it.)
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
->>> #import "@preview/codly:1.3.0": *
->>> #import "@preview/codly-languages:0.1.10": *
-
->>> #show: codly-init.with()
 >>> #show: simple-theme.with(aspect-ratio: "16-9")
 == Content Slide
 Some content.
 #show: touying-set-config.with(defer:true, config-common(appendix:true))
 // you can just write `show: appendix`
 == Appendix
-Page counter does no longer increase.
-#show: touying-set-config.with(defer:true, (slide-preamble:{codly(languages: codly-languages)}))
+The page counter no longer increases.
+#show: touying-set-config.with(defer: true, (slide-preamble: [_This line comes from the slide preamble, which the deferred change set._]))
 == Deferred Config Change
-Now we have codly available.
+The preamble was set on the slide before, and runs here.
 ```
 
 ## Frozen Counters
 
-When using animation, figure and theorem counters inside a single slide keep advancing per subslide by default. To freeze a counter (so it does not change between subslides), use:
+Touying freezes the counters of headings, equations, image and table figures and footnotes by default, so they do not change between subslides. Other counters, like the figures of a custom kind or theorem counters, keep advancing per subslide until you freeze them:
 
 ```typst
 config-common(frozen-counters: (counter(figure.where(kind: image)),))
@@ -212,6 +222,14 @@ For custom figure kinds, pass `counter(figure.where(kind: "Name"))` rather than 
 ```typst
 config-common(frozen-counters: (theorem-counter,))
 ```
+
+States are frozen the same way, with `frozen-states`, whatever they hold:
+
+```typst
+config-common(frozen-states: (state("log", ""),))
+```
+
+More details on how freezing works can be found here: [Counters and States in Animations](./dynamic/freezing.md).
 
 Do not confuse `frozen-counters` with `config-common(freeze-slide-counter: true)`: the latter freezes the slide counter itself, keeping a slide from taking up a slide number. See [Slide Counters and Progress](./progress/counters.md).
 

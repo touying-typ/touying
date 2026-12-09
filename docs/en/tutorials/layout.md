@@ -6,7 +6,7 @@ sidebar_position: 4
 
 ## Basic Concepts
 
-To create stylish slides using Typst, it's essential to understand Typst's page model correctly. If you're not concerned with customizing page styles, you can choose to skip this section. However, it's still recommended to go through it.
+To create stylish slides using Typst, it's essential to understand Typst's page model correctly.
 
 Let's illustrate Typst's default page model through a specific example.
 
@@ -34,7 +34,7 @@ Let's illustrate Typst's default page model through a specific example.
 We need to distinguish the following concepts:
 
 1. **Model:** Typst has a model similar to the CSS Box Model, divided into Margin, Padding, and Content. However, padding is not a property of `set page(..)` but is obtained by manually adding `#pad(..)`.
-2. **Margin:** Margins are the edges of the page, divided into top, bottom, left, and right. They are the core of Typst's page model, and all other properties are influenced by margins, especially Header and Footer. Header and Footer are actually located within the Margin.
+2. **Margin:** Margins are the edges of the page, divided into top, bottom, left, and right. They are the core of Typst's page model, and all other properties are influenced by margins, especially Header and Footer. Header and Footer are actually located within the normal page margin.
 4. **Header:** The Header is the content at the top of the page, divided into container and innerbox. We can observe that the edge of the header container and padding does not align but has some space in between, which is actually `header-ascent: 30%`, where the percentage is relative to the margin-top. Additionally, we notice that the header innerbox is actually located at the bottom left corner of the header container, meaning innerbox defaults to `#set align(left + bottom)`.
 5. **Footer:** The Footer is the content at the bottom of the page, similar to the Header but in the opposite direction.
 6. **Place:** The `place` function enables absolute positioning relative to the parent container without affecting other elements inside the parent container. It allows specifying `alignment`, `dx`, and `dy`, making it suitable for placing decorative elements like logos.
@@ -118,7 +118,7 @@ With this approach, we can also query the current page parameters in real-time u
 If you need to divide a page into two or three columns, you can use the `composer` feature provided by the default `slide` function in Touying. The simplest example is as follows:
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 >>> #show: simple-theme
 #slide[
@@ -131,7 +131,7 @@ If you need to divide a page into two or three columns, you can use the `compose
 If you need to change the way columns are divided, you can modify the `composer` parameter of `slide`, where the default parameter is `cols.with(columns: auto, gutter: 1em)`. If we want the left column to take up the remaining width, we can use:
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 >>> #show: simple-theme
 #slide(composer: (1fr, auto))[
@@ -155,7 +155,7 @@ When using multi-column layouts (via `cols` or a manual `grid`), columns with di
 `cols` does not enable `lazy-layout` by default. Pass `lazy-layout: true` to `cols`, then add `lazy-v(1fr)` inside each block:
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 >>> #show: simple-theme
 #cols(lazy-layout: true)[
@@ -185,7 +185,7 @@ This is different from using `v(1fr)` inside `#slide[][]`. The `slide` composer 
 You can also wrap a `grid` with `lazy-layout` directly:
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 >>> #show: simple-theme
 #lazy-layout(grid(
@@ -236,7 +236,7 @@ Use `config-common(breakable: false)` to prevent content from overflowing:
 Related parameters:
 
 - **`clip`** (default `false`): When `true`, content that exceeds the slide height is visually truncated.
-- **`detect-overflow`** (default `true`): When `true`, a layout measurement is performed and a **warning** is emitted if the content height exceeds the available slide height, naming the page, slide and subslide. Compilation is not aborted — the document still builds — which makes it easy to catch overflow early without breaking the build. Set to `false` to avoid the extra layout overhead.
+- **`detect-overflow`** (default `auto`: on when `breakable` is `false`): When on, a layout measurement is performed and a **warning** is emitted if the content height exceeds the available slide height, naming the page, slide and subslide. Compilation is not aborted, the document still builds, which makes it easy to catch overflow early without breaking the build. Set to `false` to avoid the extra layout overhead. On a slide with a ctheorems 2.x environment the width of the environment is not measured.
 
 :::note[Note]
 
@@ -247,7 +247,7 @@ Related parameters:
 You can also dynamically switch these settings mid-presentation using `touying-set-config`:
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 >>> #show: simple-theme.with(config-common(breakable: false))
 == This slide's overflow will be clipped

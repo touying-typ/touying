@@ -1,18 +1,22 @@
 ---
-sidebar_position: 6
+sidebar_position: 18
 ---
 
 # Theorion
 
-Touying can work properly with the [Theorion](https://github.com/OrangeX4/typst-theorion) package, you can directly use the [theorion](https://github.com/OrangeX4/typst-theorion) package. Additionally, you can use `#set heading(numbering: "1.1")` to set numbering for sections and subsections.
+[Theorion](https://github.com/OrangeX4/typst-theorion) makes theorems, definitions, proofs and other environments with numbers. Tell touying about the counter of its theorems, so that the numbers stay the same on every subslide:
 
-**Note: To make animation commands like `#pause` work properly with theorion, you need to use `config-common(frozen-counters: (theorem-counter,))` to bind counters that need to be frozen.**
+```typst
+config-common(frozen-counters: (theorem-counter,))
+```
+
+You can use `#set heading(numbering: "1.1")` to number sections and subsections, and the theorems take their numbers from them.
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.university: *
 #import "@preview/numbly:0.1.0": numbly
-#import "@preview/theorion:0.6.0": *
+#import "@preview/theorion:0.6.0": * //imports also the theorem-counter into scope
 #import cosmos.clouds: *
 #show: show-theorion
 
@@ -69,20 +73,42 @@ Touying can work properly with the [Theorion](https://github.com/OrangeX4/typst-
   $
 ]
 ```
-## Why `frozen-counters` is Required
 
-Touying renders each subslide by re-evaluating slide content. Without `frozen-counters`, Theorion's internal `theorem-counter` would increment on every subslide, causing theorem numbers to jump unexpectedly.
+## Animation inside a theorem
 
-`config-common(frozen-counters: (theorem-counter,))` tells Touying to capture the counter value at the start of each slide and restore it before rendering each subslide, so theorem numbers remain consistent across animation steps.
+Theorion builds the body of a theorem in a `context`, where touying cannot see a `#pause`. So `#theorem[A. #pause B.]` fails with "Unsupported mark ...". Wrap each environment that you animate once, and its body works like any other slide content:
 
-## Multiple Counter Types
+```example
+#import "@preview/touying:0.8.1": *
+#import themes.simple: *
+#import "@preview/theorion:0.6.0": *
+#import cosmos.clouds: *
+#show: show-theorion
+#show: simple-theme.with(
+  aspect-ratio: "16-9",
+  config-common(frozen-counters: (theorem-counter,)),
+)
+#let theorem = touying-reduce.with(theorem)
+#let lemma = touying-reduce.with(lemma)
+#let proof = touying-reduce.with(proof)
 
-If you also have figure counters that should be frozen:
+== Primes
 
-```typst
-config-common(frozen-counters: (theorem-counter, counter(figure.where(kind: image))))
+#theorem(title: "Euclid")[
+  There are infinitely many primes. #pause
+  #lemma[Every $n > 1$ has a prime factor.] <factor>
+]
+
+#proof[
+  Take $P = p_1 p_2 dots p_n + 1$. #pause
+  By @factor some prime divides $P$, but no $p_i$ does.
+]
 ```
 
-## Cosmos Styles
+The same works for `definition`, `corollary`, `example`, `solution` and the other environments, and for `#uncover`, `#only`, `#meanwhile` and so on.
 
-Theorion ships with several visual styles. The example above uses `cosmos.clouds`. Others include `cosmos.fancy`, `cosmos.aurora`, and more. See the [Theorion documentation](https://github.com/OrangeX4/typst-theorion) for details.
+## Good to know
+
+- A counter that takes the levels of the headings, for example after `#set-inherited-levels(1)`, loses its count when it is set back, if no heading with a number has been shown yet. The theorems then restart at 1 on a later subslide, and touying warns that the counter ends with an unexpected value. Add `#set-leading-zero(true)` to keep the count, or put a numbered heading in front of the first theorem.
+- If the last block equation of a proof is still covered, the QED symbol sits on a line of its own below it until the equation shows.
+- Theorion has several visual styles. The example above uses `cosmos.clouds`. Others include `cosmos.fancy`, `cosmos.aurora` and more, see the [Theorion documentation](https://github.com/OrangeX4/typst-theorion).

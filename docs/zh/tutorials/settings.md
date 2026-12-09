@@ -94,7 +94,7 @@ Touying 的所有配置都通过一组 `config-*` 函数传给主题，它们返
 `config-article(..)` 用于配置 article 模式下的排版，例如把图片浮动到侧边、指定标题块，以及把配置字段传给 article 主题：
 
 ```typst
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #import themes.article: article-theme
 
@@ -112,24 +112,24 @@ Touying 的所有配置都通过一组 `config-*` 函数传给主题，它们返
 )
 ```
 
-:::note[注意]
-
 `title-block-fn: auto` 会使用内置的标题块并读取 `document` 元数据；当日期仍为 `auto` 时，会自动使用当天日期。
-
-:::
 
 在正文里，`#article-only[..]`、`#article-text[..]`、`#slides-only[..]` 和 `#presentation-only[..]` 可以按输出目标切换内容。
 
 ## 前言（Preambles）
 
-`config-common(preamble: ...)` 选项在整个演示文稿的第一张幻灯片之前执行一次初始化代码。这在集成 `codly` 等包时非常有用：
+`config-common(preamble: ...)` 选项在整个演示文稿的第一张幻灯片之前执行一次初始化代码。这对于设置你的幻灯片所使用的计数器和状态，或者某个包所使用的计数器和状态很有用：
+
 ```typst
 #show: simple-theme.with(
   config-common(preamble: {
-    codly(languages: codly-languages)
+    counter("exercise").update(0)
+    state("notes").update(())
   }),
 )
 ```
+
+不过不过这些代码也可以放在前言之外运行。
 
 若要在每张幻灯片之前运行代码，请使用 `slide-preamble`；若要在每个子幻灯片中运行代码或注入内容，请使用 `subslide-preamble`。这些前言都在对应页面的页眉排版之后、页面的任何正文内容之前运行。
 你还可以指定 `page-preamble`，它在页眉之前、针对每一页运行，包括溢出的幻灯片页等。
@@ -138,7 +138,7 @@ Touying 的所有配置都通过一组 `config-*` 函数传给主题，它们返
 
 你可以使用 `#show: touying-set-config.with(...)` 覆盖当前及其后所有幻灯片的任意配置，用法与普通的 `show`/`set` 规则相同：
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 
 #show: simple-theme.with(aspect-ratio: "16-9")
@@ -174,7 +174,7 @@ Content that is hidden by showing with low alpha value.
 
 如果你只想影响某一张幻灯片，可以通过 `#slide(config: ...)[...]` 局部设置配置：
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 
 >>> #show: simple-theme.with(aspect-ratio: "16-9")
@@ -184,31 +184,31 @@ Only this slide has a light purple background, but the next slide goes back bein
 ]
 ```
 
+### 仅限初始设置的字段
+
+有些字段决定了整个文档是什么，例如输出的是演示文稿、讲义还是文章。它们只能在初始设置的 show 规则（即文档开头的 `#show: simple-theme.with(..)` 那一行）中设置，对它们使用 `touying-set-config` 或幻灯片的配置会报错：`handout`、`export-mode`、`article-mode`、`article-theme`、`enable-pdfpc`、`enable-mark-warning`、`show-only-notes`、`show-notes-on-second-screen`、`show-bibliography-as-footnote`、`preamble`、`default-preamble`、整个 `article` 配置集合以及 `init` 方法。
+
 ## 延迟配置（Deferred Config Show Rules）
 
-你也可以将配置变更推迟到下一张幻灯片开始时生效。`show: appendix` 正是通过此机制实现的，同样适用于需要在幻灯片内容之外生效的自定义前言等场景。（注意 `config-common` 在此处无效，你也可以不使用它直接书写配置。）
+你也可以将配置变更推迟到下一张幻灯片开始时生效。`show: appendix` 正是通过此机制实现的，同样适用于需要在幻灯片内容之外生效的自定义 slide 前言等场景。（注意 `config-common` 在此处无效，你也可以不使用它直接书写配置。）
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
->>> #import "@preview/codly:1.3.0": *
->>> #import "@preview/codly-languages:0.1.10": *
->>> #show: codly-init.with()
-
 >>> #show: simple-theme.with(aspect-ratio: "16-9")
 == Content Slide
 Some content.
 #show: touying-set-config.with(defer:true, config-common(appendix:true))
 // you can just write `show: appendix`
 == Appendix
-The total slide count no longer increases.
-#show: touying-set-config.with(defer:true, (slide-preamble:{codly(languages: codly-languages)}))
+The page counter no longer increases.
+#show: touying-set-config.with(defer: true, (slide-preamble: [_This line comes from the slide preamble, which the deferred change set._]))
 == Deferred Config Change
-Now we have codly available.
+The preamble was set on the slide before, and runs here.
 ```
 
 ## 冻结计数器
 
-在使用动画时，单张幻灯片内的图表和定理计数器默认会随每个子幻灯片递增。若要冻结某个计数器（使其在子幻灯片之间保持不变），请使用：
+Touying 默认会冻结标题、公式、图片和表格 figure 以及脚注的计数器，因此它们不会在子幻灯片之间变化。其他计数器，例如自定义类型的 figure 或定理计数器，会一直随每个子幻灯片递增，直到你冻结它们：
 ```typst
 config-common(frozen-counters: (counter(figure.where(kind: image)),))
 ```
@@ -217,6 +217,14 @@ config-common(frozen-counters: (counter(figure.where(kind: image)),))
 ```typst
 config-common(frozen-counters: (theorem-counter,))
 ```
+
+状态用 `frozen-states` 以同样的方式冻结，无论它们保存的是什么：
+
+```typst
+config-common(frozen-states: (state("log", ""),))
+```
+
+关于冻结如何工作的更多细节，请参阅：[动画中的计数器与状态](./dynamic/freezing.md)。
 
 注意不要把 `frozen-counters` 和 `config-common(freeze-slide-counter: true)` 混淆：后者冻结的是幻灯片计数器，让这张幻灯片不占用幻灯片编号，详见[幻灯片计数器与进度](./progress/counters.md)。
 

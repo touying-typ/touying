@@ -1,7 +1,7 @@
 #import "/lib.typ": *
 #import themes.simple: *
 #import "@preview/cetz:0.5.0"
-#import "@preview/fletcher:0.5.8" as fletcher: edge, node
+#import "@preview/fletcher:0.6.0" as fletcher: edge, node
 
 // cetz and fletcher bindings for touying
 #let cetz-canvas = touying-reduce.with(cetz)
@@ -21,12 +21,28 @@ There is a #pause in this slide.
   name: name,
 )
 
-#fletcher-diagram({
-  mynode((0, 0), "anchor1")
-  uncover(2, mynode((1, 0), "anchor2"))
+// An edge refers to a node by its name, also when the node is covered on this
+// subslide or comes later in the diagram. Fletcher 0.6 takes its elements as
+// arguments, or as arrays in a code block. A name belongs to one diagram on a
+// page, so the code block form has a slide of its own.
+#fletcher-diagram(
+  mynode((0, 0), <anchor1>),
+  uncover(2, mynode((1, 0), <anchor2>)),
+  uncover(3, edge(<anchor1>, <anchor2>, "->")),
+  edge(<anchor2>, <anchor1>, "--"),
+)
 
-  uncover(3, node("anchor1", "x")) // Assertion failed: node `anchor1` not found.
-  node("anchor2", "y") // Ok.
+== Fletcher in a code block
+
+There is a #pause in this slide.
+
+#meanwhile
+#fletcher-diagram({
+  mynode((0, 0), <anchor1>)
+  (uncover(2, mynode((1, 0), <anchor2>)),)
+
+  (uncover(3, edge(<anchor1>, <anchor2>, "->")),)
+  edge(<anchor2>, <anchor1>, "--")
 })
 
 == Cetz

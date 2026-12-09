@@ -11,7 +11,7 @@ Math equations animate like any other content: write `#pause`, `#meanwhile`, `#o
 Let's start with an example:
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 >>> #show: simple-theme
 #slide[
@@ -35,7 +35,7 @@ The equation is displayed step by step, which suits presenting a derivation one 
 `only`, `uncover`, `effect` and `alternatives` work inside an equation as well:
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 >>> #show: simple-theme
 #slide[
@@ -53,7 +53,7 @@ fields, such as `frac`, `mat`, `vec`, `cases`, `binom`, `root`, `attach`,
 `accent` and the brace family:
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 >>> #show: simple-theme
 #slide[
@@ -91,5 +91,6 @@ See @my-code.
 The figure gives you a caption and a `kind` as well. A label attached directly to the raw block
 still works for `#link(<my-code>)[jump there]`, which needs no figure.
 
-A label on animated content should not be repeated on each subslide. `config-common(label-only-on-last-subslide: ..)` controls which
-element functions' labels are deduplicated.
+A label on animated content should not be repeated on each subslide. Content that is animated inside, such as an equation with a `#pause`, has its designated label on the last subslide, so `@my-code` finds the finished content. On the subslides before it the label is renamed to `<my-code:touying-subslide-1>` for the first, `<my-code:touying-subslide-2>` for the second, and so on. 
+
+Content that is not animated is the same on every subslide and labels are not deduplicated by default. `config-common(label-only-on-last-subslide: ..)` lists the element functions whose label should only appear on the last one. `(figure, math.equation, heading, footnote, context)` are registered by default, where `context` is what not animated reducer or lots 3rd-party package content is. A recall with `subslides:` of content like that is an error. A number counts the subslides of the content itself, from the one where it starts in its slide.

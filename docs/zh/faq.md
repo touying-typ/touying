@@ -13,14 +13,14 @@ sidebar_position: 4
 Touying 提供多个内置主题，通过导入并应用主题函数即可切换：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #show: simple-theme
 = Section
 
 == Slide
 
-Using the simple theme.
+This uses the simple theme.
 ```
 
 其他内置主题包括 `themes.default`、`themes.metropolis`、`themes.aqua`、`themes.dewdrop`、`themes.stargazer`、`themes.university` 等。
@@ -30,13 +30,15 @@ Using the simple theme.
 使用 `config-colors(primary: ...)` 自定义主题的主色调：
 
 ```example
-#import "@preview/touying:0.8.0": *
-#import themes.metropolis: *
-#show: metropolis-theme.with(
+#import "@preview/touying:0.8.1": *
+#import themes.simple: *
+
+#show: simple-theme.with(
   aspect-ratio: "16-9",
   config-colors(primary: rgb("#d94f00")),
   config-info(title: [Custom Color], author: [Author]),
 )
+
 = Section
 
 == Slide
@@ -50,7 +52,7 @@ The header now uses the custom primary color.
 主题颜色保存在 `self.colors` 中。在普通幻灯片正文里，可以用 `touying-fn-wrapper-raw` 包裹一个函数，让 Touying 把当前幻灯片上下文作为 `self` 传入：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #show: simple-theme.with(aspect-ratio: "16-9")
 
@@ -84,7 +86,7 @@ The header now uses the custom primary color.
 使用带 `composer` 参数的 `slide` 将内容分成多列：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #show: simple-theme
 #slide(composer: (1fr, 1fr))[
@@ -106,7 +108,7 @@ The header now uses the custom primary color.
 使用 Typst 的 `place` 函数进行绝对定位：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #show: simple-theme
 #slide[
@@ -123,7 +125,7 @@ The header now uses the custom primary color.
 使用 `utils.fit-to-height` 或 `utils.fit-to-width`：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #show: simple-theme
 #slide[
@@ -144,7 +146,7 @@ The header now uses the custom primary color.
 用 `components.adaptive-columns` 包裹 Typst 内置的 `outline`：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #show: simple-theme.with(aspect-ratio: "16-9")
 == Outline <touying:hidden>
@@ -172,7 +174,7 @@ More content here.
 有些主题在遇到新的一级章节（`=`）时，会自动生成章节页（通常是目录或章节概览）。可以用 `config-common(new-section-slide-fn: none)` 关闭这些自动章节页，然后只保留你手动编写的主目录页：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.metropolis: *
 #show: metropolis-theme.with(
   aspect-ratio: "16-9",
@@ -197,7 +199,7 @@ More content here.
 结合 `numbly` 包和 `#set heading(numbering: ...)`：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #import "@preview/numbly:0.1.0": numbly
 #set heading(numbering: numbly("{1}.", default: "1.1"))
@@ -220,7 +222,7 @@ More content here.
 使用 `components.progressive-outline` 高亮当前章节：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.dewdrop: *
 #show: dewdrop-theme.with(aspect-ratio: "16-9")
 = First Section
@@ -243,7 +245,7 @@ More content here.
 设置 `config-common(show-bibliography-as-footnote: true)`，并在幻灯片放映的末尾自行调用 `#bibliography(..)`。如果你使用的参考文献样式（例如 `"chicago-notes"`）本身就会把引用排成脚注，则不要把这一项设为 `true`。
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #let bib = bytes(
   "@book{knuth,
@@ -280,7 +282,7 @@ This is a famous book. @knuth
 在幻灯片的任意位置使用 `#speaker-note[...]` 函数：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #show: simple-theme
 #slide[
@@ -328,7 +330,7 @@ This is a famous book. @knuth
 大多数主题已经显示幻灯片编号。要改变显示的内容，请使用主题自带的页脚选项（simple 主题是 `footer-right`，参见所用主题的页面）。使用 `utils.slide-counter.display()` 显示当前编号，`utils.last-slide-number` 显示总数：
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 
 #show: simple-theme.with(
@@ -354,7 +356,7 @@ Still counting.
 标签 `<touying:unnumbered>` 会给该标题设置 `numbering: none`，因此它在幻灯片上和目录中都没有编号，其后的标题编号也不会出现空缺。
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 >>> #set heading(numbering: "1.1")
 >>> #show: simple-theme
@@ -374,7 +376,7 @@ This heading has no number.
 在主要内容之后使用 `#show: appendix`。此后的幻灯片不会递增幻灯片计数器：
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 >>>
 >>> #show: simple-theme.with(aspect-ratio: "16-9")
@@ -407,7 +409,7 @@ This slide is in the appendix and does not increment the main counter.
 在 `#slide` 内的内容块之间放置 `#pause`：
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 >>> #show: simple-theme
 #slide[
@@ -428,7 +430,7 @@ This slide is in the appendix and does not increment the main counter.
 使用 `#only("...")` 在特定子幻灯片上显示内容，或用 `#uncover("...")` 显示内容同时保留其占位空间：
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 >>> #show: simple-theme
 #slide[
@@ -446,7 +448,7 @@ This slide is in the appendix and does not increment the main counter.
 `#pause` 使用元数据注入机制，在 `context { ... }` 块内无法正常工作。请改用回调式 `slide` 来访问 `self.subslide`，但此时需要你自己指定 `repeat` 的数量。
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 >>> #show: simple-theme
 #slide(repeat: 3, self => {
@@ -466,10 +468,10 @@ This slide is in the appendix and does not increment the main counter.
 使用 `touying-reduce`（或其别名 `touying-diagram`）包裹 CeTZ canvas，使 Touying 能够为其添加动画。注意动画命令需要写成数组语法 `(•,)`：
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 >>> #show: simple-theme
-#import "@preview/cetz:0.5.2"
+#import "@preview/cetz:0.5.3"
 
 #let cetz-canvas = touying-reduce.with(cetz)
 
@@ -488,10 +490,10 @@ This slide is in the appendix and does not increment the main counter.
 使用 `touying-reduce` 包裹 Fletcher 图表，使 Touying 能够自动查找 Fletcher 的 reducer 绑定：
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 >>> #show: simple-theme
-#import "@preview/fletcher:0.5.8" as fletcher: diagram, node, edge
+#import "@preview/fletcher:0.6.0" as fletcher: diagram, node, edge
 
 #let fletcher-diagram = touying-reduce.with(fletcher)
 
@@ -511,7 +513,7 @@ This slide is in the appendix and does not increment the main counter.
 使用 `#alternatives` 在不同版本的内容之间切换：
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 >>> #show: simple-theme
 #slide[
@@ -541,7 +543,7 @@ This slide is in the appendix and does not increment the main counter.
 在主题设置之前或之后使用 `#set text(...)` 规则：
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.metropolis: *
 >>>
 >>> #show: metropolis-theme.with(
@@ -569,7 +571,7 @@ Text now uses the custom font.
 使用 `#set par(justify: true)`：
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 >>> #show: simple-theme
 
@@ -590,7 +592,7 @@ Text now uses the custom font.
 设置 `config-common(new-section-slide-fn: none)`：
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.metropolis: *
 >>>
 #show: metropolis-theme.with(
@@ -611,7 +613,7 @@ No automatic section slide was created for the `= Section` heading.
 Touying 默认使用 `config-common(receive-body-for-new-section-slide-fn: false)`（更深层的小节同理），这意味着你为某个带章节幻灯片的章节写下的内容会被放到另一张幻灯片上。如果希望把内容写进章节幻灯片本身，可以把上面这一项设为 `true`。
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.metropolis: *
 >>>
 #show: metropolis-theme.with(
@@ -637,7 +639,7 @@ And this works normally.
 因此，它适合用在目录页这类“需要出现在 PDF 中，但不希望进入目录/书签，也不希望额外生成章节页”的幻灯片标题上：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #show: simple-theme
 == Outline <touying:hidden>
@@ -658,7 +660,7 @@ Hello, Touying!
 使用 `<touying:unoutlined>` 标签：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #show: simple-theme
 == Outline <touying:hidden>
@@ -685,7 +687,7 @@ Also appears in the outline.
 使用 `config-common(slide-level: ...)`，默认值因主题而异：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #show: simple-theme.with(
   aspect-ratio: "16-9",
@@ -709,7 +711,7 @@ Sub-subheadings do not create new slides.
 使用 `config-page(header: ..., footer: ...)`：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.default: *
 #show: default-theme.with(
   aspect-ratio: "16-9",
@@ -740,7 +742,7 @@ Slide with a custom header and footer.
 配合使用的参数：
 
 - **`clip`**（默认 `false`）：设为 `true` 时，超出幻灯片高度的内容会被视觉截断。
-- **`detect-overflow`**（默认 `true`）：设为 `true` 时，会通过布局测量检测溢出，一旦内容高度超出幻灯片高度就会发出警告，便于及早发现问题（编译仍会继续）；设为 `false` 可避免额外的布局开销。
+- **`detect-overflow`**（默认 `auto`：`breakable` 为 `false` 时开启）：开启时，会通过布局测量检测溢出，一旦内容高度超出幻灯片高度就会发出警告，便于及早发现问题（编译仍会继续）；设为 `false` 可避免额外的布局开销。
 
 ```typst
 // Prevent overflow, warn on overflow (default behavior when breakable: false)
@@ -762,7 +764,7 @@ Slide with a custom header and footer.
 也可以在演示文稿中途通过 `touying-set-config` 切换：
 
 ```example
->>> #import "@preview/touying:0.8.0": *
+>>> #import "@preview/touying:0.8.1": *
 >>> #import themes.simple: *
 >>> #show: simple-theme.with(config-common(breakable: false))
 == This slide's overflow will be clipped
@@ -778,7 +780,7 @@ Slide with a custom header and footer.
 使用 `config-methods(cover: utils.alpha-changing-cover)` 配置，使被隐藏的内容以低透明度形式显示：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 
 #show: simple-theme.with(
@@ -815,7 +817,7 @@ This content is shown with a low alpha cover.
 `config-common(preamble: ...)` 只在整个演示文稿的第一张幻灯片之前执行一次。每个子幻灯片之前的内容由主题决定：例如 `simple` 在那里显示幻灯片标题，并提供自己的 `subslide-preamble` 参数：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 
 #show: simple-theme.with(
@@ -842,20 +844,25 @@ More content.
 当 `horizontal-line-to-pagebreak: true` 时，可以在标题之间使用 `---` 来创建新幻灯片：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
-#show: simple-theme
-= Section
 
-== First Slide
+#show: simple-theme.with(
+  aspect-ratio: "16-9",
+  config-common(horizontal-line-to-pagebreak: true),
+)
+
+= First Section
+
+== Slide One
 
 Content here.
 
 ---
 
-== Second Slide
+== Slide Two
 
-Created by `---`.
+Separated by horizontal rule.
 ```
 
 ---
@@ -906,7 +913,7 @@ tt run
 使用 `config-info(...)`：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.metropolis: *
 #show: metropolis-theme.with(
   aspect-ratio: "16-9",
@@ -932,7 +939,7 @@ Content here.
 使用 `touying-set-config` 包裹需要更改的内容：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #show: simple-theme
 #slide[
@@ -955,7 +962,7 @@ Content here.
 在需要获取配置的位置使用 `touying-get-config`。由于配置只能在 `context` 时机访问，因此基于此进行计算可能会导致问题。
 > 如果在含有局部配置的幻灯片内调用此函数，返回的将是局部配置，而非全局配置。
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 #show: simple-theme.with(
   config-info(author: "Beautiful Name")
@@ -989,7 +996,7 @@ typst watch slides.typ
 
 ```typst
 // main.typ
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.simple: *
 
 #show: simple-theme.with(aspect-ratio: "16-9")
@@ -1006,7 +1013,7 @@ typst watch slides.typ
 使用 `utils.display-current-heading(...)` 或 `utils.display-current-short-heading(...)`：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import themes.default: *
 #show: default-theme.with(
   aspect-ratio: "16-9",
@@ -1028,7 +1035,7 @@ The header shows the current section name.
 正常导入两个包并在幻灯片中使用 `#pin`/`#pinit-highlight`：
 
 ```example
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 #import "@preview/pinit:0.2.2": *
 #import themes.simple: *
 
@@ -1059,7 +1066,7 @@ Touying 使用 `uniwarn` 来处理其命名空间为 `touying` 的警告。
 我们在 Touying 中绑定了相关函数，因此你可以直接这样做：
 
 ```typst
-#import "@preview/touying:0.8.0": *
+#import "@preview/touying:0.8.1": *
 
 // 禁用 Touying 发出的警告
 #touying-disable-warnings()
