@@ -302,7 +302,7 @@ Compile with `--input export-mode=handout` to see the handout.
   #counted.update(5) #doubled.update(3)
   #context disp-cnt()
   #pause
-  #counted.update(n => n + 2) 
+  #counted.update(n => n + 2)
   #doubled.update(n => n * 2)
   #context disp-cnt()
   ```,
