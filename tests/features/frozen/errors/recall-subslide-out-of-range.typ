@@ -1,4 +1,4 @@
-// A number counts the subslides of the slide. Content that has no label for the
+// A number counts the subslides of the content itself. Content that has no label for the
 // subslide asked for is an error, and the steps of the content itself are
 // counted with `base`.
 #import "/lib.typ": *

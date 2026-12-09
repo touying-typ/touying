@@ -2,10 +2,13 @@
 // reference finds one element. Content is animated if it has a `#pause` or the like
 // inside, a figure, an equation, a theorem, the result of a raw wrapper, a reducer.
 // On the subslides before the last the label is not dropped but renamed to
-// `<label:touying-subslide-N>` for the subslide N, and `touying-recall(<label>,
-// subslides: N)` shows what the slide had on subslide N, with the number it has
-// there, like a reference to that element would. The last subslide has the label
-// itself, so `subslides:` of the last one finds that. Content that is not
+// `<label:touying-subslide-N>` for the subslide N of the content, and
+// `touying-recall(<label>, subslides: N)` shows what the content had on its
+// subslide N, with the number it has there, like a reference to that element
+// would. The subslides are those of the content itself, as its own pauses make
+// them, and the first is the one where the content starts: a slide that covers
+// the content before has no copy of it to recall there. The last subslide has the
+// label itself, so `subslides:` of the last one finds that. Content that is not
 // animated is the same on every subslide and only has the label of the option
 // `label-only-on-last-subslide`, which has `context` for a reducer, so a static figure
 // leaves no renamed labels, and
@@ -90,13 +93,22 @@
     let count(name) = query(label(name)).len()
     // The label itself is on the last subslide once, the earlier subslides have a
     // name of their own, and nothing is left over.
-    for name in ("fig", "eq", "wrapped", "drawn") {
+    // Each of them starts where the one before it stops, as the pauses of the
+    // slide come one after the other, so the number of subslides before the last
+    // is the number of subslides of the slide from its start.
+    for (name, copies) in (
+      ("fig", 4),
+      ("eq", 3),
+      ("wrapped", 2),
+      ("drawn", 1),
+    ) {
       assert.eq(count(name), 1, message: name)
-      for subslide in range(1, 3) {
+      for subslide in range(1, copies + 1) {
         let renamed = name + ":touying-subslide-" + str(subslide)
         assert.eq(count(renamed), 1, message: renamed)
       }
-      assert.eq(count(name + ":touying-subslide-5"), 0, message: name + " 5")
+      let after = name + ":touying-subslide-" + str(copies + 1)
+      assert.eq(count(after), 0, message: after)
     }
     // Content that is not animated has its label once, and no other.
     for name in ("static", "static-wrapped", "static-drawn") {
@@ -141,5 +153,29 @@
     assert.eq(at("copy-fig-last"), at("fig"))
     let eq-at(name) = counter(math.equation).at(label(name))
     assert.eq(eq-at("copy-eq"), eq-at("eq:touying-subslide-2"))
+  }
+]
+
+// Content that the slide covers on its first subslides starts where it shows up,
+// and its subslides are counted from there. The slide has three subslides, the
+// figure starts on the second, so it has one copy of its own before the last. The
+// cover of its caption is not part of what a query gives back, see
+// `_recalled-caption-cover`; it is seen on the pages, not here.
+#slide[
+  Before
+  #pause
+  #figure([Late #pause more], caption: [Late])<late>
+]
+
+#slide[
+  #touying-recall(<late>, subslides: 1)<late-one>
+  #touying-recall(<late>, subslides: 2)<late-two>
+  #context {
+    let count(name) = query(label(name)).len()
+    assert.eq(count("late"), 1)
+    assert.eq(count("late:touying-subslide-1"), 1)
+    assert.eq(count("late:touying-subslide-2"), 0)
+    assert.eq(count("late-one"), 1)
+    assert.eq(count("late-two"), 1)
   }
 ]

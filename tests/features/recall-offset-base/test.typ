@@ -1,6 +1,9 @@
 // Content recall has an inlined resolver in slide parsing and a shared one in
 // article rendering. Negative indices count from the number of stages, while
 // the parser reports an absolute final counter that already includes `base`.
+//
+// The default `base: 1` is the content in its own frame, and `base: auto` is the
+// subslide that holds the recall.
 
 #import "/lib.typ": *
 #import themes.simple: *
@@ -47,4 +50,28 @@
   // waypoint's stage at absolute position 4, not a doubly shifted position.
   assert.eq(query(label("recall-offset-wp-a")).len(), 1)
   assert.eq(query(label("recall-offset-wp-b")).len(), 2)
+}
+
+== Source of the default and surrounding base
+
+#block[
+  #only(1)[first #label("base-first")]
+  #pause
+  #only(2)[last #label("base-last")]
+] <base-source>
+
+== Recalled in its own frame
+
+#touying-recall(<base-source>, subslides: -1)
+
+== Recalled at the surrounding subslide
+
+#touying-recall(<base-source>, base: auto, subslides: -1)
+#pause
+Second subslide.
+
+#context {
+  // The source holds each stage once, and each recall adds its copy of the last.
+  assert.eq(query(label("base-first")).len(), 1)
+  assert.eq(query(label("base-last")).len(), 3)
 }

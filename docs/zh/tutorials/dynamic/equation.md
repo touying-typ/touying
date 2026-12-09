@@ -93,4 +93,4 @@ figure 同时还会给你一个 caption 和一个 `kind`。如果直接把 label
 
 带动画的内容上的 label 不应该在每张子幻灯片上都重复出现。内部带有动画的内容，例如含有 `#pause` 的公式，会把它指定的 label 放在最后一个子幻灯片上，因此 `@my-code` 找到的是完成后的内容。在它之前的子幻灯片上，label 会被重命名：第一个为 `<my-code:touying-subslide-1>`，第二个为 `<my-code:touying-subslide-2>`，依此类推。
 
-不带动画的内容在每个子幻灯片上都相同，默认情况下其 label 不会被去重。`config-common(label-only-on-last-subslide: ..)` 列出哪些元素函数的 label 只应出现在最后一个子幻灯片上。默认注册的是 `(figure, math.equation, heading, footnote, context)`，其中 `context` 涵盖不带动画的 reducer 以及许多第三方包的输出。对这类内容使用带 `subslides:` 的 recall 会报错。数字指的是该幻灯片内子幻灯片的序号。
+不带动画的内容在每个子幻灯片上都相同，默认情况下其 label 不会被去重。`config-common(label-only-on-last-subslide: ..)` 列出哪些元素函数的 label 只应出现在最后一个子幻灯片上。默认注册的是 `(figure, math.equation, heading, footnote, context)`，其中 `context` 涵盖不带动画的 reducer 以及许多第三方包的输出。对这类内容使用带 `subslides:` 的 recall 会报错。数字指的是内容自身的子幻灯片序号，从它在幻灯片中开始的那一个起算。

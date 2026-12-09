@@ -202,7 +202,9 @@
 ///
 ///   For labelled content, `none`/`auto`, `int`, a `label`, and waypoint markers
 ///   (`get-first(<wp>)`, `get-last(<wp>)`, etc.) are supported. A positive `int`
-///   counts the subslides of the slide the content is on, and a `label` or
+///   counts the subslides of the content itself, as its own pauses make them,
+///   from the one where it starts in its slide: a slide that covers the content
+///   before that has no copy of it to recall. A `label` or
 ///   waypoint marker is resolved against the recalled content's *own*
 ///   waypoints, not the original slide's. A waypoint range (a bare label,
 ///   or one whose marker doesn't pin a single subslide) collapses to its
@@ -223,16 +225,25 @@
 ///   it, and the content plays the same way as in its slide. Only used by the
 ///   reducer/labeled-content fallback that lays the content out again (a
 ///   whole-slide recall replays the original slide's own numbering).
-///   - `auto` (default): `1`, the content starts on the first subslide.
+///   - `1` (default): the content in its own frame, which starts on the first
+///     subslide. Animated labelled content is the copy that its slide made,
+///     which counts its own subslides, and content without such a copy is laid
+///     out again starting there.
+///   - `auto`: the surrounding subslide, the one of the slide that holds the
+///     recall. The content is laid out again and starts there.
 ///   - `int`: explicit offset, e.g. `base: 3` makes the first pause
 ///     create subslide 4 instead of 2.
+///
+/// A recalled figure has its caption covered where its slide covers it, supplement
+/// and number included, if the cover hides. Cover methods that recolour or paint
+/// are not respected in a recall yet.
 ///
 /// The reducer/labeled-content fallback has no visibility of its own — it's
 /// always shown once the point it's textually placed at is reached (like
 /// ordinary content gated by a `#pause`), never hiding again on its own.
 ///
 /// -> content
-#let touying-recall(lbl, subslides: auto, base: auto) = box[#metadata((
+#let touying-recall(lbl, subslides: auto, base: 1) = box[#metadata((
   kind: "touying-slide-recaller",
   label: if type(lbl) == label {
     str(lbl)

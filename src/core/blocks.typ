@@ -184,7 +184,7 @@
   supplement: auto,
   mitex,
   body,
-) = [#metadata((
+) = box([#metadata((
   kind: "touying-mitex",
   block: block,
   numbering: numbering,
@@ -201,7 +201,7 @@
       panic("Unsupported type: " + str(type(body)))
     }
   },
-))<touying-temporary-mark>]
+))<touying-temporary-mark>])
 
 
 /// Animated code block. Use a comment-style `pause` or `meanwhile` on its own line to insert animation markers.
@@ -228,7 +228,7 @@
   fill-empty-lines: true,
   simple: false,
   body,
-) = [#metadata((
+) = box([#metadata((
   kind: "touying-raw",
   block: if type(body) == content and body.has("block") { body.block } else {
     block
@@ -251,7 +251,7 @@
       panic("Unsupported type: " + str(type(body)))
     }
   },
-))<touying-temporary-mark>]
+))<touying-temporary-mark>])
 
 
 /// Extend external packages with `pause` and `meanwhile` animation support.

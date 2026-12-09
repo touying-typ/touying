@@ -250,6 +250,61 @@
   str(lbl) + ":touying-subslide-" + str(subslide),
 )
 
+/// The function that covers the caption of a figure, supplement and numbering
+/// included. A caption cannot be covered by rebuilding it, as its supplement and
+/// number are made during layout, so it is a show rule around the figure.
+///
+/// - self (dictionary): The presentation context.
+///
+/// -> function
+#let _make-cover-caption(self) = if (
+  utils.cover-kind(self.methods.cover) == "recolour"
+) {
+  self.methods.cover.with(self: utils.cover-caption-query)
+} else {
+  let cover = self.methods.cover.with(self: self)
+  it => {
+    show figure.caption: _cap => cover(_cap)
+    it
+  }
+}
+
+/// Whether nothing of the content is shown: all of it is inside a `hide`, or is
+/// a space or a mark. The walk through a figure covers its caption as it goes, so
+/// a caption that is hidden all through is one that the slide covers whole, and
+/// what is read here is the same in the slide and in a copy that a query found.
+///
+/// - it (any): The content.
+///
+/// -> bool
+#let _all-hidden(it) = {
+  if type(it) != content { return false }
+  if it.func() == hide { return true }
+  if tree.is-space(it) or tree.is-parbreak(it) or tree.is-metadata(it) {
+    return true
+  }
+  let kids = tree.children-of(it)
+  kids.len() > 0 and kids.all(_all-hidden)
+}
+
+/// The cover to put around a figure that is recalled at a subslide of its own, or
+/// nothing. The slide covers a caption that is hidden all through with a show
+/// rule around the figure, so that its supplement and number go too. A query does
+/// not give the show rule back, so a recalled figure would show them. The caption
+/// of the figure tells, see `_all-hidden`. Only a cover that hides leaves a `hide`
+/// to read, so a colour-changing or painted cover is not respected here.
+///
+/// - it (content): The figure that a query found.
+/// - cover-caption (function): The cover of a caption, see `_make-cover-caption`.
+///
+/// -> function
+#let _recalled-caption-cover(it, cover-caption) = if (
+  type(it) == content
+    and it.func() == figure
+    and it.at("caption", default: none) != none
+    and _all-hidden(it.caption)
+) { cover-caption } else { x => x }
+
 /// Whether the slide is on a subslide before its last, where a label of the
 /// content has to be held back.
 ///
@@ -261,7 +316,11 @@
 )
 
 /// The label that animated content with the label `lbl` has on this subslide: the
-/// label itself on the last subslide, and the name of the subslide before it.
+/// label itself on the last subslide, and the name of the subslide of the content
+/// before it. The subslides of the content are counted from the one where the
+/// content starts, `start`, as its own pauses make them, and not from the first of
+/// the slide. A subslide before that has no copy of the content to recall, as the
+/// slide covers it there, so it has no label.
 /// Content is animated if it has a pause, a waypoint or the like inside, and it
 /// is then always renamed, whatever its element function is, as the elements of
 /// the subslides differ and a recall may ask for any of them. Content that is
@@ -270,10 +329,15 @@
 ///
 /// - self (dictionary): The presentation context.
 /// - lbl (label): The label the user wrote.
+/// - start (int): The subslide of the slide where the content starts.
 ///
-/// -> label
-#let get-subslide-label(self, lbl) = if _is-before-last-subslide(self) {
-  get-subslide-label-name(lbl, self.subslide)
+/// -> label, none
+#let get-subslide-label(self, lbl, start: 1) = if (
+  _is-before-last-subslide(self)
+) {
+  if self.subslide < start { none } else {
+    get-subslide-label-name(lbl, self.subslide - start + 1)
+  }
 } else { lbl }
 
 /// What a rebuilt child does with its label, for the `labeled` of `tree.rebuild`:
@@ -284,16 +348,20 @@
 ///
 /// - self (dictionary): The presentation context.
 /// - child (any): The child.
+/// - start (int): The subslide of the slide where the child starts, which its own
+///   subslides are counted from, see `get-subslide-label`.
 ///
 /// -> bool, label
-#let get-rebuilt-label(self, child) = {
+#let get-rebuilt-label(self, child, start: 1) = {
   if type(child) != content or not _is-before-last-subslide(self) {
     return true
   }
   let lbl = child.at("label", default: none)
   if lbl == none or lbl == <touying-temporary-mark> { return true }
   if tree.has-touying-mark(child) {
-    get-subslide-label-name(lbl, self.subslide)
+    if self.subslide < start { false } else {
+      get-subslide-label-name(lbl, self.subslide - start + 1)
+    }
   } else {
     label-on-this-subslide(self, child.func())
   }
@@ -342,9 +410,26 @@
   outline(..fields, target: selector.or(_outline-limited, ..parts))
 }
 
+/// The show rule of an outline entry that lists a figure as it is: a slide covers
+/// the caption of a figure on the subslides where it is not shown, and a copy of
+/// the figure keeps that cover, but an outline lists what the figure is called,
+/// whether its caption happens to be covered where the outline is.
+///
+/// - it (content): An outline entry.
+///
+/// -> content
+#let _uncover-outline-entry(it) = if it.element.func() == figure {
+  // The walk through a figure hides its caption element itself, so what is
+  // inside the `hide` can be a caption again, whose body is what is listed.
+  show hide: covered => if covered.body.func() == figure.caption {
+    covered.body.body
+  } else { covered.body }
+  it
+} else { it }
+
 /// Make the outlines in a page list only the elements that are not copies, if
-/// `outline-only-on-last-subslide` is on. Pages that are copies carry a pair of
-/// marks around their body.
+/// `outline-only-on-last-subslide` is on, and list the captions of figures
+/// uncovered. Pages that are copies carry a pair of marks around their body.
 ///
 /// - self (dictionary): The presentation context.
 /// - body (content): The content of one page.
@@ -352,13 +437,17 @@
 ///
 /// -> content
 #let limit-outlines(self, body, is-copy: false) = {
-  if not self.at("outline-only-on-last-subslide", default: false) {
-    return body
+  // A `return` would leave the show rule behind, so the page is built as the
+  // content of the block.
+  show outline.entry: _uncover-outline-entry
+  if self.at("outline-only-on-last-subslide", default: false) {
+    show outline: _limit-outline
+    if is-copy [#metadata(true)<touying-outline-copy>]
+    body
+    if is-copy [#metadata(false)<touying-outline-copy>]
+  } else {
+    body
   }
-  show outline: _limit-outline
-  if is-copy [#metadata(true)<touying-outline-copy>]
-  body
-  if is-copy [#metadata(false)<touying-outline-copy>]
 }
 
 
@@ -1411,6 +1500,23 @@
 }
 
 
+/// The label that the user wrote after the call of `touying-equation`,
+/// `touying-mitex` or `touying-raw`, or `none`. After the call the label is on a
+/// box around the mark, which gives it to the mark as `new-label`. Written in
+/// front of a mark that has no box around it, it replaces the label of the mark.
+///
+/// - mark (content): The mark.
+///
+/// -> label, none
+#let _block-mark-label(mark) = {
+  let new-label = mark.value.at("new-label", default: none)
+  if new-label != none { return new-label }
+  if mark.has("label") and mark.label != <touying-temporary-mark> {
+    mark.label
+  }
+}
+
+
 /// Parse touying equation content and extract animation repetitions
 ///
 /// Processes equation content with pause and meanwhile markers, returning
@@ -1505,10 +1611,12 @@
         ),
     ),
   )
-  if (
-    eqt-metadata.has("label") and eqt-metadata.label != <touying-temporary-mark>
-  ) {
-    equation = [#equation#get-subslide-label(self, eqt-metadata.label)]
+  if _block-mark-label(eqt-metadata) != none {
+    equation = [#equation#get-subslide-label(
+        self,
+        _block-mark-label(eqt-metadata),
+        start: base,
+      )]
   }
   parsed-results.push(equation)
   max-repetitions = calc.max(max-repetitions, repetitions)
@@ -1599,10 +1707,12 @@
       .to-dict(),
     result.sum(default: ""),
   )
-  if (
-    eqt-metadata.has("label") and eqt-metadata.label != <touying-temporary-mark>
-  ) {
-    equation = [#equation#get-subslide-label(self, eqt-metadata.label)]
+  if _block-mark-label(eqt-metadata) != none {
+    equation = [#equation#get-subslide-label(
+        self,
+        _block-mark-label(eqt-metadata),
+        start: base,
+      )]
   }
   parsed-results.push(equation)
   max-repetitions = calc.max(max-repetitions, repetitions)
@@ -1711,10 +1821,12 @@
     block: raw-data.block,
     ..if raw-data.lang != auto { (lang: raw-data.lang) },
   )
-  if (
-    raw-metadata.has("label") and raw-metadata.label != <touying-temporary-mark>
-  ) {
-    raw-block = [#raw-block#get-subslide-label(self, raw-metadata.label)]
+  if _block-mark-label(raw-metadata) != none {
+    raw-block = [#raw-block#get-subslide-label(
+        self,
+        _block-mark-label(raw-metadata),
+        start: base,
+      )]
   }
   parsed-results.push(raw-block)
   max-repetitions = calc.max(max-repetitions, repetitions)
@@ -1732,13 +1844,13 @@
 /// - bodies (array): The positional arguments, parsed for this subslide.
 ///
 /// -> any
-#let _call-raw-wrapper(self, mark, bodies) = {
+#let _call-raw-wrapper(self, mark, bodies, start: 1) = {
   let rendered = (mark.fn)(self: self, ..bodies, ..mark.args.named())
   if mark.at("new-label", default: none) != none and type(rendered) == content {
     // What is animated inside is renamed on the subslides before the last. What
     // is not has the label of its element function, as the others.
     let label-here = if tree.has-touying-mark(mark.args.pos()) {
-      get-subslide-label(self, mark.new-label)
+      get-subslide-label(self, mark.new-label, start: start)
     } else if label-on-this-subslide(self, rendered.func()) {
       mark.new-label
     }
@@ -2150,7 +2262,7 @@
   show-delayed-wrapper: false,
   ..bodies,
 ) = {
-  let labeled(child) = get-rebuilt-label(self, child)
+  let labeled(child, start) = get-rebuilt-label(self, child, start: start)
   // Determine the "real" recall-relevant label for `child`, if any, and —
   // only on the slide's own last subslide, to avoid attaching the same
   // real label more than once across multiple rendered pages — emit an
@@ -2302,33 +2414,37 @@
       // A subslide of animated content is the element that the slide had there,
       // which carries a label of its own. Its numbers are those of a reference.
       let by-subslide = if (
-        type(recall-subslide) == int and recall-base == auto
+        type(recall-subslide) == int and recall-base == 1
       ) {
         _query-recalled(raw-label, recall-subslide)
       } else { () }
       if by-subslide.len() > 0 {
+        let recalled = labelled(by-subslide.first())
         travel(
-          labelled(by-subslide.first()),
+          _recalled-caption-cover(
+            by-subslide.first(),
+            _make-cover-caption(self),
+          )(recalled),
           by-subslide.first().location(),
           by-subslide.first(),
           is-rebuilt: new-label != none,
         )
       } else if breadcrumb-found.len() > 0 {
-        // A plain number counts the subslides of the slide, which the labels of
-        // the content name. `base` says where the content starts in the slide,
-        // so that the absolute numbers in it are shifted.
+        // A plain number counts the subslides of the content itself, which the
+        // labels of the content name. `base` says where the content starts in
+        // the slide, so that the absolute numbers in it are shifted.
         if (
           type(recall-subslide) == int
             and recall-subslide > 0
-            and recall-base == auto
+            and recall-base == 1
         ) {
           panic(
             "touying-recall: label "
               + repr(raw-label)
               + " has no subslide "
               + str(recall-subslide)
-              + " in the slide. A number counts the subslides of the slide, "
-              + "and `base` says at which subslide the content starts.",
+              + ". A number counts the subslides of the content itself, "
+              + "and `base` says at which subslide of the slide it starts.",
           )
         }
         let raw-content = breadcrumb-found.first().value.content
@@ -2338,7 +2454,11 @@
           waypoints: (:),
           subslide: 1,
         )
-        let render-base = if recall-base == auto { 1 } else {
+        // `1` is the content in its own frame, which starts on the first
+        // subslide, and `auto` is the subslide that holds the recall.
+        let render-base = if recall-base == auto {
+          self.at("subslide", default: 1)
+        } else {
           recall-base
         }
         // Inlined from _prepare-render-context/_render-at-subslide
@@ -2653,16 +2773,7 @@
   // get cover function from self
   let cover = self.methods.cover.with(self: self)
   // the cover method applied to a figure to cover its caption with supplement and numbering when it should be fully covered.
-  let cover-caption = if (
-    utils.cover-kind(self.methods.cover) == "recolour"
-  ) {
-    self.methods.cover.with(self: utils.cover-caption-query)
-  } else {
-    it => {
-      show figure.caption: _cap => cover(_cap)
-      it
-    }
-  }
+  let cover-caption = _make-cover-caption(self)
 
   // Main parsing loop: process each content item and handle animations
   for item in bodies {
@@ -2751,7 +2862,12 @@
     for _child_i in range(children.len()) {
       let child = _bare-reducer(tree.unwrap-labelled-mark(
         children.at(_child_i),
-        ("touying-slide-recaller", "touying-fn-wrapper-raw"),
+        (
+          "touying-slide-recaller",
+          "touying-fn-wrapper-raw",
+          "touying-mitex",
+          "touying-raw",
+        ),
       ))
       let recall-breadcrumb = maybe-build-recall-breadcrumb(child)
       if recall-breadcrumb != none {
@@ -2856,7 +2972,7 @@
             if is-animated {
               tree.relabel(
                 cont,
-                get-subslide-label(self, real-label),
+                get-subslide-label(self, real-label, start: repetitions),
                 inline: true,
               )
             } else if label-on-this-subslide(
@@ -3349,11 +3465,18 @@
               show-delayed-wrapper: show-delayed-wrapper,
               ..raw-bodies,
             )
-            result.push(_call-raw-wrapper(self, child.value, conts2))
+            result.push(
+              _call-raw-wrapper(self, child.value, conts2, start: repetitions),
+            )
             has-fn-wrapper = true
             max-repetitions = calc.max(max-repetitions, inner-max-repetitions2)
           } else {
-            let rendered = _call-raw-wrapper(self, child.value, conts)
+            let rendered = _call-raw-wrapper(
+              self,
+              child.value,
+              conts,
+              start: repetitions,
+            )
             if would-be-hidden {
               hidden-parts.push(rendered)
             } else {
@@ -3644,7 +3767,7 @@
           need-cover,
           (child, cont) => tree.reconstruct(
             child,
-            labeled: labeled(child),
+            labeled: labeled(child, repetitions),
             cont,
           ),
         )
@@ -3693,7 +3816,7 @@
           need-cover,
           (child, conts) => tree.reconstruct-table-like(
             child,
-            labeled: labeled(child),
+            labeled: labeled(child, repetitions),
             conts,
           ),
         )
@@ -3725,7 +3848,7 @@
         // this one footnote survives.
         let rebuilt = tree.reconstruct(
           named: true,
-          labeled: labeled(child),
+          labeled: labeled(child, repetitions),
           child,
           child.body,
         )
@@ -3863,58 +3986,53 @@
           index,
           need-cover,
           (child, cont) => if is-figure {
-            tree.rebuild(labeled: labeled(child), child, cont)
+            tree.rebuild(labeled: labeled(child, repetitions), child, cont)
           } else {
             tree.reconstruct(
               named: true,
-              labeled: labeled(child),
+              labeled: labeled(child, repetitions),
               child,
               cont,
             )
           },
         )
-        // Cover a figure's caption when none of it is on this subslide. The
-        // caption sits after the body, so it is parsed from where the body
-        // ended; `calc.min` of that start against where the caption ends is
-        // the same test the other branches use to honour a `#meanwhile`, which
-        // rewinds the counter and can be wound forward again by a later
-        // `#pause`.
+        // Cover a figure's caption when none of it is on this subslide, and with
+        // it the supplement and number that the caption gets during layout.
         if (
           is-figure
             and child.at("caption", default: none) != none
             and need-cover
+            and repetitions <= index
         ) {
-          let (_, _, _, after-body, ..) = (
-            _parse-content-into-results-and-repetitions(
-              self: self,
-              need-cover: false,
-              base: repetitions,
-              base-last-subslide: last-subslide,
-              index: index,
-              child.body,
+          if utils.cover-kind(self.methods.cover) == "hide" {
+            // The walk covered the caption's content as it went, so the caption
+            // is hidden whole where all of its content is. A copy of the figure
+            // that a query finds has the same caption, and a recall reads it.
+            if _all-hidden(tree.children-of(reconstructed).at(1)) {
+              reconstructed = cover-caption(reconstructed)
+            }
+          } else {
+            // A cover that does not hide leaves nothing to read, so the caption
+            // is covered when no part of it is on this subslide. The caption sits
+            // after the body, so it is parsed from where the body ended;
+            // `calc.min` of that start against where the caption ends is the same
+            // test the other branches use to honour a `#meanwhile`, which rewinds
+            // the counter and can be wound forward again by a later `#pause`.
+            let (_, _, _, after-body, ..) = (
+              _parse-content-into-results-and-repetitions(
+                self: self,
+                need-cover: false,
+                base: repetitions,
+                base-last-subslide: last-subslide,
+                index: index,
+                child.body,
+              )
             )
-          )
-          // `caption-min` is the lowest the counter reaches inside the
-          // caption, so a `#meanwhile` that rewinds it to run alongside the
-          // body is honoured even when a later `#pause` winds it forward
-          // again -- which the end value alone cannot show.
-          let (_, _, _, _, _, caption-min) = (
-            _parse-content-into-results-and-repetitions(
-              self: self,
-              need-cover: false,
-              base: after-body,
-              base-last-subslide: last-subslide,
-              index: index,
-              child.caption,
-            )
-          )
-          if repetitions <= index and caption-min > index {
-            // The walk covered the caption's content as it went, and covering
-            // it a second time through the show rule breaks it away from its
-            // supplement onto a line of its own. Re-parse it with covering
-            // off -- the marks are still resolved, so nothing escapes -- and
-            // let `cover-caption` cover it once, supplement included.
-            let (uncovered-caption, ..) = (
+            // `caption-min` is the lowest the counter reaches inside the
+            // caption, so a `#meanwhile` that rewinds it to run alongside the
+            // body is honoured even when a later `#pause` winds it forward
+            // again -- which the end value alone cannot show.
+            let (uncovered-caption, _, _, _, _, caption-min) = (
               _parse-content-into-results-and-repetitions(
                 self: self,
                 need-cover: false,
@@ -3924,13 +4042,18 @@
                 child.caption,
               )
             )
-            reconstructed = cover-caption(
-              tree.rebuild(
-                labeled: labeled(child),
-                reconstructed,
-                (reconstructed.body, uncovered-caption.first()),
-              ),
-            )
+            if caption-min > index {
+              // Covering the content a second time through the show rule breaks
+              // it away from its supplement onto a line of its own, so it is
+              // parsed with covering off, and the show rule covers it once.
+              reconstructed = cover-caption(
+                tree.rebuild(
+                  labeled: labeled(child, repetitions),
+                  reconstructed,
+                  (reconstructed.body, uncovered-caption.first()),
+                ),
+              )
+            }
           }
         }
         // Propagate meanwhile effect from inside the reconstructable element
@@ -3977,7 +4100,7 @@
           (child, cont) => tree.reconstruct(
             named: true,
             body-name: "description",
-            labeled: labeled(child),
+            labeled: labeled(child, repetitions),
             child,
             cont,
           ),
@@ -4183,11 +4306,14 @@
     let breadcrumb-label = label(str(lbl) + ":touying-recall-breadcrumb")
     let breadcrumb-found = query(breadcrumb-label)
     // A subslide of animated content is the element that the slide had there.
-    let by-subslide = if type(subslides) == int and base == auto {
+    let by-subslide = if type(subslides) == int and base == 1 {
       _query-recalled(lbl, subslides)
     } else { () }
     if by-subslide.len() > 0 {
-      _replace-recall-label(by-subslide.first(), new-label)
+      _recalled-caption-cover(
+        by-subslide.first(),
+        _make-cover-caption((methods: (cover: utils.hiding-cover))),
+      )(_replace-recall-label(by-subslide.first(), new-label))
     } else if breadcrumb-found.len() > 0 {
       let raw-content = breadcrumb-found.first().value.content
       let minimal-self = (
@@ -4195,6 +4321,7 @@
         waypoints: (:),
         subslide: 1,
       )
+      // Outside a slide there is no surrounding subslide, so `auto` is the first.
       let render-base = if base == auto { 1 } else { base }
       let (reducer-data, cwp, repeat, _) = _prepare-render-context(
         minimal-self,

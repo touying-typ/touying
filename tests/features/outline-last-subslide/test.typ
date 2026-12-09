@@ -40,15 +40,27 @@
     .flatten()
     .filter(it => it.at("outlined", default: true))
 )
+// The caption of a copy that the slide covers is stored hidden, so that a recall of
+// it can cover it again, and its text is inside the `hide`.
+#let text-of(it) = if type(it) == str {
+  it
+} else if it.has("text") {
+  it.text
+} else if it.has("body") {
+  text-of(it.body)
+} else if it.has("children") {
+  it.children.map(text-of).join()
+} else { "" }
+#let caption-text(it) = text-of(it.caption.body)
 #let name-of(it) = if it.func() == figure {
-  it.caption.body.text
+  caption-text(it)
 } else if it.func() == heading {
   it.body.text
 }
 #let entries(name) = listed().filter(it => name-of(it) == name).len()
 #let copies(name) = (
   query(figure)
-    .filter(it => it.caption != none and it.caption.body.text == name)
+    .filter(it => it.caption != none and caption-text(it) == name)
     .len()
 )
 // A figure called `name` is made `copies-made` times and has one entry.

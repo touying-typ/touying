@@ -64,20 +64,23 @@ figure(rect(width: 3mm, height: 1mm), kind: "footer", supplement: [Footer], capt
 )
 
 #let demo-scope = (
-  pause: pause,
-  speaker-note: speaker-note,
-  touying-recall: touying-recall,
-  counted: counted,
-  doubled: doubled,
-  announced: announced,
-) + if old {
-  (:)
-} else {
   (
-    touying-notify-contextual-update: touying-notify-contextual-update,
-    touying-select-real: touying-select-real,
+    pause: pause,
+    speaker-note: speaker-note,
+    touying-recall: touying-recall,
+    counted: counted,
+    doubled: doubled,
+    announced: announced,
   )
-}
+    + if old {
+      (:)
+    } else {
+      (
+        touying-notify-contextual-update: touying-notify-contextual-update,
+        touying-select-real: touying-select-real,
+      )
+    }
+)
 
 #let demo(code, old-code: none, before: none, intro: none, after: none) = {
   let source = if old and old-code != none { old-code } else { code }
@@ -105,6 +108,7 @@ figure(rect(width: 3mm, height: 1mm), kind: "footer", supplement: [Footer], capt
       announced,
       footer-figures,
       counter(figure.where(kind: "demo")),
+      counter(figure.where(kind: "copy")),
     ),
     // Runs again in 0.8.1. 0.8.0 dropped it silently.
     slide-preamble: text(
@@ -232,31 +236,36 @@ Compile with `--input export-mode=handout` to see the handout.
 
 #set text(size: 21pt)
 
-#demo(```typ
-#lorem(17)#footnote[One.] #lorem(12)#footnote[Two.]
-#lorem(15)#footnote[Three.]
-#pause
-Late#footnote[Four.]
-```,
+#demo(
+  ```typ
+  #lorem(17)#footnote[One.] #lorem(12)#footnote[Two.]
+  #lorem(15)#footnote[Three.]
+  #pause
+  Late#footnote[Four.]
+  ```,
   after: compare(
     [the numbers are 1, 2, 3 on both subslides, also on the page the slide overflows onto. The late footnote is 4.],
     [the counter was reset on every page, so the overflow page started at 1 again.],
   ),
 )
-    
+
 #par(hanging-indent: 1.25em, highlight[This is still a bit unstable])
 
-#show: touying-set-config.with(defer: true, config-common(
-  reset-footnote-number-per-slide: false,
-))
+#show: touying-set-config.with(
+  defer: true,
+  config-common(
+    reset-footnote-number-per-slide: false,
+  ),
+)
 
 == Footnote numbers can continue over several slides
 
-#demo(```typ
-A first footnote#footnote[Alpha.]
-#pause
-A second one#footnote[Beta.]
-```,
+#demo(
+  ```typ
+  A first footnote#footnote[Alpha.]
+  #pause
+  A second one#footnote[Beta.]
+  ```,
   before: show-code(```typ
   config-common(reset-footnote-number-per-slide: false)
   ```),
@@ -264,34 +273,39 @@ A second one#footnote[Beta.]
 
 == The next slide continues the footnote numbers
 
-#demo(```typ
-Numbering continues#footnote[Gamma.]
-#pause
-Same number#footnote[Delta.]
-```,
+#demo(
+  ```typ
+  Numbering continues#footnote[Gamma.]
+  #pause
+  Same number#footnote[Delta.]
+  ```,
   after: compare(
     [with `reset-footnote-number-per-slide: false` the numbering continues from the slide before, and both subslides of a slide show the same numbers.],
     [the numbers of a slide ran ahead from one subslide to the next.],
   ),
 )
 
-#show: touying-set-config.with(defer: true, config-common(
-  reset-footnote-number-per-slide: true,
-))
+#show: touying-set-config.with(
+  defer: true,
+  config-common(
+    reset-footnote-number-per-slide: true,
+  ),
+)
 
 == Frozen counters replay any kind of update
 
-#demo(```typ
-#let disp-cnt()=[counted=#counted.display(); doubled=#doubled.display() #v(1em)]
-#counted.update(0) #doubled.update(0)
-#context disp-cnt()
-#counted.update(5) #doubled.update(3)
-#context disp-cnt()
-#pause
-#counted.update(n => n + 2) 
-#doubled.update(n => n * 2)
-#context disp-cnt()
-```,
+#demo(
+  ```typ
+  #let disp-cnt()=[counted=#counted.display(); doubled=#doubled.display() #v(1em)]
+  #counted.update(0) #doubled.update(0)
+  #context disp-cnt()
+  #counted.update(5) #doubled.update(3)
+  #context disp-cnt()
+  #pause
+  #counted.update(n => n + 2) 
+  #doubled.update(n => n * 2)
+  #context disp-cnt()
+  ```,
   before: show-code(```typ
   config-common(frozen-counters: (counted, doubled))
   ```),
@@ -300,9 +314,10 @@ Same number#footnote[Delta.]
 
 == The values after the last subslide
 
-#demo(```typ
-Counters: #context counted.get().first() and #context doubled.get().first().
-```,
+#demo(
+  ```typ
+  Counters: #context counted.get().first() and #context doubled.get().first().
+  ```,
   after: compare(
     [7 and 6: the set, the step and the doubling are replayed as written.],
     [only updates that add the same amount on every subslide came out right. A set or a doubling drifted.],
@@ -340,12 +355,13 @@ Counters: #context counted.get().first() and #context doubled.get().first().
   `touying-select-real` is new in 0.8.1: 0.8.0 has no hidden dry run.
   Compile without `old`.
 ] else {
-  demo(```typ
-  #context [
-    `query(touying-select-real(heading))` finds
-    #query(touying-select-real(heading)).len() headings.
-  ]
-  ```,
+  demo(
+    ```typ
+    #context [
+      `query(touying-select-real(heading))` finds
+      #query(touying-select-real(heading)).len() headings.
+    ]
+    ```,
     after: compare(
       [`touying-select-real` selects what is in the document and leaves out what the hidden dry run holds, such as the heading copies of a frozen Theorion counter.],
       [there is no such function, because there is no dry run to leave out.],
@@ -367,10 +383,11 @@ $ c = d $
 
 == The next slide continues the count
 
-#demo(```typ
-#figure(circle(radius: 3mm), caption: [Third])
-$ e = f $
-```,
+#demo(
+  ```typ
+  #figure(circle(radius: 3mm), caption: [Third])
+  $ e = f $
+  ```,
   after: compare(
     [this figure is 3 and this equation is (3), on every subslide.],
     [the slide before counted its subslides again, so the numbers ran ahead.],
@@ -379,13 +396,14 @@ $ e = f $
 
 == A handout shows the numbers of the presentation
 
-#demo(```typ
-#counter(figure.where(kind: image)).update(0)
-#counter(math.equation).update(0)
-#figure(circle(radius: 3mm), caption: [A figure])
-#pause
-#figure(circle(radius: 3mm), caption: [Another figure])
-```,
+#demo(
+  ```typ
+  #counter(figure.where(kind: image)).update(0)
+  #counter(math.equation).update(0)
+  #figure(circle(radius: 3mm), caption: [A figure])
+  #pause
+  #figure(circle(radius: 3mm), caption: [Another figure])
+  ```,
   intro: [Compile with `--input export-mode=handout` and compare with the presentation.],
   after: compare(
     [every page of the handout has the numbers of the same page in the presentation: the last page shows Figure 2.],
@@ -426,18 +444,19 @@ Compare the footer on the two subslides.
 
 == Speaker notes do not take part in the numbering
 
-#demo(```typ
-#counter(figure.where(kind: image)).update(0)
-#counter(math.equation).update(0)
-#speaker-note[
-  Equation $ n = m $ and
-  #figure(circle(radius: 3mm), caption: [In the note])
-]
-This slide has the equation
-$ k = l $
-#pause
-Second subslide.
-```,
+#demo(
+  ```typ
+  #counter(figure.where(kind: image)).update(0)
+  #counter(math.equation).update(0)
+  #speaker-note[
+    Equation $ n = m $ and
+    #figure(circle(radius: 3mm), caption: [In the note])
+  ]
+  This slide has the equation
+  $ k = l $
+  #pause
+  Second subslide.
+  ```,
   before: show-code(```typ
   // setup show rule: notes on a second screen
   config-common(show-notes-on-second-screen: right)
@@ -446,9 +465,10 @@ Second subslide.
 
 == The numbering continues as if the note was not there
 
-#demo(```typ
-$ o = p $
-```,
+#demo(
+  ```typ
+  $ o = p $
+  ```,
   after: compare(
     [the equation on the slide before is (1) and this one is (2). The equation and the figure of the note are left out.],
     [the equation and the figure of a note were counted once for every subslide that shows the note, which moved the numbers of the slides behind it.],
@@ -467,30 +487,35 @@ The gray line at the top of every slide in this document is the
 
 == An outline lists the elements of an animated slide once, not per subslide
 
-#demo(```typ
-#figure([], kind: "demo", supplement: [Demo], caption: [First])
-#pause
-#figure([], kind: "demo", supplement: [Demo], caption: [Second])
-#outline(title: none, target: figure.where(kind: "demo"))
-```,
+#demo(
+  ```typ
+  #figure([], kind: "demo", supplement: [Demo], caption: [First])
+  #pause
+  #figure([], kind: "demo", supplement: [Demo], caption: [Second])
+  #outline(title: none, target: figure.where(kind: "demo"))
+  ```,
   after: compare(
     [each of the two figures is listed once.],
     [each figure was listed once for every subslide.],
   ),
 )
 
-#show: touying-set-config.with(defer: true, config-common(
-  outline-only-on-last-subslide: false,
-))
+#show: touying-set-config.with(
+  defer: true,
+  config-common(
+    outline-only-on-last-subslide: false,
+  ),
+)
 
 == `outline-only-on-last-subslide: false` lists every copy again
 
-#demo(```typ
-#figure([], kind: "copy", supplement: [Copy], caption: [First])
-#pause
-#figure([], kind: "copy", supplement: [Copy], caption: [Second])
-#outline(title: none, target: figure.where(kind: "copy"))
-```,
+#demo(
+  ```typ
+  #figure([], kind: "copy", supplement: [Copy], caption: [First])
+  #pause
+  #figure([], kind: "copy", supplement: [Copy], caption: [Second])
+  #outline(title: none, target: figure.where(kind: "copy"))
+  ```,
   before: show-code(```typ
   config-common(outline-only-on-last-subslide: false)
   ```),
@@ -500,9 +525,12 @@ The gray line at the top of every slide in this document is the
   ),
 )
 
-#show: touying-set-config.with(defer: true, config-common(
-  outline-only-on-last-subslide: true,
-))
+#show: touying-set-config.with(
+  defer: true,
+  config-common(
+    outline-only-on-last-subslide: true,
+  ),
+)
 
 == A recalled slide keeps its original numbers <recalled>
 
@@ -516,9 +544,10 @@ $ r = s $
 
 == The slide after the original
 
-#demo(```typ
-$ t = u $
-```,
+#demo(
+  ```typ
+  $ t = u $
+  ```,
   after: compare(
     [this equation is (3). The recall further down does not change the numbers after it.],
     [the recalled copy counted on, so the slides behind it were numbered higher.],
@@ -529,9 +558,10 @@ $ t = u $
 
 == The numbering continues after a recall
 
-#demo(```typ
-$ v = w $
-```,
+#demo(
+  ```typ
+  $ v = w $
+  ```,
   before: show-code(```typ
   #touying-recall(<recalled>)
   ```),
@@ -541,32 +571,6 @@ $ v = w $
     [the recalled equations counted on, and every recalled page moved the following slide numbers up by one.],
   ),
 )
-
-== Animated labelled content can be recalled at a single subslide
-
-#demo(```typ
-#figure(
-  [A figure that is animated #pause inside],
-  caption: [Animated figure],
-) <animated>
-```)
-
-== Recalling the first subslide
-
-#if old [
-  0.8.0 cannot recall a single subslide of animated labelled content. It fails
-  with a message that the content has no subslide dimension. Compile without
-  `old`.
-] else {
-  demo(```typ
-  #touying-recall(<animated>, subslides: 1)
-  ```,
-    after: compare(
-      [the figure as it looked on the first subslide, with the number it had there.],
-      [an error: the content has no subslide dimension.],
-    ),
-  )
-}
 
 #show: touying-set-config.with(defer: true, config-store(
   header-right: self => box(
