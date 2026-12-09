@@ -1,5 +1,5 @@
 // A closure is the change itself, so it takes no `mirror:`. This file has to fail
-// to compile with the message below, see `check.sh`.
+// to compile with the message below, see `.github/scripts/frozen-errors.sh`.
 
 #import "/lib.typ": *
 #import themes.simple: *

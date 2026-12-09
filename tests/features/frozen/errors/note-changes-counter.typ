@@ -1,6 +1,6 @@
 // A speaker note may not change a frozen counter or state, nor announce a change,
 // as the dry run does not see notes. This file has to fail to compile with the
-// message below, see `check.sh`.
+// message below, see `.github/scripts/frozen-errors.sh`.
 
 #import "/lib.typ": *
 #import themes.simple: *

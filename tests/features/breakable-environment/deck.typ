@@ -1,7 +1,7 @@
 // Overflow detection of `breakable: false` on slides with a ctheorems 2.x
 // environment. Such a slide is measured without its environments and its height
 // is read between two marks in the real document, see `page-container`. The
-// warnings cannot be asserted by Tytanic, so `check.sh` compiles this deck and
+// warnings cannot be asserted by Tytanic, so `.github/scripts/breakable-overflow.sh` compiles this deck and
 // reads them.
 //
 // Page 1 overflows with an environment on it, pages 2 and 3 fit and have an

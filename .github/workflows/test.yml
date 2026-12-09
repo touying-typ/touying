@@ -64,12 +64,12 @@ jobs:
         # Tytanic cannot run a test that has to fail to compile, so the decks that
         # must be rejected, with the message they must be rejected with, are
         # checked by a script.
-        run: sh tests/features/frozen/errors/check.sh
+        run: sh .github/scripts/frozen-errors.sh
 
       - name: Run overflow detection regression test
         # Tytanic cannot assert warnings, so a script checks which pages of a deck
         # with ctheorems environments the overflow detection reports.
-        run: sh tests/features/breakable-environment/check.sh
+        run: sh .github/scripts/breakable-overflow.sh
 
       - name: Run export-mode input regression test
         run: >-

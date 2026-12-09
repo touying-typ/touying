@@ -1,7 +1,8 @@
 #!/bin/sh
-# Compiles every deck of this folder and checks that it fails with the message it
-# names. Tytanic cannot run a test that has to fail, so CI runs this script:
-#   sh tests/features/frozen/errors/check.sh
+# Compiles every deck of tests/features/frozen/errors and checks that it fails with
+# the message it names. Tytanic cannot run a test that has to fail, so CI runs this
+# script, the decks are not tests of the suite:
+#   sh .github/scripts/frozen-errors.sh
 # Run from the root of the repository.
 status=0
 check() {
@@ -27,5 +28,7 @@ check note-changes-counter.typ "may not change frozen counters or states, but on
 check note-changes-default-counter.typ "but one changes counter(footnote)"
 check note-announces-update.typ "may not use touying-notify-contextual-update"
 check recall-subslide-of-static-label.typ "refers to content with no subslide dimension"
-check recall-subslide-out-of-range.typ "has no subslide 9 in the slide"
+check recall-subslide-out-of-range.typ "has no subslide 9"
+check recall-of-later-content.typ "comes after this recall"
+check recall-of-later-subslide.typ "comes after this recall"
 exit $status

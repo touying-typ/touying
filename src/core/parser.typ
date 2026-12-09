@@ -1470,6 +1470,50 @@
 }
 
 
+/// A recall in a slide looks at content from before: what it shows has to come
+/// earlier in the document than the recall, on an earlier page or slide, or
+/// earlier on the same page. A recall of what comes later would show a copy of it
+/// that the original then counts again, so its numbers never settle. Content that
+/// is nowhere in the document is left to the errors of the recall. The article
+/// mode builds its recalls elsewhere and may recall content of a later slide.
+///
+/// Needs context.
+///
+/// - lbl (label): The label of the content.
+/// - subslides (int, any): The subslide that the recall asks for.
+/// - base (int, auto): Where the recalled content starts.
+#let _assert-recall-is-past(lbl, subslides, base) = {
+  let breadcrumb = label(str(lbl) + ":touying-recall-breadcrumb")
+  // The label that the recall reads, see `_query-recalled`.
+  let target = if type(subslides) == int and subslides > 0 and base == 1 {
+    let renamed = get-subslide-label-name(lbl, subslides)
+    if query(renamed).len() > 0 {
+      renamed
+    } else if (
+      subslides > 1
+        and query(get-subslide-label-name(lbl, subslides - 1)).len() > 0
+    ) {
+      lbl
+    }
+  }
+  let names = if target != none { (target,) } else { (breadcrumb, lbl) }
+  let exists = names.filter(name => query(name).len() > 0)
+  if (
+    exists.len() > 0
+      and exists.all(name => (
+        query(selector(name).before(here())).len() == 0
+      ))
+  ) {
+    panic(
+      "touying-recall: "
+        + repr(lbl)
+        + " comes after this recall. In slides you may only recall elements "
+        + "after they already exist. Perhaps `touying-render` fits your "
+        + "use-case better.",
+    )
+  }
+}
+
 /// A recalled copy of content carries the label the user wrote after the call.
 ///
 /// Needs context, to tell block-level content from inline content.
@@ -2406,6 +2450,7 @@
       let breadcrumb-label = label(
         str(raw-label) + ":touying-recall-breadcrumb",
       )
+      _assert-recall-is-past(raw-label, recall-subslide, recall-base)
       let breadcrumb-found = query(breadcrumb-label)
       // The copy goes back in time to where the original is.
       let travel(result, source, original, is-rebuilt: false) = (

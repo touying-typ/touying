@@ -130,6 +130,10 @@
 /// printed first, like a reference that shows the whole content again. To run
 /// code again at a new place, use `touying-render`.
 ///
+/// In a slide a recall can only look at what comes before it: content on an
+/// earlier slide or subslide, or earlier on the same page. Recalling content that
+/// comes later is an error. The article mode may recall content of a later slide.
+///
 /// So a recalled slide or labelled element goes back in time. The frozen counters
 /// and states, and the slide counter, are set to what they were where the original
 /// is, so the copy shows the numbers the original showed, and behind the copy they

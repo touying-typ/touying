@@ -1,8 +1,8 @@
 #!/bin/sh
-# Compiles the deck of this folder and checks which pages the overflow detection
-# reports, and that the document converges. Tytanic cannot assert warnings, so CI
-# runs this script:
-#   sh tests/features/breakable-environment/check.sh
+# Compiles the deck of tests/features/breakable-environment and checks which pages
+# the overflow detection reports, and that the document converges. Tytanic cannot
+# assert warnings, so CI runs this script, the deck is not a test of the suite:
+#   sh .github/scripts/breakable-overflow.sh
 # Run from the root of the repository.
 status=0
 output=$(typst compile --root . tests/features/breakable-environment/deck.typ /dev/null --format pdf 2>&1)
