@@ -408,7 +408,7 @@ See the [Tylina integration guide](https://touying-typ.github.io/docs/external/t
 Thanks to...
 
 - [@andreasKroepelin](https://github.com/andreasKroepelin) for the `polylux` package
-- [@zral0kh](https://github.com/zral0kh) for the waypoint feature and many improvements
+- [@zral0kh](https://github.com/zral0kh) for waypoints, article, freezing and continuous development
 - [@enklht](https://github.com/enklht) for many fixes and improvements
 - [@Enivex](https://github.com/Enivex) for the `metropolis` theme
 - [@drupol](https://github.com/drupol) for the `university` theme
