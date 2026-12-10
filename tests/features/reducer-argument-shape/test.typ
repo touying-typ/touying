@@ -60,13 +60,18 @@
 
 #touying-reducer(
   reduce: (..items) => {
-    let items = items.pos().filter(it => type(it) == content and it.func() == enum.item)
+    let items = items
+      .pos()
+      .filter(it => type(it) == content and it.func() == enum.item)
     //three list items in, three out, and the one with a nested list keeps the
     //text after its first piece and the whole nested list
     assert.eq(items.len(), 3)
     let nested = repr(items.at(1).body)
     for piece in ("two", "inner", "more") {
-      assert(piece in nested, message: "list item lost `" + piece + "`: " + nested)
+      assert(
+        piece in nested,
+        message: "list item lost `" + piece + "`: " + nested,
+      )
     }
     []
   },
