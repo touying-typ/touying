@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkdocs=self.webpackChunkdocs||[]).push([[7037],{35932:e=>{e.exports=JSON.parse('{"permalink":"/touying/pr-preview/pr-474/blog/tags/release","page":1,"postsPerPage":10,"totalPages":1,"totalCount":10,"blogDescription":"Blog","blogTitle":"Blog"}')}}]);
