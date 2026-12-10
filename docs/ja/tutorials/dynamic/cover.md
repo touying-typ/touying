@@ -20,7 +20,7 @@ sidebar_position: 4
 config-methods(cover: utils.hiding-cover)
 ```
 
-自作のメソッドにTouyingが何を求めているかについては、以下の[独自のカバー関数を作成する](#独自のカバー関数を作成する)を参照してください。
+自作のメソッドにTouyingが何を求めているかについては、以下の[独自のカバー関数を作成する](#custom-cover-function)を参照してください。
 
 ## 透明度や色を変えるカバー関数
 
@@ -56,7 +56,7 @@ config-methods(cover: utils.color-changing-cover.with(fallback-for-filled: false
 
 `utils.alpha-changing-cover` にはこのようなパラメーターはありません。アルファ値を下げることで、図形がその内容と一体化して見えなくなることなく、図形を薄く表示できるためです。
 
-## 独自のカバー関数を作成する
+## 独自のカバー関数を作成する {#custom-cover-function}
 
 カバー関数は名前付き引数として `self` を、位置引数としてカバーする内容を受け取り、カバーされた内容を返します。
 

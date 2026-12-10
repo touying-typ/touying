@@ -821,7 +821,7 @@ This content is shown with a low alpha cover.
 
 独自の `show footnote: it => ..` ルールは実際に表示されている脚注にだけ適用されます。`#pause` によって隠された脚注はまだ本物の脚注ではなく、Touyingが幅を確保する仮のマーカーを描画します。そのため独自ルールでは見た目が一致しません。`footnote-style` は両方に適用されます。
 
-隠された脚注をそのように描画する理由と、独自の `cover` メソッドが宣言すべき内容については、[独自のカバー関数を作成する](./tutorials/dynamic/cover.md#独自のカバー関数を作成する)を参照してください。
+隠された脚注をそのように描画する理由と、独自の `cover` メソッドが宣言すべき内容については、[独自のカバー関数を作成する](./tutorials/dynamic/cover.md#custom-cover-function)を参照してください。
 
 ### 前処理でスライドの前に内容を挿入するには？
 

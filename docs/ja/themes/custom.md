@@ -76,7 +76,7 @@ Content with the custom color.
 
 ノートパネルは `config-page(..)` を使用しません。背景は `fill` と `header-fill` に直接渡してください。
 
-より詳しい手順については、[独自テーマを作成する・発表者ノートのカスタマイズ](../tutorials/build-your-own-theme.md#発表者ノートのカスタマイズ)を参照してください。
+より詳しい手順については、[独自テーマを作成する・発表者ノートのカスタマイズ](../tutorials/build-your-own-theme.md#custom-speaker-notes)を参照してください。
 
 ```example
 #import "@preview/touying:0.8.1": *
