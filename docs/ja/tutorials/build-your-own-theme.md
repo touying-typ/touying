@@ -464,7 +464,7 @@ A slide with a title and an *important* information.
 
 
 
-## 発表者ノートのカスタマイズ
+## 発表者ノートのカスタマイズ {#custom-speaker-notes}
 
 最後の要素は発表者ノートのカスタマイズです。
 Touying 0.8.0以降は、`notes` 関数を記述し、`config-common(notes-fn: notes)` に渡すことで、その外観を細かく指定できます。
