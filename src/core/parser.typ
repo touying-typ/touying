@@ -698,14 +698,50 @@
         // A container with marks inside, or holding a label that this subslide
         // must not emit: visit its sub-content and put the container back
         // around the result, dropping its own label when it is held back.
-        let (items, rep, maxrep, ls, inner-min, inner-fn-wrapper) = visit(
-          tree.children-of(child),
-          repetitions,
-          max-repetitions,
-          last-subslide,
-          min-repetitions,
-          has-fn-wrapper,
-        )
+        let (items, rep, maxrep, ls, inner-min, inner-fn-wrapper) = if (
+          tree.is-sequence(child)
+        ) {
+          visit(
+            tree.children-of(child),
+            repetitions,
+            max-repetitions,
+            last-subslide,
+            min-repetitions,
+            has-fn-wrapper,
+          )
+        } else {
+          // if not a sequence go deeper bc non-sequences only get the first element checked we spread here to check all
+          let joined = ()
+          let inner-min = min-repetitions
+          for part in tree.children-of(child) {
+            let (pieces, r, m, l, mn, fw) = visit(
+              (part,),
+              repetitions,
+              max-repetitions,
+              last-subslide,
+              inner-min,
+              has-fn-wrapper,
+            )
+            repetitions = r
+            max-repetitions = m
+            last-subslide = l
+            inner-min = mn
+            has-fn-wrapper = fw
+            // A child that was only a mark, like the `pause` between the cells
+            // of a table, leaves no value. A body must stay, as `none`.
+            if pieces.len() > 0 or tree.shape-of(child) != "children" {
+              joined.push(pieces.sum(default: none))
+            }
+          }
+          (
+            joined,
+            repetitions,
+            max-repetitions,
+            last-subslide,
+            inner-min,
+            has-fn-wrapper,
+          )
+        }
         repetitions = rep
         max-repetitions = maxrep
         last-subslide = ls
