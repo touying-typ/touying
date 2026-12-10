@@ -1,6 +1,6 @@
 #import "/lib.typ": *
 #import themes.metropolis: *
-#import "@preview/cetz:0.5.2"
+#import "@preview/cetz:0.5.3"
 
 // ---------------------------------------------------------------------
 //One source, three outputs:

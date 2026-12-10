@@ -3,7 +3,7 @@
 // counted with `base`.
 #import "/lib.typ": *
 #import themes.simple: *
-#import "@preview/cetz:0.4.2"
+#import "@preview/cetz:0.5.3"
 #show: simple-theme.with(aspect-ratio: "16-9")
 #let cetz-canvas = touying-reducer.with(
   reduce: cetz.canvas,

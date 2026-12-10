@@ -1,6 +1,6 @@
 #import "/lib.typ": *
 #import themes.simple: *
-#import "@preview/cetz:0.5.2"
+#import "@preview/cetz:0.5.3"
 #import "@preview/fletcher:0.6.0" as fletcher: edge, node
 
 #let cetz-canvas = touying-reduce.with(cetz)
@@ -514,7 +514,7 @@ First, set up the reducer bindings (once, at the top of your file):
   [
     *CeTZ:* #v(-0.5em)
     ```typst
-    #import "@preview/cetz:0.4.2"
+    #import "@preview/cetz:0.5.3"
     #let cetz-canvas = touying-reduce.with(cetz)
     ```
   ],
@@ -536,7 +536,7 @@ Then use `(waypoint(<lbl>),)` for CeTZ or `waypoint(<lbl>)` for Fletcher inside 
   #v(-1em)
   #code-col(
     "#fletcher-diagram(
-  cell-size: 15mm,
+  spacing: 15mm,
   waypoint(<fl-maps>, advance: false),
   node((0, 0), $G$),
   edge((0, 0), (1, 0), $f$, \"->\"),
@@ -559,7 +559,7 @@ Then use `(waypoint(<lbl>),)` for CeTZ or `waypoint(<lbl>)` for Fletcher inside 
   Use math as labels, not for the whole diagram when using `pause` or `waypoint` inside it. We cannot recognize it otherwise.
 ][
   #fletcher-diagram(
-    cell-size: 15mm,
+    spacing: 15mm,
     waypoint(<fl-maps>, advance: false),
     node((0, 0), $G$),
     edge((0, 0), (1, 0), $f$, "->"),

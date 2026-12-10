@@ -8,7 +8,7 @@
 )
 
 == Test Cetz
-#import "@preview/cetz:0.5.2"
+#import "@preview/cetz:0.5.3"
 #touying-reduce(cetz, {
   import cetz.draw: *
 
@@ -27,7 +27,7 @@
 
 
 == Test Alchemist
-#import "@preview/alchemist:0.1.9" as alch
+#import "@preview/alchemist:0.2.0" as alch
 #touying-reduce(alch, {
   alch.fragment(name: "A", "A")
   alch.single()

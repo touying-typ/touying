@@ -446,7 +446,7 @@
     // Only pull in meander for sections that actually need wrapping around
     // an obstacle — most article-mode sections have no images/blocks to
     // wrap, and shouldn't pay for the import or the reflow layout pass.
-    import "@preview/meander:0.4.4"
+    import "@preview/meander:0.4.6"
 
     result += headings
     result += breadcrumbs

@@ -1,6 +1,6 @@
 #import "/lib.typ": *
 #import themes.university: *
-#import "@preview/cetz:0.5.2"
+#import "@preview/cetz:0.5.3"
 
 // cetz bindings for touying
 #let cetz-canvas = touying-reduce.with(cetz)
