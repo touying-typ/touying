@@ -108,6 +108,19 @@ jobs:
         working-directory: website
         run: npm run copy-docs
 
+      # The website maps only docs/en and docs/zh. Until it knows the locale ja
+      # itself, this adds docs/ja to its config and i18n folder. It does nothing
+      # once the website configures ja, and fails if the config changed shape.
+      # A tag from before docs/ja existed has nothing to add.
+      - name: Enable the Japanese docs in website
+        working-directory: website
+        run: |
+          if [ ! -d touying/docs/ja ]; then
+            echo "::notice::This version has no docs/ja, publishing without Japanese."
+            exit 0
+          fi
+          python3 touying/.github/scripts/enable-ja-locale.py
+
       # The reference documents the modules this list names, in this order. The
       # list belongs to the version being published (the module layout of src/
       # changes between versions), so it is written here and always replaces the
