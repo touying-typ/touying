@@ -141,6 +141,26 @@
 
 // slide note state
 #let slide-note-state = state("touying-slide-note-state", none)
+
+/// Counts the pages that an export frontend without real pages makes, one step per
+/// page. It stays 0 on the pages of a document.
+#let unit-counter = counter("touying-unit")
+
+/// Tells where a location is on the pages, as a function from a location to a
+/// number that grows with the pages, for the code that compares the pages of
+/// headings and slides. On real pages it is the page of the location. A frontend
+/// without pages makes units instead, and the number is the unit of the location.
+///
+/// Called inside `context`, and meant to be called once for many locations.
+///
+/// -> function
+#let get-page-resolver() = {
+  if unit-counter.get().first() == 0 {
+    loc => loc.page()
+  } else {
+    loc => unit-counter.at(loc).first()
+  }
+}
 // A note is not part of the slide, and its equations and figures must not
 // number the ones of the slide.
 #let current-slide-note = context {
@@ -440,14 +460,15 @@
     heading,
     here(),
   ))
-  let current-page = here().page()
+  let page-of = get-page-resolver()
+  let current-page = page-of(here())
   // The headings that the copy of a slide printed are not the current ones
   // behind the copy, but they are on its pages.
   let keeps-copies = is-in-recalled-slide()
   let is-current(h) = keeps-copies or not is-recalled-heading(h)
   if not hierachical and level != auto {
     let headings = query(heading-selector).filter(h => (
-      h.location().page() <= current-page
+      page-of(h.location()) <= current-page
         and h.level <= depth
         and h.level == level
         and is-current(h)
@@ -455,7 +476,7 @@
     return headings.at(-1, default: none)
   }
   let headings = query(heading-selector).filter(h => (
-    h.location().page() <= current-page and h.level <= depth and is-current(h)
+    page-of(h.location()) <= current-page and h.level <= depth and is-current(h)
   ))
   if headings == () {
     return
@@ -765,20 +786,21 @@
       current.location(),
     ),
   ).at(0, default: none)
-  let this-top-loc = current-top-heading.location().page()
-  let this-loc = current.location().page()
+  let page-of = get-page-resolver()
+  let this-top-loc = page-of(current-top-heading.location())
+  let this-loc = page-of(current.location())
   let next-sibling-loc = if next-heading != none {
-    next-heading.location().page()
+    page-of(next-heading.location())
   } else {
     calc.inf
   }
   let next-top-loc = if next-top-heading != none {
-    next-top-heading.location().page()
+    page-of(next-top-heading.location())
   } else {
     calc.inf
   }
 
-  let it-location = it.element.location().page()
+  let it-location = page-of(it.element.location())
 
   if it-location < this-top-loc {
     return -2

@@ -488,12 +488,13 @@
 ) = (
   context {
     // start page and end page
+    let page-of = utils.get-page-resolver()
     let start-page = 1
     let end-page = calc.inf
     if level != none {
       let current-heading = utils.current-heading(level: level)
       if current-heading != none {
-        start-page = current-heading.location().page()
+        start-page = page-of(current-heading.location())
         if level != auto {
           let next-headings = query(
             touying-select-real(heading.where(level: level)).after(
@@ -502,7 +503,7 @@
             ),
           )
           if next-headings != () {
-            end-page = next-headings.at(0).location().page()
+            end-page = page-of(next-headings.at(0).location())
           }
         } else {
           end-page = start-page + 1
@@ -510,8 +511,8 @@
       }
     }
     show outline.entry: it => transform(
-      cover: it.element.location().page() < start-page
-        or it.element.location().page() >= end-page,
+      cover: page-of(it.element.location()) < start-page
+        or page-of(it.element.location()) >= end-page,
       level: level,
       alpha: alpha,
       ..args,
@@ -649,12 +650,13 @@
   }
 
   let position(level) = {
+    let page-of = utils.get-page-resolver()
     let start-page = 1
     let end-page = calc.inf
     if level != none {
       let current-heading = utils.current-heading(level: level)
       if current-heading != none {
-        start-page = current-heading.location().page()
+        start-page = page-of(current-heading.location())
         let headings-up-to(level) = {
           if level <= 1 {
             return heading.where(level: level)
@@ -669,7 +671,7 @@
           ),
         ).at(0, default: none)
         end-page = if next-headings != none {
-          next-headings.location().page()
+          page-of(next-headings.location())
         } else {
           calc.inf
         }
@@ -739,8 +741,9 @@
 
   context {
     let doc-pos = position(level)
+    let page-of = utils.get-page-resolver()
     show outline.entry: it => {
-      let cur-pos = it.element.location().page()
+      let cur-pos = page-of(it.element.location())
 
       if cur-pos < doc-pos.first() {
         if type(show-past) == function {
@@ -825,16 +828,17 @@
     if sections == () {
       return
     }
-    let first-page = sections.at(0).location().page()
-    headings = headings.filter(it => it.location().page() >= first-page)
+    let page-of = utils.get-page-resolver()
+    let first-page = page-of(sections.at(0).location())
+    headings = headings.filter(it => page-of(it.location()) >= first-page)
     let slides = query(<touying-metadata>).filter(it => (
       tree.is-kind(it, "touying-new-slide")
-        and it.location().page() >= first-page
+        and page-of(it.location()) >= first-page
     ))
-    let current-page = here().page()
+    let current-page = page-of(here())
     // Last section heading (discarded or not) on or before the current page.
     let current-section = headings
-      .filter(it => it.level == 1 and it.location().page() <= current-page)
+      .filter(it => it.level == 1 and page-of(it.location()) <= current-page)
       .at(-1, default: none)
     let current-index = if (
       current-section != none and not current-section.outlined
@@ -842,13 +846,13 @@
       // Inside a discarded section: no column is the current one.
       none
     } else {
-      sections.filter(it => it.location().page() <= current-page).len() - 1
+      sections.filter(it => page-of(it.location()) <= current-page).len() - 1
     }
     let cols = ()
     let col = ()
     for (hd, next-hd) in headings.zip(headings.slice(1) + (none,)) {
       let next-page = if next-hd != none {
-        next-hd.location().page()
+        page-of(next-hd.location())
       } else {
         calc.inf
       }
@@ -861,7 +865,7 @@
           cols.push(align(left, col.sum()))
           col = ()
         }
-        slides = slides.filter(it => it.location().page() >= next-page)
+        slides = slides.filter(it => page-of(it.location()) >= next-page)
         continue
       }
       if hd.level == 1 {
@@ -882,17 +886,17 @@
             linebreak()
           }
           while (
-            slides.len() > 0 and slides.at(0).location().page() < next-page
+            slides.len() > 0 and page-of(slides.at(0).location()) < next-page
           ) {
             let slide = slides.remove(0)
             if display-section {
               let next-slide-page = if slides.len() > 0 {
-                slides.at(0).location().page()
+                page-of(slides.at(0).location())
               } else {
                 calc.inf
               }
               if (
-                slide.location().page() <= current-page
+                page-of(slide.location()) <= current-page
                   and current-page < next-slide-page
               ) {
                 [#link(slide.location(), sym.circle.filled)<touying-link>]
@@ -908,17 +912,17 @@
       } else {
         col.push({
           while (
-            slides.len() > 0 and slides.at(0).location().page() < next-page
+            slides.len() > 0 and page-of(slides.at(0).location()) < next-page
           ) {
             let slide = slides.remove(0)
             if display-subsection {
               let next-slide-page = if slides.len() > 0 {
-                slides.at(0).location().page()
+                page-of(slides.at(0).location())
               } else {
                 calc.inf
               }
               if (
-                slide.location().page() <= current-page
+                page-of(slide.location()) <= current-page
                   and current-page < next-slide-page
               ) {
                 [#link(slide.location(), sym.circle.filled)<touying-link>]
@@ -993,13 +997,14 @@
       if sections.len() == 0 {
         return
       }
-      let current-page = here().page()
+      let page-of = utils.get-page-resolver()
+      let current-page = page-of(here())
       set text(size: 0.5em)
       for (section, next-section) in sections.zip(sections.slice(1) + (none,)) {
-        set text(fill: if section.location().page() <= current-page
+        set text(fill: if page-of(section.location()) <= current-page
           and (
             next-section == none
-              or current-page < next-section.location().page()
+              or current-page < page-of(next-section.location())
           ) {
           primary
         } else {
@@ -1057,6 +1062,10 @@
   ),
 )
 
+// Where a warning says the page, for a frontend without pages there is none to say: a location
+// inside its frame is always on page 1.
+#let _page-note(self) = if self.at("emit-page", default: none) == none { " at page " + repr(here().page()) } else { "" }
+
 /// A non-breakable page container that prevents slide content from overflowing
 /// to the next page. When used, content that exceeds the slide height will be
 /// constrained rather than creating additional pages.
@@ -1093,8 +1102,8 @@
       return
     }
     warning(
-      "detecting slide content overflow at page "
-        + repr(here().page())
+      "detecting slide content overflow"
+        + _page-note(self)
         + " (slide "
         + str(utils.slide-counter.get().last())
         + ", subslide "
@@ -1180,8 +1189,8 @@
       }
       if not has-ctheorems-environment and content-size.height == 0pt {
         warning(
-          "detecting slide content is empty at page "
-            + repr(here().page())
+          "detecting slide content is empty"
+            + _page-note(self)
             + " (slide "
             + str(utils.slide-counter.get().last())
             + ", subslide "

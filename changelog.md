@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Features
+
+- **Export frontends**
+
+  `config-common(frontend: ..)` lets a package replace the pages of the slides with its own output, for an export that is not a PDF. The `touying-html` package, which is a package of its own, is the first. `utils.get-page-resolver()` and `utils.unit-counter` tell which page a location is on where `location().page()` cannot, and the headings, outlines and mini slides use them. `lr-navigation` links to the pages through the `page-link` of the frontend, if it has one. A deck with no frontend is laid out as before.
+
 ## v0.8.1
 
 A patch release with many fixes, a few corrections to behaviour that 0.8.0 introduced or were seen as necessary (semantic fixes) and a complete rework of the way freezing works.

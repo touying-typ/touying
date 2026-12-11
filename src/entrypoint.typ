@@ -72,6 +72,44 @@
   avail_fields
 }
 
+/// Splits the body into slides and lays them out, with the frontend of the
+/// config if it applies to the compilation and as pages otherwise.
+#let _lay-out-slides(self: none, given: (), body) = {
+  let as-pages(self) = {
+    show: split-content-into-slides.with(
+      self: self,
+      is-first-slide: true,
+      is-outer-call: true,
+    )
+    body
+  }
+  let frontend = self.at("frontend", default: none)
+  if frontend == none {
+    return as-pages(self)
+  }
+  assert(
+    ("select", "wrap", "emit-page").all(key => key in frontend),
+    message: "frontend needs the keys select, wrap and emit-page.",
+  )
+  context {
+    if (frontend.select)() {
+      let frontend-config = frontend.at("config", default: (:))
+      if type(frontend-config) == function {
+        // What the user set, without the defaults, which a frontend can tell from them.
+        frontend-config = frontend-config(utils.merge-dicts((:), ..given))
+      }
+      let frontend-self = utils.merge-dicts(
+        self,
+        frontend-config,
+        (emit-page: frontend.emit-page),
+      )
+      (frontend.wrap)(self: frontend-self, as-pages(frontend-self))
+    } else {
+      as-pages(self)
+    }
+  }
+}
+
 /// Touying slides function.
 ///
 /// Example:
@@ -92,6 +130,7 @@
 ///
 /// -> content
 #let touying-slides(..args, body) = {
+  let given = args.pos()
   // get the default config
   let args = (configs.default-config,) + args.pos()
   let self = utils.merge-dicts(..args)
@@ -298,15 +337,21 @@
       )
     }
 
+    // The article is rendered by Typst's own HTML export, which a frontend has
+    // no part in, so that switching the export mode keeps compiling.
+    if self.at("frontend", default: none) != none {
+      context if (self.frontend.select)() {
+        warning(
+          "article mode is rendered by Typst's own HTML export, the export frontend of the config is not used.",
+        )
+      }
+    }
+
     show: render-content-as-article.with(self: self)
 
     body
   } else {
-    show: split-content-into-slides.with(
-      self: self,
-      is-first-slide: true,
-      is-outer-call: true,
-    )
+    show: _lay-out-slides.with(self: self, given: given)
     body
   }
 }

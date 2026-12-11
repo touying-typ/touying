@@ -459,32 +459,42 @@
   let inner(self) = {
     let nav-symbols = utils.create-nav-symbols(nav)
 
-    let current-page = here().page()
+    // The pages are those of the document, or the units of a frontend that has none, whose `page-link`
+    // says where a link to one of them goes.
+    let page-of = utils.get-page-resolver()
+    let current-page = page-of(here())
+    let last-marks = query(<touying-last-page>)
+    let last-physical-page = if last-marks.len() > 0 { page-of(last-marks.last().location()) } else { 1000000 }
 
+    let page-link = self.at("page-link", default: none)
+    // A link past the last page is dropped by Typst in a PDF, which has to stay as it was; a frontend's
+    // anchors do not exist beyond the last page, so there it goes to the last.
+    let clamp(number) = if page-link == none { number } else { calc.min(number, last-physical-page) }
     let prev-page = calc.max(1, current-page - self.subslide - 1)
-    let next-page = current-page - self.subslide + self.repeat + 1
+    let next-page = clamp(current-page - self.subslide + self.repeat + 1)
     let prev-subslide = calc.max(1, current-page - 1)
-    let next-subslide = current-page + 1
+    let next-subslide = clamp(current-page + 1)
 
     let x = page.width / 2
     let y = page.height / 2
+    let destination(number) = if page-link == none { (page: number, x: x, y: y) } else { page-link(number) }
 
-    let lom = link((page: prev-page, x: x, y: y), text(
+    let lom = link(destination(prev-page), text(
       top-edge: "bounds",
       bottom-edge: "bounds",
       nav-symbols.stroked.left,
     ))
-    let lim = link((page: prev-subslide, x: x, y: y), text(
+    let lim = link(destination(prev-subslide), text(
       top-edge: "bounds",
       bottom-edge: "bounds",
       nav-symbols.filled.left,
     ))
-    let rim = link((page: next-subslide, x: x, y: y), text(
+    let rim = link(destination(next-subslide), text(
       top-edge: "bounds",
       bottom-edge: "bounds",
       nav-symbols.filled.right,
     ))
-    let rom = link((page: next-page, x: x, y: y), text(
+    let rom = link(destination(next-page), text(
       top-edge: "bounds",
       bottom-edge: "bounds",
       nav-symbols.stroked.right,
@@ -492,10 +502,6 @@
     let icon = text(top-edge: "bounds", bottom-edge: "bounds", icon)
 
     if not show-useless {
-      let last-physical-page = query(<touying-last-page>)
-        .last()
-        .location()
-        .page()
       if current-page <= 1 {
         lom = hide(lom)
       }

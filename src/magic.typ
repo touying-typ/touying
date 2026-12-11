@@ -184,7 +184,8 @@
   let mark-label-str = "touying-footnote-bib-mark:"
   let made = query(selector(label(mark-label-str + scope)).before(here()))
   let reuse = if per-page {
-    made.position(m => m.location().page() == here().page())
+    let page-of = utils.get-page-resolver()
+    made.position(m => page-of(m.location()) == page-of(here()))
   } else if made.len() > 0 {
     0
   }

@@ -27,7 +27,7 @@
 )
 //configs
 #import "configs.typ": (
-  appendix, config-article, config-colors, config-common, config-info,
+  appendix, config-article, config-colors, config-common, config-frontend, config-info,
   config-methods, config-page, config-store, default-config, touying-get-config,
   touying-set-config,
 )

@@ -56,6 +56,7 @@
   "article",
   "enable-pdfpc",
   "enable-mark-warning",
+  "frontend",
   "show-only-notes",
   "show-notes-on-second-screen",
   "show-bibliography-as-footnote",
@@ -2565,6 +2566,41 @@
       it => it
     }
   }
+  // The page of a subslide: the page setup around its body, then the dry run,
+  // which is laid out inside the page. A frontend that has no pages, like the
+  // one for HTML, makes the page of the body with `emit-page` and lays out the
+  // dry run itself.
+  let build-page(self, header, footer, slide-body, dry-run) = {
+    show cite.where(form: "normal"): build-citation-show-rule(self)
+    let page-args = (
+      self.page
+        + _get-page-extra-args(self)
+        + (header: header, footer: footer)
+    )
+    let page-body = if self.at("breakable", default: true) {
+      slide-body
+    } else {
+      page-container(
+        self: self,
+        clip: self.at("clip", default: false),
+        // Reached only when `breakable` is false, which is the condition
+        // `auto` defers to, so here `auto` and `true` both mean detect.
+        detect-overflow: self.at("detect-overflow", default: auto) != false,
+        slide-body,
+      )
+    }
+    let emit-page = self.at("emit-page", default: none)
+    if emit-page == none {
+      set page(..page-args)
+      page-body
+      // After the container, which measures its body: the dry run's contexts
+      // would be measured too, and measuring does not settle with them.
+      dry-run
+    } else {
+      utils.unit-counter.step()
+      emit-page(self: self, page: page-args, dry-run: dry-run, page-body)
+    }
+  }
   // The body of the last subslide of a slide is marked for the dry run to ask
   // the document what it made, and for the header of the next page to tell
   // that the slide has ended.
@@ -2629,7 +2665,6 @@
   )
   // page header and footer
   let (header, footer, body-transform) = _get-header-footer(self)
-  let page-extra-args = _get-page-extra-args(self)
   // The items that a copy takes from the slide it copies, and gives back.
   if "_recall" in self {
     self._recall += (
@@ -2742,25 +2777,13 @@
       let slide-body = body-transform(setting-fn(
         build-subslide-body(self, conts, true),
       ))
-      return {
-        show cite.where(form: "normal"): build-citation-show-rule(self)
-        set page(
-          ..(self.page + page-extra-args + (header: header, footer: footer)),
-        )
-        if self.at("breakable", default: true) {
-          slide-body
-        } else {
-          page-container(
-            self: self,
-            clip: self.at("clip", default: false),
-            // Reached only when `breakable` is false, which is the condition
-            // `auto` defers to — so here `auto` and `true` both mean detect.
-            detect-overflow: self.at("detect-overflow", default: auto) != false,
-            slide-body,
-          )
-        }
-        build-dry-run-region()
-      }
+      return build-page(
+        self,
+        header,
+        footer,
+        slide-body,
+        build-dry-run-region(),
+      )
     }
 
     // `"waypoints"` stands for the last subslide of every waypoint, alone or
@@ -2892,30 +2915,13 @@
       let slide-body = body-transform-i(setting-fn(
         build-subslide-body(subslide-self, conts, is-last),
       ))
-      result.push({
-        show cite.where(form: "normal"): build-citation-show-rule(subslide-self)
-        set page(
-          ..(
-            subslide-self.page
-              + page-extra-args
-              + (header: new-header, footer: footer-i)
-          ),
-        )
-        if subslide-self.at("breakable", default: true) {
-          slide-body
-        } else {
-          page-container(
-            self: subslide-self,
-            clip: subslide-self.at("clip", default: false),
-            detect-overflow: subslide-self.at("detect-overflow", default: auto)
-              != false,
-            slide-body,
-          )
-        }
-        // After the container, which measures its body: the dry run's contexts
-        // would be measured too, and measuring does not settle with them.
-        if is-last { build-dry-run-region() }
-      })
+      result.push(build-page(
+        subslide-self,
+        new-header,
+        footer-i,
+        slide-body,
+        if is-last { build-dry-run-region() },
+      ))
     }
 
     result.sum(default: none)
@@ -2975,27 +2981,7 @@
       let slide-body = body-transform(setting-fn(
         mark-start + build-subslide-body(self, conts, is-last-page),
       ))
-      result.push({
-        show cite.where(form: "normal"): build-citation-show-rule(self)
-        set page(
-          ..(
-            self.page + page-extra-args + (header: new-header, footer: footer)
-          ),
-        )
-        if self.at("breakable", default: true) {
-          slide-body
-        } else {
-          page-container(
-            self: self,
-            clip: self.at("clip", default: false),
-            detect-overflow: self.at("detect-overflow", default: auto) != false,
-            slide-body,
-          )
-        }
-        // After the container, which measures its body: the dry run's contexts
-        // would be measured too, and measuring does not settle with them.
-        dry-run
-      })
+      result.push(build-page(self, new-header, footer, slide-body, dry-run))
     }
     result.sum()
   } else {
@@ -3039,25 +3025,7 @@
       let slide-body = body-transform(setting-fn(
         build-subslide-body(self, conts, is-last-page, parsed: parsed),
       ))
-      result.push({
-        show cite.where(form: "normal"): build-citation-show-rule(self)
-        set page(
-          ..(
-            self.page + page-extra-args + (header: new-header, footer: footer)
-          ),
-        )
-        if self.at("breakable", default: true) {
-          slide-body
-        } else {
-          page-container(
-            self: self,
-            clip: self.at("clip", default: false),
-            detect-overflow: self.at("detect-overflow", default: auto) != false,
-            slide-body,
-          )
-        }
-        dry-run
-      })
+      result.push(build-page(self, new-header, footer, slide-body, dry-run))
     }
     // return the result
     result.sum()

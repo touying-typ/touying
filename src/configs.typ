@@ -239,6 +239,16 @@
 ///
 /// - export-mode (str): The export mode for the presentation. It can be `slides`, `article`, `presentation`, `handout`. Default is `slides`. In case of `slides` the `handout`-flag determines whether to render a presentation or a handout.
 ///
+/// - frontend (none, dictionary): An export frontend that replaces the pages of the slides in a compilation it applies to, for example the one of the `touying-html` package. Everywhere else the slides are laid out as pages. A frontend is a dictionary with:
+///
+///   - `select: () => bool`, called inside a `context`: whether the frontend renders this compilation.
+///   - `emit-page: (self: none, page: (:), dry-run: none, body) => content`: makes one page of a slide, once for each subslide. `page` has the arguments that `set page` would get. `dry-run` is hidden content that has to be laid out after the page, and `body` is the content of the page. The core steps `utils.unit-counter` after each call, not the frontend, so that `utils.get-page-resolver()` can say which page a location is on, where `location().page()` would say 1 inside a frame.
+///   - `wrap: (self: none, body) => content`: turns what the slides made into the document. `self` is the config with the frontend's own `config` merged in, and `self.emit-page` is set in it, which is how code can tell that a frontend renders.
+///   - `config` (optional): settings that hold only while the frontend renders, as a dictionary, or as a function from the config that the user gave, without the defaults, to such a dictionary. The function can fail on a setting that the frontend cannot do.
+///   - `page-link: number => destination` (inside what `config` gives, optional): where a link to the page (or unit) with that number goes, for `lr-navigation`, which links to `(page: number)` where a frontend has no such thing as a page destination. The number is the one that `utils.get-page-resolver()` gives.
+///
+///   Default is `none`.
+///
 /// - article-theme (theme): The theme to use when rendering in article mode. Can be an arbitrary theme but whether it works correctly is not guaranteed. Default is `auto`, in which case we use touying's builtin article theme.
 ///
 /// -> dictionary
@@ -300,6 +310,7 @@
   default-composer: _default,
   article-mode: _default,
   export-mode: _default,
+  frontend: _default,
   article-theme: _default,
   ..args,
 ) = {
@@ -361,6 +372,7 @@
       default-composer: default-composer,
       article-mode: article-mode,
       export-mode: export-mode,
+      frontend: frontend,
       article-theme: article-theme,
     ))
       + args.named()
@@ -375,6 +387,27 @@
 #let _default-cover = utils.hiding-cover
 
 #let _default-alert = utils.method-wrapper(text.with(weight: "bold"))
+
+/// What the slides are laid out as: the frontend of the output. Touying itself has the one that it
+/// has always had, `"paged"`, which is pages, and takes no settings; the function is here so that
+/// a deck reads the same with every frontend. This one fails for anything but `"paged"`, which is
+/// how a deck that forgot the package of its frontend is told. A package that makes another output
+/// (the one for HTML) has a `config-frontend` of its own, which takes the name of its frontend as
+/// the first, positional argument and the settings of it (`config-frontend("html", transition:
+/// "push")`), and the settings alone for a slide. It stands in for this one where it is imported
+/// after it.
+/// See the `frontend` of [`config-common`](../config-common) for what a frontend is made of.
+///
+/// - frontend (str): The frontend, as the one positional argument. Only `"paged"` here.
+///
+/// -> dictionary
+#let config-frontend(..args) = {
+  assert(
+    args.pos() == ("paged",) and args.named().len() == 0,
+    message: "Touying itself only has the frontend \"paged\", as `config-frontend(\"paged\")`, and no settings. Any other frontend comes with a package that has a `config-frontend` of its own, which has to be imported after the theme (the theme brings this one again).",
+  )
+  (:)
+}
 
 /// The configuration of the methods.
 ///
