@@ -88,7 +88,7 @@
 #let _page-end-marker = <touying-frozen-page-end>
 
 /// Where content that is not part of a slide, like a speaker note, see
-/// `build-outside-slide`, and the dry run begin and end. What they hold is not
+/// `_build-outside-slide`, and the dry run begin and end. What they hold is not
 /// counted for a slide.
 #let _outside-start-marker = <touying-frozen-outside-start>
 #let _outside-end-marker = <touying-frozen-outside-end>
@@ -152,8 +152,8 @@
 /// `_get-document-map` are sorted into: its preamble, the subslides before the
 /// last, the last subslide, and what follows the last subslide.
 #let _part-preamble = 0
-#let part-earlier-subslides = 1
-#let part-last-subslide = 2
+#let _part-earlier-subslides = 1
+#let _part-last-subslide = 2
 #let _part-behind = 3
 
 /// Where every slide, its parts and its subslides are, from one walk through the
@@ -182,7 +182,7 @@
 ///
 /// With `change-labels`, the result also has `entries`, for every slide its
 /// headings and the changes with one of these labels, in the order of the
-/// document, each with the part of the slide it is in, see `part-last-subslide`.
+/// document, each with the part of the slide it is in, see `_part-last-subslide`.
 /// A speaker note and the dry run have none.
 ///
 /// Needs a `context`.
@@ -269,11 +269,11 @@
       if is-finding-headings { entries.push(()) }
       is-preamble-open = true
     } else if label == _subslide-start-marker {
-      if part == _part-preamble { part = part-earlier-subslides }
+      if part == _part-preamble { part = _part-earlier-subslides }
       if is-preamble-open { slides.at(-1).preamble-end = here }
       is-preamble-open = false
     } else if label == _last-subslide-start-marker {
-      if part != _part-behind { part = part-last-subslide }
+      if part != _part-behind { part = _part-last-subslide }
       if first-body-mark == none or page-start == none {
         first-body-mark = here
       }
@@ -285,7 +285,7 @@
       ))
       is-counting-pages = true
     } else {
-      if part == part-last-subslide { part = _part-behind }
+      if part == _part-last-subslide { part = _part-behind }
       last-ends.push(here)
       is-end-open = true
     }
@@ -380,7 +380,7 @@
 /// - self (dictionary): The presentation context.
 ///
 /// -> bool
-#let is-recalled(self) = "_recall-subslide" in self
+#let _is-recalled(self) = "_recall-subslide" in self
 
 /// Whether the subslides of a slide start from the values the slide started
 /// with.
@@ -388,8 +388,8 @@
 /// - self (dictionary): The presentation context.
 ///
 /// -> bool
-#let is-freezing(self) = (
-  not is-recalled(self)
+#let _is-freezing(self) = (
+  not _is-recalled(self)
     and self.at("enable-frozen-states-and-counters", default: true)
 )
 
@@ -421,8 +421,8 @@
 /// - self (dictionary): The presentation context.
 ///
 /// -> array
-#let get-frozen-items(self) = {
-  if not is-freezing(self) { return () }
+#let _get-frozen-items(self) = {
+  if not _is-freezing(self) { return () }
   _list-frozen-items(self)
 }
 
@@ -433,7 +433,7 @@
 /// - item (any): A frozen item.
 ///
 /// -> bool
-#let is-element-counter(item) = {
+#let _is-element-counter(item) = {
   if type(item) != counter { return false }
   type(item.update(0).key) == selector
 }
@@ -443,7 +443,7 @@
 /// - item (any): A frozen item.
 ///
 /// -> bool
-#let is-heading-counter(item) = (
+#let _is-heading-counter(item) = (
   type(item) == counter and item.update(0).key == selector(heading)
 )
 
@@ -460,7 +460,7 @@
 /// the metadata they leave.
 ///
 /// The elements of the counters in `from-document` do not step their counter in
-/// the result: their steps come from the document, see `plan-last-subslide-replay`.
+/// the result: their steps come from the document, see `_plan-last-subslide-replay`.
 /// The changes that the content makes to the counters in `collected` are not in
 /// the result either, but handed back by `_filter-content`, as the document says
 /// where they stand among the elements of the counter.
@@ -479,10 +479,10 @@
 ///   document stored, by supplement, and the levels of the `heading` counter that the
 ///   environments of the slide start from, see `_build-theorem-environment-2x`.
 ///
-/// The result also has `heading-copies`, see `build-heading-marks`.
+/// The result also has `heading-copies`, see `_build-heading-marks`.
 ///
 /// -> dictionary
-#let get-update-marks(
+#let _get-update-marks(
   items,
   from-document: (),
   collected: (),
@@ -633,7 +633,7 @@
 /// for Theorion, a step of its counter if the document does not hold the heading,
 /// nothing otherwise.
 ///
-/// - marks (dictionary): See `get-update-marks`.
+/// - marks (dictionary): See `_get-update-marks`.
 /// - it (content): The heading.
 ///
 /// -> content, none
@@ -646,11 +646,11 @@
 /// The copies of the headings of the document in the preamble of a slide, if the
 /// dry run keeps headings for the counter of headings.
 ///
-/// - marks (dictionary): See `get-update-marks`.
+/// - marks (dictionary): See `_get-update-marks`.
 /// - entries (array): The `entries` of the slide, see `_get-document-map`.
 ///
 /// -> content
-#let build-preamble-heading-copies(marks, entries) = {
+#let _build-preamble-heading-copies(marks, entries) = {
   if selector(heading) not in marks.step-keys { return none }
   entries
     .filter(entry => entry.part == _part-preamble and "heading" in entry)
@@ -662,13 +662,13 @@
 /// slide among the changes of the content, instead of copying the headings of the
 /// content.
 ///
-/// - marks (dictionary): See `get-update-marks`.
+/// - marks (dictionary): See `_get-update-marks`.
 /// - entries (array): The `entries` of the slide, see `_get-document-map`.
 /// - parts (array): The parts of the slide that the content holds, see
-///   `part-last-subslide`.
+///   `_part-last-subslide`.
 ///
 /// -> dictionary
-#let build-heading-marks(marks, entries, parts) = {
+#let _build-heading-marks(marks, entries, parts) = {
   if selector(heading) not in marks.step-keys { return marks }
   // The copies of the headings in front of the first change, of the second, and
   // so on, and behind the last.
@@ -706,7 +706,7 @@
 /// The step that an element makes of the counter it counts in, if that counter
 /// is frozen and its steps are not taken from the document.
 ///
-/// - marks (dictionary): See `get-update-marks`.
+/// - marks (dictionary): See `_get-update-marks`.
 /// - it (content): The element.
 ///
 /// -> content, none
@@ -821,11 +821,11 @@
 ///
 /// Needs a `context`.
 ///
-/// - marks (dictionary): See `get-update-marks`.
+/// - marks (dictionary): See `_get-update-marks`.
 /// - slide-map (dictionary): The record of the slide, see `_get-document-map`.
 ///
 /// -> content
-#let build-theorem-environment-steps(marks, slide-map) = {
+#let _build-theorem-environment-steps(marks, slide-map) = {
   if "thm-counters" not in marks.keys { return none }
   for environment in _get-theorem-environments(slide-map) {
     _build-theorem-environment-step(environment.entry, environment.heading)
@@ -839,7 +839,7 @@
 /// state and makes no content, so it has no label that a reference could find
 /// twice.
 ///
-/// - marks (dictionary): See `get-update-marks`.
+/// - marks (dictionary): See `_get-update-marks`.
 /// - it (content): A piece of content.
 ///
 /// -> bool
@@ -877,7 +877,7 @@
 /// `context` that steps the counter in front, and in a proof the set of
 /// `thm-qed-done` to true behind.
 ///
-/// - marks (dictionary): See `get-update-marks`.
+/// - marks (dictionary): See `_get-update-marks`.
 /// - it (content): A piece of content.
 ///
 /// -> array
@@ -892,9 +892,9 @@
 
 /// The step of `thm-counters` that a figure of ctheorems 2.x makes, taken from the
 /// entry stored for its supplement, where the document does not hold the figure,
-/// see `get-update-marks`.
+/// see `_get-update-marks`.
 ///
-/// - marks (dictionary): See `get-update-marks`.
+/// - marks (dictionary): See `_get-update-marks`.
 /// - it (content): A piece of content.
 ///
 /// -> content, none
@@ -954,7 +954,7 @@
 /// - is-updates-only (bool): Whether only `updated` is wanted.
 ///
 /// -> dictionary
-#let get-changes(it, is-updates-only: false) = {
+#let _get-changes(it, is-updates-only: false) = {
   if is-updates-only {
     let shown = repr(it)
     if not _update-needles.any(needle => shown.contains(needle)) {
@@ -1018,7 +1018,7 @@
 }
 
 /// What the page and the content of a subslide change where their content shows
-/// it, for the rewind of the next subslide, see `get-changes`. The content is
+/// it, for the rewind of the next subslide, see `_get-changes`. The content is
 /// looked at apart from the page, as most of it makes no change and the page,
 /// with its marks, always does.
 ///
@@ -1026,9 +1026,9 @@
 /// - body (content): The content of the subslide.
 ///
 /// -> dictionary
-#let get-subslide-changes(page-parts, body) = {
-  let in-page = get-changes(page-parts, is-updates-only: true)
-  let in-body = get-changes(body, is-updates-only: true)
+#let _get-subslide-changes(page-parts, body) = {
+  let in-page = _get-changes(page-parts, is-updates-only: true)
+  let in-body = _get-changes(body, is-updates-only: true)
   (updated: (in-page.updated + in-body.updated).dedup())
 }
 
@@ -1106,19 +1106,19 @@
 #let _announcements-met-key = "announcements-met"
 
 /// Where `_filter-content` keeps how many changes it has met that have the copies
-/// of the headings of the document in front of them, see `build-heading-marks`.
+/// of the headings of the document in front of them, see `_build-heading-marks`.
 #let _changes-met-key = "changes-met"
 
 /// Whether `it` holds anything that `_filter-content` keeps or hands back for
 /// `marks`. Most content holds none of it, and a walk without a call for every
 /// piece costs much less than the filter.
 ///
-/// - marks (dictionary): See `get-update-marks`.
+/// - marks (dictionary): See `_get-update-marks`.
 /// - it (any): Content, or pieces of it.
 ///
 /// -> bool
 #let _contains-item-change(marks, it) = {
-  let changes = get-changes(it)
+  let changes = _get-changes(it)
   let counted = marks.step-keys
   if "thm" in marks.keys { counted.push(figure.where(kind: "thmenv")) }
   if marks.environments != none { counted.push(figure.where(kind: "thm-env")) }
@@ -1165,7 +1165,7 @@
   result + waiting
 }
 
-/// The filter of `filter-to-item-updates`, with the changes met so far to the
+/// The filter of `_filter-to-item-updates`, with the changes met so far to the
 /// counters that `marks` hands back, by the representation of their key. Returns
 /// the kept content and the changes met.
 #let _filter-content(marks, it, collected) = {
@@ -1238,11 +1238,11 @@
 /// What of the content of a slide changes one of the items that `marks`
 /// describes, and nothing else, in the order the slide does it.
 ///
-/// - marks (dictionary): See `get-update-marks`.
+/// - marks (dictionary): See `_get-update-marks`.
 /// - it (any): The content of a slide.
 ///
 /// -> content, none
-#let filter-to-item-updates(marks, it) = {
+#let _filter-to-item-updates(marks, it) = {
   if marks.heading-copies != none {
     let (kept, collected) = _filter-content(marks, it, (:))
     let met = collected.at(_changes-met-key, default: 0)
@@ -1286,13 +1286,13 @@
 ///   marks of the document, see `_get-document-map`. `headings` are the
 ///   `entries` of the slide, see `_get-document-map`, none if it keeps no
 ///   heading or the document does not have the slide yet. It ends the preamble
-///   of the slide with `mark-dry-run-slide-start`.
+///   of the slide with `_mark-dry-run-slide-start`.
 /// - names (array): The names that the slide can be recalled by.
 /// - recall-of (str, none): The name that the slide is recalled by, if it is a
 ///   copy. A copy needs the dry run, from the slide it copies on.
 ///
 /// -> content
-#let mark-slide-start(
+#let _mark-slide-start(
   items,
   is-animated,
   starts-dry-run,
@@ -1329,7 +1329,7 @@
 ///   the preamble. In a handout that is the first subslide that is shown.
 ///
 /// -> content
-#let mark-subslide-start(subslide, is-first) = {
+#let _mark-subslide-start(subslide, is-first) = {
   [#metadata((subslide: subslide, is-first: is-first))#_subslide-start-marker]
 }
 
@@ -1341,7 +1341,7 @@
 /// - position (str): `"start"` or `"end"`.
 ///
 /// -> content
-#let mark-last-subslide(position) = {
+#let _mark-last-subslide(position) = {
   let marker = if position == "start" {
     _last-subslide-start-marker
   } else {
@@ -1428,7 +1428,7 @@
 /// - body (content): The content.
 ///
 /// -> content
-#let build-outside-slide(body) = {
+#let _build-outside-slide(body) = {
   [#metadata(none)#_outside-start-marker]
   {
     show heading: set heading(numbering: none)
@@ -1567,13 +1567,13 @@
 /// run instead.
 ///
 /// - items (array): The items that the content changes.
-/// - keep-headings (bool): See `get-update-marks`.
+/// - keep-headings (bool): See `_get-update-marks`.
 ///
 /// -> array
 #let _get-element-items(items, keep-headings) = (
   items
-    .filter(is-element-counter)
-    .filter(item => not (keep-headings and is-heading-counter(item)))
+    .filter(_is-element-counter)
+    .filter(item => not (keep-headings and _is-heading-counter(item)))
 )
 
 /// The steps of the headings in the preamble of a slide, which the last subslide
@@ -1589,7 +1589,7 @@
 /// -> content
 #let _build-preamble-heading-steps(items, preamble-range) = {
   let steps = none
-  for item in items.filter(is-heading-counter) {
+  for item in items.filter(_is-heading-counter) {
     let found = _get-element-events(item, preamble-range)
     steps += _build-replayed-events(
       item,
@@ -1620,13 +1620,13 @@
 /// - range (dictionary, none): Where it is in the real document.
 /// - preamble-range (dictionary, none): Where the preamble of the slide is, for
 ///   the headings.
-/// - keep-headings (bool): See `get-update-marks`.
+/// - keep-headings (bool): See `_get-update-marks`.
 ///
 /// -> dictionary
 #let _plan-replay(items, content, range, preamble-range, keep-headings) = {
   let element-items = _get-element-items(items, keep-headings)
   let events = element-items.map(item => _get-element-events(item, range))
-  let probe = get-update-marks(
+  let probe = _get-update-marks(
     items,
     collected: element-items,
     keep-headings: keep-headings,
@@ -1649,7 +1649,7 @@
       replay += _build-steps-behind(item, found)
     }
   }
-  let marks = get-update-marks(
+  let marks = _get-update-marks(
     items,
     from-document: behind,
     collected: in-order,
@@ -1700,11 +1700,11 @@
 /// - items (array): The items that the content changes.
 /// - preamble-range (dictionary, none): Where the preamble of the slide is, which
 ///   the document holds, for the headings.
-/// - keep-headings (bool): See `get-update-marks`.
+/// - keep-headings (bool): See `_get-update-marks`.
 ///
 /// -> dictionary
 #let _plan-content-replay(items, preamble-range, keep-headings) = (
-  marks: get-update-marks(
+  marks: _get-update-marks(
     items,
     keep-headings: keep-headings,
     counts-headings: true,
@@ -1724,14 +1724,14 @@
 ///
 /// - items (array): The frozen items of the slide.
 /// - last-subslide (content): The last subslide as the dry run parses it.
-/// - keep-headings (bool): See `get-update-marks`.
+/// - keep-headings (bool): See `_get-update-marks`.
 /// - slide-map (dictionary): The record of the slide, see `_get-document-map`.
 /// - is-in-document (bool): Whether the document holds the last subslide, which
 ///   a handout does not if it does not show it. Then everything comes from the
 ///   content, see `_plan-content-replay`.
 ///
 /// -> dictionary
-#let plan-last-subslide-replay(
+#let _plan-last-subslide-replay(
   items,
   last-subslide,
   keep-headings,
@@ -1758,7 +1758,7 @@
 ///
 /// -> counter, none
 #let _find-element-counter(items) = {
-  let keys = items.filter(is-element-counter).map(item => item.update(0).key)
+  let keys = items.filter(_is-element-counter).map(item => item.update(0).key)
   if keys.len() == 0 { return none }
   if selector(footnote) in keys {
     keys.push(_covered-citation-label)
@@ -1776,13 +1776,13 @@
 ///
 /// - items (array): The frozen items of the slide.
 /// - header (content): The header as the dry run builds it.
-/// - keep-headings (bool): See `get-update-marks`.
+/// - keep-headings (bool): See `_get-update-marks`.
 /// - slide-map (dictionary): The record of the slide, see `_get-document-map`.
 /// - is-in-document (bool): Whether the document holds the header, see
-///   `plan-last-subslide-replay`.
+///   `_plan-last-subslide-replay`.
 ///
 /// -> content
-#let build-header-replay(
+#let _build-header-replay(
   items,
   header,
   keep-headings,
@@ -1790,7 +1790,7 @@
   is-in-document: true,
 ) = {
   if not is-in-document {
-    return filter-to-item-updates(
+    return _filter-to-item-updates(
       _plan-content-replay(items, none, keep-headings).marks,
       header,
     )
@@ -1798,7 +1798,7 @@
   let range = slide-map.header
   let elements = _find-element-counter(items)
   let is-showing-change = _contains-item-change(
-    get-update-marks(items, keep-headings: keep-headings),
+    _get-update-marks(items, keep-headings: keep-headings),
     header,
   )
   if (
@@ -1812,7 +1812,7 @@
     return none
   }
   let plan = _plan-replay(items, header, range, none, keep-headings)
-  filter-to-item-updates(plan.marks, header)
+  _filter-to-item-updates(plan.marks, header)
   plan.element-steps
 }
 
@@ -1824,13 +1824,13 @@
 ///
 /// - items (array): The items that the slide does not freeze.
 /// - subslides (array): The subslides as the dry run parses them.
-/// - keep-headings (bool): See `get-update-marks`.
+/// - keep-headings (bool): See `_get-update-marks`.
 /// - slide-map (dictionary): The record of the slide, see `_get-document-map`.
 /// - is-in-document (bool): Whether the document holds all the subslides, see
-///   `plan-last-subslide-replay`.
+///   `_plan-last-subslide-replay`.
 ///
 /// -> dictionary
-#let plan-slide-replay(
+#let _plan-slide-replay(
   items,
   subslides,
   keep-headings,
@@ -1856,7 +1856,7 @@
 /// - ordinal (int): The position of the slide in the document, from 1.
 ///
 /// -> content
-#let mark-dry-run-slide-start(ordinal) = {
+#let _mark-dry-run-slide-start(ordinal) = {
   let marker = _build-dry-run-marker(ordinal)
   [#metadata(none)#marker]
 }
@@ -1867,7 +1867,7 @@
 /// - position (str): `"start"` or `"end"`.
 ///
 /// -> content
-#let mark-page(position) = {
+#let _mark-page(position) = {
   let marker = if position == "start" {
     _page-start-marker
   } else {
@@ -1882,7 +1882,7 @@
 /// - ordinal (int): The position of the slide in the document, from 1.
 ///
 /// -> content
-#let mark-dry-run-slide-end(ordinal) = {
+#let _mark-dry-run-slide-end(ordinal) = {
   let marker = _build-dry-run-end-marker(ordinal)
   [#metadata(none)#marker]
 }
@@ -1903,9 +1903,9 @@
 /// - note (content): The content of the note.
 ///
 /// -> none
-#let assert-note-keeps-frozen-items(self, note) = {
-  let items = get-frozen-items(self)
-  let updated = get-changes(note).updated
+#let _assert-note-keeps-frozen-items(self, note) = {
+  let items = _get-frozen-items(self)
+  let updated = _get-changes(note).updated
   // Without freezing there are no items, so an announcement is no harm either.
   assert(
     items.len() == 0 or auto not in updated,
@@ -2127,7 +2127,7 @@
   let updated = previous.changes.updated
   if _is-theorion-counter(item) or auto in updated { return false }
   if item.update(0).key in updated { return false }
-  if is-element-counter(item) {
+  if _is-element-counter(item) {
     return _get-previous-subslide-events(item, previous).all(event => (
       event == 0
     ))
@@ -2155,7 +2155,7 @@
 /// - previous (dictionary): Where the previous subslide starts: `body-start`,
 ///   behind the preamble, `page-start`, at the start of its first page, and
 ///   `slide-start`, before the preamble, none unless it is the first subslide.
-///   `changes` are what its content changes, see `get-changes`.
+///   `changes` are what its content changes, see `_get-changes`.
 #let _build-rewind(items, previous) = {
   let append-only = items.filter(_is-append-only)
   for item in append-only {
@@ -2199,10 +2199,10 @@
 ///   page before a later page is the one with the mark before it, which is the
 ///   previous subslide, or the previous subslide that is shown in a handout.
 /// - changes (dictionary): What the content of the previous subslide changes,
-///   see `get-changes`.
+///   see `_get-changes`.
 ///
 /// -> content
-#let build-subslide-start(subslide, reset, items, changes) = {
+#let _build-subslide-start(subslide, reset, items, changes) = {
   if reset == none and items.len() == 0 { return none }
   context {
     // A page that continues a subslide finds the mark of its body last, as the
@@ -2247,15 +2247,15 @@
 /// The hanging indent that the invisible headings of a copy carry. It changes
 /// nothing for a heading that is not drawn, and lets `utils.current-heading` tell
 /// them from the headings of the document without a query of its own.
-#let recalled-heading-indent = 0.0173pt
+#let _recalled-heading-indent = 0.0173pt
 
 /// Whether `it`, a heading, is one that a copy of a slide printed.
 ///
 /// - it (content): A heading.
 ///
 /// -> bool
-#let is-recalled-heading(it) = (
-  it.at("hanging-indent", default: auto) == recalled-heading-indent
+#let _is-recalled-heading(it) = (
+  it.at("hanging-indent", default: auto) == _recalled-heading-indent
 )
 
 /// Whether the page is in a recalled slide.
@@ -2263,7 +2263,7 @@
 /// Needs a `context`.
 ///
 /// -> bool
-#let is-in-recalled-slide() = _recalled-flag.get().first() > 0
+#let _is-in-recalled-slide() = _recalled-flag.get().first() > 0
 
 /// The label of the mark that a recalled copy leaves where it starts, to which
 /// the copy goes back in time when it ends.
@@ -2281,7 +2281,7 @@
 /// - ordinal (int): The position of the slide in the document, from 1.
 ///
 /// -> content
-#let mark-dry-run-slide-origin(ordinal) = {
+#let _mark-dry-run-slide-origin(ordinal) = {
   [#metadata(none)#_build-dry-run-origin(ordinal)]
 }
 
@@ -2295,7 +2295,7 @@
 ///   numbered behind the mark.
 ///
 /// -> content
-#let build-recall-source(keys, subslide, is-start) = {
+#let _build-recall-source(keys, subslide, is-start) = {
   for key in keys {
     [#metadata((subslide: subslide, is-start: is-start))#_recall-source-label(
         key,
@@ -2313,7 +2313,7 @@
 /// - freezes (bool): Whether the slide freezes its items.
 ///
 /// -> dictionary
-#let get-recall-items(self, freezes) = {
+#let _get-recall-items(self, freezes) = {
   let items = _list-frozen-items(self)
     .dedup()
     .filter(item => {
@@ -2340,7 +2340,7 @@
 ///
 /// Needs a `context`.
 ///
-/// - recall (dictionary): See `build-recall-page-start`.
+/// - recall (dictionary): See `_build-recall-page-start`.
 /// - subslide (int): The subslide that the page shows.
 ///
 /// -> dictionary, none
@@ -2375,7 +2375,7 @@
 ///
 /// Needs a `context`.
 ///
-/// - recall (dictionary): See `build-recall-page-start`.
+/// - recall (dictionary): See `_build-recall-page-start`.
 /// - source (location): Where the slide has its number.
 ///
 /// -> int
@@ -2394,13 +2394,13 @@
 ///
 /// - recall (dictionary): `source`, the name that the slide is recalled by,
 ///   `copy`, the name of the copy, `dry` and `read`, the items, see
-///   `get-recall-items`, `slide-counter`, the counter that numbers the slides,
+///   `_get-recall-items`, `slide-counter`, the counter that numbers the slides,
 ///   and `is-first`, whether it is the first page of the copy.
 /// - subslide (int): The subslide that the page shows.
 /// - reset (content, none): What the first page of a slide starts with.
 ///
 /// -> content
-#let build-recall-page-start(recall, subslide, reset) = {
+#let _build-recall-page-start(recall, subslide, reset) = {
   if recall.at("is-first", default: false) {
     [#metadata(none)#_recall-start-label(recall.copy)]
     _recalled-flag.step()
@@ -2436,7 +2436,7 @@
         let from = if (
           heading-source != none
             and heading-source.dry-marker != none
-            and is-heading-counter(item)
+            and _is-heading-counter(item)
         ) { heading-source } else { source }
         _set-item(item, _read-for-recall(item, from.dry-marker))
       }
@@ -2465,10 +2465,10 @@
 /// numbers of the slide it copies: every item that the copy has set goes back to
 /// the value it had where the copy started.
 ///
-/// - recall (dictionary): See `build-recall-page-start`.
+/// - recall (dictionary): See `_build-recall-page-start`.
 ///
 /// -> content
-#let build-recall-end(recall) = context {
+#let _build-recall-end(recall) = context {
   // The footer of a page before the last one that the slide runs over comes
   // first. Only when the body has ended, so has the slide.
   if (
@@ -2538,12 +2538,12 @@
 /// - is-rebuilt (bool): Whether the copy is a new element made from the original.
 ///
 /// -> content
-#let build-copy-of-content(self, source, original, copy, is-rebuilt) = {
+#let _build-copy-of-content(self, source, original, copy, is-rebuilt) = {
   // Only the frozen items travel, and of them only what the original changes or
   // counts, so that nothing else has a value read for it, which costs layout
   // passes.
-  let (read: read, doc: doc, ..) = get-recall-items(self, false)
-  let changes = get-changes(original)
+  let (read: read, doc: doc, ..) = _get-recall-items(self, false)
+  let changes = _get-changes(original)
   let is-touched(item) = if _is-theorion-counter(item) {
     let labels = _get-labels((item.step)()) + _get-labels((item.update)((0,)))
     changes.updated.any(key => key in labels)
@@ -2553,8 +2553,8 @@
   }
   let items = (read + doc)
     .filter(is-touched)
-    .filter(item => not is-heading-counter(item))
-  let is-counting(item) = is-element-counter(item)
+    .filter(item => not _is-heading-counter(item))
+  let is-counting(item) = _is-element-counter(item)
   let counters = items.filter(is-counting)
   let others = items.filter(item => not is-counting(item))
   // The element of a copy is the original itself, which shows its own number and
@@ -2579,7 +2579,7 @@
     if shift != 0 { item.update(n => calc.max(0, n + shift)) }
   }
   for item in others { _set-item(item, _read-for-recall(item, source)) }
-  build-outside-slide(copy)
+  _build-outside-slide(copy)
   for (item, shift) in counters.zip(shifts) {
     if shift != 0 { item.update(n => calc.max(0, n - shift)) }
   }
@@ -2592,9 +2592,9 @@
 /// - ordinal (int): The position of the slide in the document, from 1.
 ///
 /// -> content
-#let build-recalled-dry-run(ordinal) = {
-  mark-dry-run-slide-start(ordinal)
-  mark-dry-run-slide-end(ordinal)
+#let _build-recalled-dry-run(ordinal) = {
+  _mark-dry-run-slide-start(ordinal)
+  _mark-dry-run-slide-end(ordinal)
 }
 
 /// The slides the dry run covers, the index of the first, and the items they
@@ -2644,7 +2644,7 @@
 /// - except (array): Items that the slide has already left as it should.
 ///
 /// -> content
-#let build-catch-up(except) = context {
+#let _build-catch-up(except) = context {
   let ordinal = _slide-ordinal.get().first()
   if ordinal == _slide-ordinal.final().first() { return }
   // A footer lies on every page that the body runs over. Only the last of them
@@ -2677,7 +2677,7 @@
 /// items of the others.
 ///
 /// -> content
-#let build-dry-run-region() = context {
+#let _build-dry-run-region() = context {
   if _slide-ordinal.get() == _slide-ordinal.final() {
     let dry-run = _get-dry-run-slides()
     if dry-run != none and dry-run.items.len() > 0 {
@@ -2694,7 +2694,7 @@
       // needs them, as one walk through all of them costs time.
       let (slides: slide-maps, entries: all-entries) = _get-document-map(
         change-labels: if slide-keeps-headings.any(keep => keep) {
-          get-update-marks(items).labels
+          _get-update-marks(items).labels
         },
       )
       let first-start = slide-maps.at(first).page-start

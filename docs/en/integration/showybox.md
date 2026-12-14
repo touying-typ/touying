@@ -24,7 +24,3 @@ To use `#pause`, `#uncover` and `#only` inside the body of a box, wrap `showybox
   Then this.
 ]
 ```
-
-## Good to know
-- Do not freeze `counter("showybox-id")`, which Showybox counts its boxes with. It changes nothing visible and costs one more layout pass.
-- The title, the footer and the other options go into the call as usual.

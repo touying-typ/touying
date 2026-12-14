@@ -109,7 +109,3 @@ You can also take the animation functions from utils. Then you do not wrap them 
   })
 ])
 ```
-
-## Good to know
-
-- For plots in a canvas, see [CeTZ Plot](./cetz-plot.md).

@@ -52,7 +52,7 @@ sidebar_position: 2
 
 ## 注意事项
 
-- 动画函数只能用在 algorithmic 的命令周围，不能用在命令内部。也就是说，目前无法为 while 块添加动画，该功能已列入计划。
+- 动画函数只能用在 algorithmic 的命令周围，不能用在命令内部。也就是说，目前无法为 while 块添加动画，计划通过嵌套的 reducer 来支持。
 - 若要引用逐步显示的算法，请给 reducer 加上标签：`#algorithmic-algorithm-figure(..)<alg:search>`。这样 `@alg:search` 就能在最后一个子幻灯片上找到该算法。
 
 ## 保留隐藏行的空间

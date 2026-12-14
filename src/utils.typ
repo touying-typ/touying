@@ -3,8 +3,8 @@
 #import "extern.typ": warning
 #import "core/tree.typ"
 #import "core/frozen.typ": (
-  assert-note-keeps-frozen-items, build-outside-slide, is-in-recalled-slide,
-  is-recalled-heading, touying-select-real,
+  _assert-note-keeps-frozen-items, _build-outside-slide, _is-in-recalled-slide,
+  _is-recalled-heading, touying-select-real,
 )
 #import "core/waypoints.typ": _resolve-waypoints
 #import "core/subslides.typ": (
@@ -145,7 +145,7 @@
 // number the ones of the slide.
 #let current-slide-note = context {
   let note = slide-note-state.get()
-  if note != none { build-outside-slide(note) }
+  if note != none { _build-outside-slide(note) }
 }
 
 
@@ -443,8 +443,8 @@
   let current-page = here().page()
   // The headings that the copy of a slide printed are not the current ones
   // behind the copy, but they are on its pages.
-  let keeps-copies = is-in-recalled-slide()
-  let is-current(h) = keeps-copies or not is-recalled-heading(h)
+  let keeps-copies = _is-in-recalled-slide()
+  let is-current(h) = keeps-copies or not _is-recalled-heading(h)
   if not hierachical and level != auto {
     let headings = query(heading-selector).filter(h => (
       h.location().page() <= current-page
@@ -3192,7 +3192,7 @@
     }
     if show-only-notes or show-notes-on-second-screen != none {
       let shown = setting(note)
-      assert-note-keeps-frozen-items(self, shown)
+      _assert-note-keeps-frozen-items(self, shown)
       slide-note-state.update(old => if old == none {
         shown
       } else {

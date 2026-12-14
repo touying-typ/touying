@@ -10,16 +10,17 @@
 #import "../components.typ": cols, page-container
 #import "tree.typ"
 #import "frozen.typ": (
-  build-catch-up, build-dry-run-region, build-header-replay,
-  build-heading-marks, build-preamble-heading-copies, build-recall-end,
-  build-recall-page-start, build-recall-source, build-recalled-dry-run,
-  build-subslide-start, build-theorem-environment-steps, filter-to-item-updates,
-  get-frozen-items, get-recall-items, get-subslide-changes, get-update-marks,
-  is-element-counter, is-freezing, is-heading-counter, is-recalled,
-  mark-dry-run-slide-end, mark-dry-run-slide-origin, mark-dry-run-slide-start,
-  mark-last-subslide, mark-page, mark-slide-start, mark-subslide-start,
-  part-earlier-subslides, part-last-subslide, plan-last-subslide-replay,
-  plan-slide-replay, recalled-heading-indent,
+  _build-catch-up, _build-dry-run-region, _build-header-replay,
+  _build-heading-marks, _build-preamble-heading-copies, _build-recall-end,
+  _build-recall-page-start, _build-recall-source, _build-recalled-dry-run,
+  _build-subslide-start, _build-theorem-environment-steps,
+  _filter-to-item-updates, _get-frozen-items, _get-recall-items,
+  _get-subslide-changes, _get-update-marks, _is-element-counter, _is-freezing,
+  _is-heading-counter, _is-recalled, _mark-dry-run-slide-end,
+  _mark-dry-run-slide-origin, _mark-dry-run-slide-start, _mark-last-subslide,
+  _mark-page, _mark-slide-start, _mark-subslide-start, _part-earlier-subslides,
+  _part-last-subslide, _plan-last-subslide-replay, _plan-slide-replay,
+  _recalled-heading-indent,
 )
 #import "subslides.typ": check-visible, resolve-negative-subslides
 #import "waypoints.typ": (
@@ -1845,7 +1846,7 @@
 ///
 /// - self (dictionary): The presentation context.
 /// - catch-up (content, none): What a handout does at the end of the last page
-///   that it shows of the slide, see `build-catch-up`. It lies behind
+///   that it shows of the slide, see `_build-catch-up`. It lies behind
 ///   everything that the footer and the notes make.
 ///
 /// -> array
@@ -1860,10 +1861,10 @@
   ))
   // The footer of the last page of a recalled copy gives the values back.
   if "_recall" in self and self._recall.at("is-last", default: false) {
-    footer += build-recall-end(self._recall)
+    footer += _build-recall-end(self._recall)
   }
   let body-transform = body => body
-  let page-end = catch-up + mark-page("end")
+  let page-end = catch-up + _mark-page("end")
   // negative padding
   if self.at("zero-margin-header", default: true) {
     let negative-pad = _get-negative-pad(self)
@@ -2013,7 +2014,7 @@
           tree.reconstruct-heading(
             it,
             it.body,
-            hanging-indent: recalled-heading-indent,
+            hanging-indent: _recalled-heading-indent,
             ..overrides,
           )
         } else if it.has("label") {
@@ -2194,7 +2195,7 @@
   // subslide in a presentation, and on the first page that a handout shows.
   let is-preamble-page(self) = (
     is-slide-start-page(self)
-      and (self.handout or not is-recalled(self) or self.subslide == 1)
+      and (self.handout or not _is-recalled(self) or self.subslide == 1)
   )
   let build-slide-preamble-content(self) = {
     // The document preamble runs once, at the start. The content that a deferred
@@ -2225,24 +2226,24 @@
   }
   // update states for every page
   // `changes` are what the previous subslide changes in plain view, see
-  // `get-subslide-changes`.
+  // `_get-subslide-changes`.
   let page-preamble(self, changes: (updated: (auto,))) = {
     let is-slide-start = is-preamble-page(self)
     if "_recall" in self {
-      build-recall-page-start(
+      _build-recall-page-start(
         self._recall,
         self.subslide,
         if is-slide-start { build-footnote-reset(self) },
       )
     } else {
-      build-subslide-start(
+      _build-subslide-start(
         self.subslide,
         if is-slide-start { build-footnote-reset(self) },
-        if is-slide-start { () } else { get-frozen-items(self) },
+        if is-slide-start { () } else { _get-frozen-items(self) },
         changes,
       )
     }
-    mark-page("start")
+    _mark-page("start")
     [#metadata((kind: "touying-new-page")) <touying-metadata>]
     // 1. slide counter part
     //    if freeze-slide-counter is false, then update the slide-counter
@@ -2257,7 +2258,7 @@
     }
     // Where a copy of the slide goes back to, behind the slide counter.
     if "_recall" not in self {
-      build-recall-source(
+      _build-recall-source(
         _get-recall-names(self),
         self.subslide,
         is-slide-start,
@@ -2291,7 +2292,7 @@
     parsed,
     shown,
   ) = {
-    let frozen-items = get-frozen-items(self)
+    let frozen-items = _get-frozen-items(self)
     let unfrozen-items = items.filter(item => item not in frozen-items)
     // The preamble is laid out on the first page of the slide, which is the
     // first subslide, so a recalled slide without it has none.
@@ -2310,18 +2311,18 @@
     // A heading that Theorion needs stays in the dry run, for every slide.
     let from-document = if are-all-shown {
       unfrozen-items
-        .filter(is-element-counter)
-        .filter(item => not (keep-headings and is-heading-counter(item)))
+        .filter(_is-element-counter)
+        .filter(item => not (keep-headings and _is-heading-counter(item)))
     } else { () }
     let is-counting-headings = (
       (
-        frozen-items.any(is-heading-counter) and not is-last-shown
+        frozen-items.any(_is-heading-counter) and not is-last-shown
       )
         or (
-          unfrozen-items.any(is-heading-counter) and not are-all-shown
+          unfrozen-items.any(_is-heading-counter) and not are-all-shown
         )
     )
-    let marks = get-update-marks(
+    let marks = _get-update-marks(
       items,
       from-document: from-document,
       keep-headings: keep-headings,
@@ -2331,7 +2332,7 @@
     let use-headings(marks, parts, is-in-document) = if (
       headings != none and is-in-document
     ) {
-      build-heading-marks(marks, headings, parts)
+      _build-heading-marks(marks, headings, parts)
     } else { marks }
     // A page as the document has it: the header, the subslide preamble, the
     // content and the footer. The footer of the last slide follows the dry run.
@@ -2381,11 +2382,11 @@
     let dry-self = self + (subslide: 1)
     setting-fn({
       if _get-recall-names(self) != () {
-        mark-dry-run-slide-origin(ordinal)
+        _mark-dry-run-slide-origin(ordinal)
       }
       let last-subslide = parse-subslide(dry-indices.last())
       let frozen-plan = if frozen-items.len() > 0 {
-        plan-last-subslide-replay(
+        _plan-last-subslide-replay(
           frozen-items,
           last-subslide,
           keep-headings,
@@ -2397,38 +2398,38 @@
       // page, but it is part of the value that the later subslides start from,
       // and their headers come after that value.
       if has-preamble {
-        filter-to-item-updates(marks, build-footnote-reset(dry-self))
-        filter-to-item-updates(
+        _filter-to-item-updates(marks, build-footnote-reset(dry-self))
+        _filter-to-item-updates(
           marks,
           build-slide-preamble-content(dry-self),
         )
         if headings != none {
-          build-preamble-heading-copies(marks, headings)
+          _build-preamble-heading-copies(marks, headings)
         }
         if frozen-plan != none { frozen-plan.preamble-steps }
       }
       // The value that the later subslides start from.
-      mark-dry-run-slide-start(ordinal)
+      _mark-dry-run-slide-start(ordinal)
       if frozen-plan != none {
         let header = build-header(dry-indices.last())
-        build-header-replay(
+        _build-header-replay(
           frozen-items,
           header,
           keep-headings,
           slide-map,
           is-in-document: is-last-shown,
         )
-        filter-to-item-updates(
+        _filter-to-item-updates(
           use-headings(
             frozen-plan.marks,
-            (part-last-subslide,),
+            (_part-last-subslide,),
             is-last-shown,
           ),
           last-subslide,
         )
         frozen-plan.element-steps
         if is-last-shown {
-          build-theorem-environment-steps(frozen-plan.marks, slide-map)
+          _build-theorem-environment-steps(frozen-plan.marks, slide-map)
         }
       }
       if unfrozen-items.len() > 0 {
@@ -2438,24 +2439,24 @@
         let (
           marks: unfrozen-marks,
           element-steps: element-steps,
-        ) = plan-slide-replay(
+        ) = _plan-slide-replay(
           unfrozen-items,
           subslides,
           keep-headings,
           slide-map,
           is-in-document: are-all-shown,
         )
-        filter-to-item-updates(
+        _filter-to-item-updates(
           use-headings(
             unfrozen-marks,
-            (part-earlier-subslides, part-last-subslide),
+            (_part-earlier-subslides, _part-last-subslide),
             are-all-shown,
           ),
           subslides,
         )
         element-steps
       }
-      mark-dry-run-slide-end(ordinal)
+      _mark-dry-run-slide-end(ordinal)
     })
   }
   // The subslides that a slide is made of in a presentation, the ones that are
@@ -2469,12 +2470,12 @@
     (indices, self.at("rendered-subslides", default: indices))
   }
   // What a handout does at the end of the last page that it shows of a slide
-  // that has other subslides, see `build-catch-up`.
+  // that has other subslides, see `_build-catch-up`.
   let build-slide-catch-up(self) = {
     let (indices, shown) = get-subslides(self)
-    if shown != indices and not is-recalled(self) {
-      build-catch-up(if indices.last() in shown {
-        get-frozen-items(self)
+    if shown != indices and not _is-recalled(self) {
+      _build-catch-up(if indices.last() in shown {
+        _get-frozen-items(self)
       } else { () })
     }
   }
@@ -2483,18 +2484,18 @@
     let is-first-page = is-slide-start-page(self)
     // Leave the start of the slide for the dry run to find. A recalled slide
     // leaves it in a presentation where it recalls, see below.
-    if is-first-page and self.handout and is-recalled(self) {
-      mark-slide-start(
+    if is-first-page and self.handout and _is-recalled(self) {
+      _mark-slide-start(
         self._recall.dry + self._recall.read,
         false,
         false,
-        (ordinal, ..) => build-recalled-dry-run(ordinal),
+        (ordinal, ..) => _build-recalled-dry-run(ordinal),
         recall-of: self._recall.source,
       )
-    } else if is-first-page and not is-recalled(self) {
-      let frozen-items = get-frozen-items(self)
+    } else if is-first-page and not _is-recalled(self) {
+      let frozen-items = _get-frozen-items(self)
       let (indices, shown) = get-subslides(self)
-      mark-slide-start(
+      _mark-slide-start(
         frozen-items,
         // A slide is rewound if it has subslides, and has to be caught up with
         // where a handout does not show them all.
@@ -2532,9 +2533,9 @@
       print-invisible-headings(self)
     }
     [#metadata((kind: "touying-new-subslide")) <touying-metadata>]
-    mark-subslide-start(self.subslide, is-first-page)
+    _mark-subslide-start(self.subslide, is-first-page)
     // What the subslide preamble changes belongs to the subslide.
-    if is-last { mark-last-subslide("start") }
+    if is-last { _mark-last-subslide("start") }
     build-subslide-preamble-content(self)
     // Process speaker-notes that were attached from outside the slide
     // (e.g. #speaker-note[] immediately after #slide[]).
@@ -2573,9 +2574,9 @@
       + limit-outlines(
         self,
         composer-with-cols(..conts),
-        is-copy: not is-last or is-recalled(self),
+        is-copy: not is-last or _is-recalled(self),
       )
-      + if is-last { mark-last-subslide("end") }
+      + if is-last { _mark-last-subslide("end") }
   )
   self.subslide = 1
   // Pre-collect waypoints so label resolution works during the initial parse pass.
@@ -2633,7 +2634,7 @@
   // The items that a copy takes from the slide it copies, and gives back.
   if "_recall" in self {
     self._recall += (
-      ..get-recall-items(
+      .._get-recall-items(
         self,
         self._recall.freezes,
       ),
@@ -2759,7 +2760,7 @@
             slide-body,
           )
         }
-        build-dry-run-region()
+        _build-dry-run-region()
       }
     }
 
@@ -2871,8 +2872,8 @@
         ..bodies,
       )
       let new-header = page-preamble(subslide-self, changes: changes) + header-i
-      if not is-last and is-freezing(subslide-self) {
-        changes = get-subslide-changes(
+      if not is-last and _is-freezing(subslide-self) {
+        changes = _get-subslide-changes(
           (
             header-i,
             call-or-display(
@@ -2914,7 +2915,7 @@
         }
         // After the container, which measures its body: the dry run's contexts
         // would be measured too, and measuring does not settle with them.
-        if is-last { build-dry-run-region() }
+        if is-last { _build-dry-run-region() }
       })
     }
 
@@ -2960,17 +2961,17 @@
       let is-first-page = i == recall-indices.first()
       let is-last-page = i == recall-indices.last()
       let mark-start = if is-first-page {
-        mark-slide-start(
+        _mark-slide-start(
           // The dry run keeps what the copy changes, to give it back.
           self._recall.dry + self._recall.read,
           false,
           false,
-          (ordinal, ..) => build-recalled-dry-run(ordinal),
+          (ordinal, ..) => _build-recalled-dry-run(ordinal),
           recall-of: self._recall.source,
         )
       }
       let dry-run = if is-last-page {
-        build-dry-run-region()
+        _build-dry-run-region()
       }
       let slide-body = body-transform(setting-fn(
         mark-start + build-subslide-body(self, conts, is-last-page),
@@ -3017,8 +3018,8 @@
       let (header, footer, body-transform) = _get-header-footer(self)
       let conts = parsed.at(i - 1)
       let new-header = page-preamble(self, changes: changes) + header
-      if i < repeat and is-freezing(self) {
-        changes = get-subslide-changes(
+      if i < repeat and _is-freezing(self) {
+        changes = _get-subslide-changes(
           (
             header,
             call-or-display(self, self.at("page-preamble", default: none)),
@@ -3035,7 +3036,7 @@
       // Only the last slide of the document lays out the dry run, at the end of
       // its last subslide.
       let is-last-page = i == repeat
-      let dry-run = if is-last-page { build-dry-run-region() }
+      let dry-run = if is-last-page { _build-dry-run-region() }
       let slide-body = body-transform(setting-fn(
         build-subslide-body(self, conts, is-last-page, parsed: parsed),
       ))

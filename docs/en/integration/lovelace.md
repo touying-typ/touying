@@ -38,9 +38,6 @@ The list grows downward as lines come, and the first line does not move. Options
 
 ## Good to know
 
-- `#pseudocode-list[ + a #pause + b ]` fails with `Unsupported mark`.
-- `touying-reduce.with(pseudocode-list)` does not work. It compiles, but the list is empty on every subslide before the last one. The cause is that `touying-reduce` hands the function the body after cutting and covering it. Before the last subslide that body is no longer a plain list, because the covered part sits in a `context`, and `pseudocode-list` silently draws nothing for a body that is not a plain list. Use the reducer above.
-- Do not use `cover: hide` here, although it is the first thing to try. Lovelace then counts the hidden part as one numbered line, the numbers of the hidden lines show, and the whole list moves down the page until the last subslide.
 - A label on a line, made with `line-label`, fails with "label occurs multiple times", because every subslide draws the line again. Lovelace keeps the label in a value of its own, which touying cannot rename. See "Reference a line" below.
 
 ## Reference a line

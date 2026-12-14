@@ -109,7 +109,3 @@ Cetz in Touying in subslide #touying-get-config("subslide")
   })
 ])
 ```
-
-## 注意事项
-
-- 关于画布中的函数图，请参阅 [CeTZ Plot](./cetz-plot.md)。

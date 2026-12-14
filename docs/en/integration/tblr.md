@@ -32,5 +32,3 @@ To show the table row by row, make a reducer for `tblr`. You pass the cells as a
   [Carol], [77], [3],
 )
 ```
-
-A reducer is needed because `tblr` reads all its cells at once, so a `pause` between them is not seen. Nothing has to be frozen. The caption of the table is a figure, and touying freezes the numbers of table figures by itself, so the table is Table 1 on every subslide. The options of `tblr`, like `columns`, go into the call.

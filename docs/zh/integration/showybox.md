@@ -24,8 +24,3 @@ sidebar_position: 16
   Then this.
 ]
 ```
-
-## 注意事项
-
-- 不要冻结 `counter("showybox-id")`，Showybox 用它给方框计数。冻结它不会带来任何可见的变化，反而多一轮布局。
-- 标题、页脚等其他选项照常写在调用中。

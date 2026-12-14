@@ -32,5 +32,3 @@ sidebar_position: 17
   [Carol], [77], [3],
 )
 ```
-
-之所以需要 reducer，是因为 `tblr` 一次性读取其所有单元格，看不到它们之间的 `pause`。无需冻结任何东西。表格的标题是一个 figure，而 touying 会自动冻结表格 figure 的编号，因此该表格在每个子幻灯片上都是 Table 1。`tblr` 的选项（如 `columns`）写在调用中。

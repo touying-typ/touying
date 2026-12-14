@@ -1,7 +1,7 @@
 #import "../utils.typ"
 #import "../extern.typ"
 #import "tree.typ"
-#import "frozen.typ": build-copy-of-content
+#import "frozen.typ": _build-copy-of-content
 #import "subslides.typ": _members-in-range, resolve-negative-subslides
 #import "waypoints.typ": (
   _compute-waypoint-ranges, _resolve-waypoint-forest, _resolve-waypoint-to-int,
@@ -2490,7 +2490,7 @@
       let breadcrumb-found = query(breadcrumb-label)
       // The copy goes back in time to where the original is.
       let travel(result, source, original, is-rebuilt: false) = (
-        build-copy-of-content(self, source, original, result, is-rebuilt)
+        _build-copy-of-content(self, source, original, result, is-rebuilt)
       )
       // A subslide of animated content is the element that the slide had there,
       // which carries a label of its own. Its numbers are those of a reference.

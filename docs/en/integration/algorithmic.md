@@ -52,7 +52,7 @@ Every algorithm is a figure of the kind `"algorithm"`, and touying does not free
 
 ## Good to know
 
-- Animation functions only work around the commands of algorithmic, not inside. This means you cannot animate a while block right now. Support is planned.
+- Animation functions only work around the commands of algorithmic, not inside. This means you cannot animate a while block right now. Support for nested reducers is planned.
 - To reference a revealed algorithm, give the reducer a label: `#algorithmic-algorithm-figure(..)<alg:search>`. Then `@alg:search` finds the algorithm on the last subslide.
 
 ## Keep the room of a hidden line
