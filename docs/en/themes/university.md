@@ -101,10 +101,12 @@ A standard slide function with a header and a footer. `#slide` itself has no `ti
 ---
 
 ```typst
-#new-section-slide(config: (:), level: 1, numbered: true, body)
+#new-section-slide(config: (:), level: 1, numbered: true, hanging: true, body)
 ```
 
 Start a new section with the given title. It is already registered through `config-common(new-section-slide-fn: ..)`, so it is normally triggered by writing `= Title` and does not need to be called by hand.
+
+A numbered title that wraps keeps its lines aligned with its first line, to the right of the number. With `config-common(new-section-slide-fn: new-section-slide.with(hanging: false))` the lines wrap under the number instead.
 
 ### Focus Slide
 
