@@ -131,6 +131,7 @@ A patch release with many fixes, a few corrections to behaviour that 0.8.0 intro
 - `slide-preamble` and `default-slide-preamble` run again, 0.8.0 ignored them silently. A slide runs `preamble` at the start of the document, then the content a deferred config change collected in front of the slide, then `slide-preamble` and then the subslide preamble. All of these run after the header is built and before the slide body. Only `page-preamble` runs before it, as before.
 - A label after a `touying-fn-wrapper-raw` call, such as `#alert[..] <hint>`, goes on what the function returns; before, Typst dropped it with a warning. Unless the result is a figure or equation, the label is on every subslide.
 - A label after `touying-raw` or `touying-mitex`, like `#touying-raw(..) <code>`, no longer makes Typst warn "content labelled multiple times".
+- theme(university): a numbered section title that wraps keeps its lines aligned with its first line, to the right of the number, instead of wrapping under the number (#193). `new-section-slide.with(hanging: false)` keeps the old layout.
 
 ### Upcoming changes
 
