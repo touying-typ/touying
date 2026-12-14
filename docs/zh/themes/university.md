@@ -100,10 +100,12 @@ University 主题提供了一系列自定义 slide 函数：
 ---
 
 ```typst
-#new-section-slide(config: (:), level: 1, numbered: true, body)
+#new-section-slide(config: (:), level: 1, numbered: true, hanging: true, body)
 ```
 
 用给定标题开启一个新的 section。它已通过 `config-common(new-section-slide-fn: ..)` 注册，因此通常由 `= 标题` 自动触发，无需手动调用。
+
+带编号的标题换行时，后续各行与第一行对齐，位于编号右侧。设置 `config-common(new-section-slide-fn: new-section-slide.with(hanging: false))` 后，换行会从编号下方开始。
 
 ### Focus Slide
 
