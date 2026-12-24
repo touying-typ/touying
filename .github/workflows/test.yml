@@ -112,7 +112,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Run typstyle
-        uses: typstyle-rs/typstyle-action@main
+        uses: typstyle-rs/typstyle-action@29e8697c27707b43f1dc08d3aba17868e14a1ce2 # typstyle 0.15.0
       - name: Check for changes
         # Fails the CI job if typstyle modified any files.
         # This ensures developers format their code before merging.
