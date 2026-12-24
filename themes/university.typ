@@ -246,8 +246,7 @@
       dir: ttb,
       spacing: .65em,
       if hanging {
-        // Number and title in two columns, so a title that wraps keeps its
-        // lines aligned with its first line and not with the number.
+        // Keep the number inline, with continuation lines indented by the prefix.
         utils.display-current-heading(
           level: level,
           numbered: numbered,
@@ -258,13 +257,11 @@
               } else {
                 it.location()
               }
-              grid(
-                columns: 2,
-                column-gutter: .3em,
-                align: top,
-                std.numbering(it.numbering, ..counter(heading).at(loc)),
-                it.body,
+              let prefix = (
+                std.numbering(it.numbering, ..counter(heading).at(loc))
+                  + h(.3em)
               )
+              box(par(hanging-indent: measure(prefix).width, prefix + it.body))
             } else {
               it.body
             }
