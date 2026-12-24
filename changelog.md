@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- theme(university): a numbered section title that wraps keeps its lines aligned with its first line, to the right of the number, instead of wrapping under the number (#193). `new-section-slide.with(hanging: false)` keeps the old layout.
+
 ## v0.8.1
 
 A patch release with many fixes, a few corrections to behaviour that 0.8.0 introduced or were seen as necessary (semantic fixes) and a complete rework of the way freezing works.

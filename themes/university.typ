@@ -228,11 +228,14 @@
 ///
 /// - numbered (boolean): is whether the heading is numbered.
 ///
+/// - hanging (boolean): is whether a title that wraps keeps its lines aligned with its first line, with the number to the left of all of them. With `false`, the lines wrap under the number, as before. Default is `true`.
+///
 /// - body (auto): is the body of the section. This will be passed automatically by Touying.
 #let new-section-slide(
   config: (:),
   level: 1,
   numbered: true,
+  hanging: true,
   body,
 ) = touying-slide-wrapper(self => {
   let setting(level, numbered, body) = {
@@ -242,7 +245,31 @@
     stack(
       dir: ttb,
       spacing: .65em,
-      utils.display-current-heading(level: level, numbered: numbered),
+      if hanging {
+        // Keep the number inline, with continuation lines indented by the prefix.
+        utils.display-current-heading(
+          level: level,
+          numbered: numbered,
+          style: (setting: body => body, numbered: true, it) => setting({
+            if numbered and it.numbering != none {
+              let loc = if type(it) == dictionary {
+                it.heading-location
+              } else {
+                it.location()
+              }
+              let prefix = (
+                std.numbering(it.numbering, ..counter(heading).at(loc))
+                  + h(.3em)
+              )
+              box(par(hanging-indent: measure(prefix).width, prefix + it.body))
+            } else {
+              it.body
+            }
+          }),
+        )
+      } else {
+        utils.display-current-heading(level: level, numbered: numbered)
+      },
       block(
         height: 2pt,
         width: 100%,

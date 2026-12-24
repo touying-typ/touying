@@ -101,10 +101,12 @@ Universityテーマは一連のカスタムスライド関数を提供します�
 ---
 
 ```typst
-#new-section-slide(config: (:), level: 1, numbered: true, body)
+#new-section-slide(config: (:), level: 1, numbered: true, hanging: true, body)
 ```
 
 指定されたタイトルで新しいセクションを開始します。すでに `config-common(new-section-slide-fn: ..)` で登録されているため、通常は `= Title` と記述することで呼び出され、手動で呼び出す必要はありません。
+
+番号付きのタイトルが折り返す場合、2 行目以降は番号の右側、1 行目の先頭にそろえられます。`config-common(new-section-slide-fn: new-section-slide.with(hanging: false))` とすると、番号の下から折り返します。
 
 ### 強調スライド
 
